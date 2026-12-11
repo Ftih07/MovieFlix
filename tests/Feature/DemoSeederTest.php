@@ -68,3 +68,12 @@ test('reset command aborts without changes when the database name is wrong', fun
 
     expect(User::find($user->id))->not->toBeNull();
 });
+
+test('reset command refuses to run in production, even with --force', function () {
+    $user = User::factory()->create();
+    app()->detectEnvironment(fn () => 'production');
+
+    $this->artisan('movieflix:reset-demo', ['--force' => true])->assertFailed();
+
+    expect(User::find($user->id))->not->toBeNull();
+});

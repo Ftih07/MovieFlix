@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Showtime;
 use App\Models\Booking;
 use App\Models\ProductCategory;
+use App\Models\SnackOrder;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -192,10 +193,7 @@ class BookingController extends Controller
         $snackOrder->store($booking->id, $snackLines);
 
         // --- KONFIGURASI MIDTRANS ---
-        \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        \Midtrans\Config::$isSanitized = true;
-        \Midtrans\Config::$is3ds = true;
+        $this->configureMidtrans();
 
         // BYPASS JIKA TOTAL RP 0
         if ($calcResult['total_amount'] <= 0) {
@@ -231,41 +229,45 @@ class BookingController extends Controller
     // 1. Nampilin Halaman Katalog Snack
     public function addSnackSusulan(Booking $booking)
     {
-        // Pastikan tiket miliknya, statusnya LUNAS, dan film belum tayang
-        $endTime = \Carbon\Carbon::parse($booking->showtime->show_date . ' ' . $booking->showtime->end_time);
+        $this->ensureOwnBooking($booking);
 
-        $categories = ProductCategory::with('products')->get();
-        $booking->load('showtime.movie');
+        if (! $this->canAddSnacks($booking)) {
+            return redirect()->route('history.index')
+                ->with('message', 'F&B hanya bisa ditambah ke tiket yang sudah lunas dan belum lewat.');
+        }
 
-        // Kita bisa pakai halaman SnackSelection yang sama, cuma di-passing data berbeda
-        // Tapi biar rapi, mending kamu duplikat file SnackSelection.tsx jadi AddSnackSusulan.tsx
+        // Kirim seperlunya saja; jangan kirim model booking utuh ke browser
         return Inertia::render('Booking/AddSnackSusulan', [
-            'booking' => $booking,
-            'categories' => $categories,
+            'booking' => [
+                'id' => $booking->id,
+                'booking_code' => $booking->booking_code,
+                'showtime' => ['movie' => ['title' => $booking->showtime->movie->title]],
+            ],
+            'categories' => ProductCategory::with('products')->get(),
             'maxSnackQuantity' => SnackOrderService::MAX_QUANTITY,
             'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
         ]);
     }
 
-    // 2. Bikin Transaksi Midtrans Khusus Snack
+    // 2. Catat pesanan snack sebagai pending, lalu bikin transaksi Midtrans-nya
     public function checkoutSnackSusulan(Request $request, Booking $booking, SnackOrderService $snackOrder)
     {
+        $this->ensureOwnBooking($booking);
+
+        if (! $this->canAddSnacks($booking)) {
+            return response()->json(['message' => 'F&B hanya bisa ditambah ke tiket yang sudah lunas dan belum lewat.'], 422);
+        }
+
         $request->validate(SnackOrderService::rules(required: true), SnackOrderService::messages());
 
-        $totalAmount = $snackOrder->total($snackOrder->resolve($request->snacks));
+        $order = $snackOrder->createPending($booking, $snackOrder->resolve($request->snacks));
 
-        // Bikin Order ID unik KHUSUS buat bayar snack ini di Midtrans
-        $snackOrderId = 'SNCK-' . $booking->id . '-' . time();
-
-        \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        \Midtrans\Config::$isSanitized = true;
-        \Midtrans\Config::$is3ds = true;
+        $this->configureMidtrans();
 
         $params = [
             'transaction_details' => [
-                'order_id' => $snackOrderId,
-                'gross_amount' => $totalAmount,
+                'order_id' => $order->order_code,
+                'gross_amount' => $order->total_amount,
             ],
             'customer_details' => [
                 'first_name' => auth()->user()->name,
@@ -277,24 +279,55 @@ class BookingController extends Controller
             ]
         ];
 
-        $snapToken = \Midtrans\Snap::getSnapToken($params);
+        try {
+            $snapToken = \Midtrans\Snap::getSnapToken($params);
+        } catch (\Exception $e) {
+            report($e);
+            $order->update(['status' => 'failed']);
 
-        return response()->json(['snap_token' => $snapToken]);
+            return response()->json(['message' => 'Layanan pembayaran sedang bermasalah. Coba lagi beberapa saat.'], 502);
+        }
+
+        return response()->json(['snap_token' => $snapToken, 'order_code' => $order->order_code]);
     }
 
-    // 3. Simpan ke Database JIKA Pembayaran Sukses
-    public function saveSnackSusulan(Request $request, Booking $booking, SnackOrderService $snackOrder)
+    // 3. Dipanggil setelah popup sukses. Server menanyakan statusnya sendiri ke Midtrans,
+    //    jadi isi permintaan dari browser tidak pernah dipercaya.
+    public function confirmSnackSusulan(Booking $booking, SnackOrder $snackOrder, SnackOrderService $service)
     {
-        $request->validate(SnackOrderService::rules(required: true), SnackOrderService::messages());
+        $this->ensureOwnBooking($booking);
 
-        $snackLines = $snackOrder->resolve($request->snacks);
-        $snackOrder->store($booking->id, $snackLines);
+        if ($snackOrder->status !== 'paid') {
+            $this->configureMidtrans();
 
-        // Opsional: Update Grand Total di tabel Booking biar riwayat pengeluarannya akurat
-        $totalSnack = $snackOrder->total($snackLines);
-        $booking->increment('total_amount', $totalSnack);
-        $booking->increment('subtotal_amount', $totalSnack); // <--- TAMBAHIN BARIS INI
+            try {
+                $snackOrder = $service->applyPaymentStatus($snackOrder, \Midtrans\Transaction::status($snackOrder->order_code));
+            } catch (\Exception $e) {
+                // Webhook tetap akan memprosesnya
+                report($e);
+            }
+        }
 
-        return response()->json(['message' => 'Berhasil ditambahkan']);
+        return response()->json(['status' => $snackOrder->status]);
+    }
+
+    private function ensureOwnBooking(Booking $booking): void
+    {
+        abort_unless((int) $booking->user_id === (int) auth()->id(), 404);
+    }
+
+    private function canAddSnacks(Booking $booking): bool
+    {
+        $endTime = Carbon::parse($booking->showtime->show_date . ' ' . $booking->showtime->end_time);
+
+        return $booking->status === 'paid' && now()->lessThanOrEqualTo($endTime);
+    }
+
+    private function configureMidtrans(): void
+    {
+        \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
+        \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+        \Midtrans\Config::$isSanitized = true;
+        \Midtrans\Config::$is3ds = true;
     }
 }

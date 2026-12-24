@@ -27,10 +27,10 @@ Versi dari berkas lock:
 |---|---|
 | `routes/web.php`, `auth.php`, `settings.php` | Semua rute; tidak ada `api.php` |
 | `app/Http/Controllers/BookingController.php` | Kursi, makanan, harga, checkout, Midtrans, snack menyusul |
-| `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans |
+| `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans; awalan `SNCK-` berarti snack menyusul (`snack_orders`) |
 | `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
-| `app/Services/SnackOrderService.php` | Validasi dan harga pesanan snack; harga selalu dari tabel `products` |
-| `app/Models/` | 16 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
+| `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
+| `app/Models/` | 17 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai; pola untuk halaman agen |
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo` |
@@ -46,7 +46,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 71 test, sekitar 1 menit
+php artisan test              # 92 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

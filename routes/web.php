@@ -57,9 +57,13 @@ Route::post('/booking/{showtime}/calculate', [BookingController::class, 'calcula
 Route::get('/snacks', [SnackController::class, 'index'])->name('snacks.index');
 
 // --- LOGIC BELI SNACK MENYUSUL --- //
-Route::get('/history/{booking}/add-snacks', [BookingController::class, 'addSnackSusulan'])->name('history.add-snacks');
-Route::post('/history/{booking}/checkout-snacks', [BookingController::class, 'checkoutSnackSusulan'])->name('history.checkout-snacks');
-Route::post('/history/{booking}/save-snacks', [BookingController::class, 'saveSnackSusulan'])->name('history.save-snacks');
+Route::middleware('auth')->group(function () {
+    Route::get('/history/{booking}/add-snacks', [BookingController::class, 'addSnackSusulan'])->name('history.add-snacks');
+    Route::post('/history/{booking}/checkout-snacks', [BookingController::class, 'checkoutSnackSusulan'])->name('history.checkout-snacks');
+    Route::post('/history/{booking}/snack-orders/{snackOrder:order_code}/confirm', [BookingController::class, 'confirmSnackSusulan'])
+        ->name('history.confirm-snacks')
+        ->middleware('throttle:30,1');
+});
 
 // Webhook (Tanpa middleware auth, karena yang ngakses server Midtrans)
 Route::post('/midtrans/webhook', [WebhookController::class, 'handle'])->name('midtrans.webhook');

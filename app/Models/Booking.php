@@ -25,6 +25,10 @@ class Booking extends Model
     {
         return $this->hasMany(BookingProduct::class);
     }
+    public function snackOrders()
+    {
+        return $this->hasMany(SnackOrder::class);
+    }
     public function promo()
     {
         return $this->belongsTo(Promo::class);

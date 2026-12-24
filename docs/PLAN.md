@@ -47,7 +47,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [ ] Tanpa commit (0,5 jam): Internal S-25
 - [x] 1. (0,5 jam) Tambah dokumentasi proyek dan abaikan `docs/private/`
 - [x] 2. (2,5 jam) Internal S-02
-- [ ] 3. (4 jam) Internal S-01 dan B-05
+- [x] 3. (4 jam) Internal S-01 dan B-05
 - [ ] 4. (1 jam) Internal S-03
 - [ ] 5. (1 jam) Internal S-04
 - [ ] 6. (2 jam) Rapikan konfigurasi produksi dan `.env.example` (Internal S-10, S-11, S-12, B-08)

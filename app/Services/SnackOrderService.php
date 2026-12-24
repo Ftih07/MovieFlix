@@ -2,9 +2,14 @@
 
 namespace App\Services;
 
+use App\Models\Booking;
 use App\Models\BookingProduct;
 use App\Models\Product;
+use App\Models\SnackOrder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -86,5 +91,80 @@ class SnackOrderService
         foreach ($lines as $line) {
             BookingProduct::create([...$line, 'booking_id' => $bookingId, 'status' => 'unclaimed']);
         }
+    }
+
+    /**
+     * Catat pesanan snack menyusul. Snack belum masuk ke tiket sampai pembayarannya lunas.
+     *
+     * @param  Collection<int, array{product_id: int, quantity: int, price: int}>  $lines
+     */
+    public function createPending(Booking $booking, Collection $lines): SnackOrder
+    {
+        return $booking->snackOrders()->create([
+            'order_code' => SnackOrder::CODE_PREFIX.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
+            'items' => $lines->all(),
+            'total_amount' => $this->total($lines),
+            'status' => 'pending',
+        ]);
+    }
+
+    /**
+     * Terapkan status transaksi yang diambil server langsung dari Midtrans.
+     * Aman dipanggil berulang: snack hanya ditambahkan sekali.
+     */
+    public function applyPaymentStatus(SnackOrder $order, object $payment): SnackOrder
+    {
+        return DB::transaction(function () use ($order, $payment) {
+            $order = SnackOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($order->status === 'paid' || ($payment->order_id ?? null) !== $order->order_code) {
+                return $order;
+            }
+
+            $status = $payment->transaction_status ?? null;
+
+            if ($status === 'settlement' || ($status === 'capture' && ($payment->fraud_status ?? 'accept') === 'accept')) {
+                return $this->markPaid($order, $payment);
+            }
+
+            // "deny" tidak dianggap gagal, karena pembeli masih bisa mencoba lagi di popup yang sama.
+            if (in_array($status, ['cancel', 'expire'], true)) {
+                $order->update(['status' => 'failed']);
+            }
+
+            return $order;
+        });
+    }
+
+    private function markPaid(SnackOrder $order, object $payment): SnackOrder
+    {
+        if ((int) round((float) ($payment->gross_amount ?? 0)) !== $order->total_amount) {
+            Log::warning('Nominal pembayaran snack tidak cocok.', ['order_code' => $order->order_code]);
+
+            return $order;
+        }
+
+        $lines = collect($order->items);
+        $available = $lines->whereIn('product_id', Product::whereIn('id', $lines->pluck('product_id'))->pluck('id'));
+
+        if ($available->count() !== $lines->count()) {
+            Log::warning('Ada produk yang terhapus dari pesanan snack lunas.', ['order_code' => $order->order_code]);
+        }
+
+        $this->store($order->booking_id, $available);
+
+        // Total booking ikut naik supaya riwayat pengeluarannya akurat
+        $booking = Booking::whereKey($order->booking_id)->lockForUpdate()->firstOrFail();
+        $booking->increment('total_amount', $order->total_amount);
+        $booking->increment('subtotal_amount', $order->total_amount);
+
+        $order->update([
+            'status' => 'paid',
+            'payment_type' => $payment->payment_type ?? null,
+            'midtrans_transaction_id' => $payment->transaction_id ?? null,
+            'paid_at' => now(),
+        ]);
+
+        return $order;
     }
 }

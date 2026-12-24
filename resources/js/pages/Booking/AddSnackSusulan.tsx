@@ -97,20 +97,20 @@ export default function AddSnackSusulan({ booking, categories, maxSnackQuantity,
             // 2. Tampilkan Popup Pembayaran
             window.snap.pay(responseToken.data.snap_token, {
                 onSuccess: async function () {
-                    // 3. JIKA LUNAS, BIKIN DATA SNACK-NYA DI DATABASE
+                    // 3. Minta server memastikan pembayarannya langsung ke Midtrans
+                    const waitingMessage = 'Pembayaran diterima. F&B akan muncul di tiketmu setelah dikonfirmasi.';
                     try {
-                        await axios.post(route('history.save-snacks', booking.id), {
-                            snacks: snacksPayload,
-                        });
-                        alert('Pembayaran Sukses! F&B berhasil ditambahkan ke tiketmu.');
-                        router.visit(route('history.index'));
+                        const confirmation = await axios.post<{ status: string }>(
+                            route('history.confirm-snacks', [booking.id, responseToken.data.order_code]),
+                        );
+                        alert(confirmation.data.status === 'paid' ? 'Pembayaran Sukses! F&B berhasil ditambahkan ke tiketmu.' : waitingMessage);
                     } catch {
-                        // <--- HAPUS KURUNG DAN VARIABELNYA DI SINI
-                        alert('Pembayaran sukses, tapi gagal menyimpan data F&B. Lapor admin!');
+                        alert(waitingMessage);
                     }
+                    router.visit(route('history.index'));
                 },
                 onPending: function () {
-                    alert('Harap selesaikan pembayaran. F&B belum masuk ke tiket sebelum lunas.');
+                    alert('Harap selesaikan pembayaran. F&B otomatis masuk ke tiket setelah lunas.');
                     router.visit(route('history.index'));
                 },
                 onError: function () {

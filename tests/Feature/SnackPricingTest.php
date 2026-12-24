@@ -6,6 +6,7 @@ use App\Models\Movie;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Showtime;
+use App\Models\SnackOrder;
 use App\Models\Studio;
 use App\Models\User;
 use Midtrans\MT_Tests;
@@ -115,24 +116,20 @@ test('jumlah tepat di batas atas diterima', function () {
 
 test('snack menyusul memakai harga dari basis data', function (?int $price) {
     $booking = paidBooking($this->user, $this->showtime);
-    $snacks = [['id' => $this->product->id, 'quantity' => 2, 'price' => $price]];
 
-    $this->postJson(route('history.checkout-snacks', $booking), ['snacks' => $snacks])->assertOk();
-    expect(MT_Tests::$lastHttpRequest['data_hash']['transaction_details']['gross_amount'])->toEqual(60000);
+    $this->postJson(route('history.checkout-snacks', $booking), [
+        'snacks' => [['id' => $this->product->id, 'quantity' => 2, 'price' => $price]],
+    ])->assertOk();
 
-    $this->postJson(route('history.save-snacks', $booking), ['snacks' => $snacks])->assertOk();
-    expect((int) $booking->fresh()->total_amount)->toBe(100000)
-        ->and((int) BookingProduct::sole()->price)->toBe(30000);
+    expect(SnackOrder::sole()->total_amount)->toBe(60000)
+        ->and(MT_Tests::$lastHttpRequest['data_hash']['transaction_details']['gross_amount'])->toEqual(60000);
 })->with('harga kiriman browser');
 
 test('snack menyusul yang tidak sah ditolak', function (array $snacks) {
     $booking = paidBooking($this->user, $this->showtime);
 
-    foreach (['history.checkout-snacks', 'history.save-snacks'] as $name) {
-        $this->postJson(route($name, $booking), ['snacks' => $snacks])->assertUnprocessable();
-    }
+    $this->postJson(route('history.checkout-snacks', $booking), ['snacks' => $snacks])->assertUnprocessable();
 
-    expect((int) $booking->fresh()->total_amount)->toBe(40000)
-        ->and(BookingProduct::count())->toBe(0)
+    expect(SnackOrder::count())->toBe(0)
         ->and(MT_Tests::$lastHttpRequest)->toBeNull();
 })->with('snack tidak sah');

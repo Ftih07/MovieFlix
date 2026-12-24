@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
+use App\Services\MidtransConfig;
 use App\Services\PromoService;
 use App\Services\SnackOrderService;
 
@@ -37,7 +38,7 @@ class BookingController extends Controller
         return Inertia::render('Booking/SeatSelection', [
             'showtime' => $showtime,
             'bookedSeats' => $bookedSeats,
-            'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
+            ...MidtransConfig::pageProps(),
         ]);
     }
 
@@ -76,7 +77,7 @@ class BookingController extends Controller
             'categories' => $categories,
             'activePromos' => $activePromos, // (NEW) Lempar ke frontend
             'maxSnackQuantity' => SnackOrderService::MAX_QUANTITY,
-            'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
+            ...MidtransConfig::pageProps(),
         ]);
     }
 
@@ -193,7 +194,7 @@ class BookingController extends Controller
         $snackOrder->store($booking->id, $snackLines);
 
         // --- KONFIGURASI MIDTRANS ---
-        $this->configureMidtrans();
+        MidtransConfig::apply();
 
         // BYPASS JIKA TOTAL RP 0
         if ($calcResult['total_amount'] <= 0) {
@@ -212,7 +213,7 @@ class BookingController extends Controller
                 'email' => $user->email,
             ],
             'callbacks' => [
-                'finish' => 'http://localhost:8000/history'
+                'finish' => route('history.index'),
             ]
         ];
 
@@ -245,7 +246,7 @@ class BookingController extends Controller
             ],
             'categories' => ProductCategory::with('products')->get(),
             'maxSnackQuantity' => SnackOrderService::MAX_QUANTITY,
-            'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
+            ...MidtransConfig::pageProps(),
         ]);
     }
 
@@ -262,7 +263,7 @@ class BookingController extends Controller
 
         $order = $snackOrder->createPending($booking, $snackOrder->resolve($request->snacks));
 
-        $this->configureMidtrans();
+        MidtransConfig::apply();
 
         $params = [
             'transaction_details' => [
@@ -275,7 +276,7 @@ class BookingController extends Controller
             ],
             // PENTING: Pake jurus 1 buat bypass redirect Midtrans
             'callbacks' => [
-                'finish' => 'http://localhost:8000/history'
+                'finish' => route('history.index'),
             ]
         ];
 
@@ -298,7 +299,7 @@ class BookingController extends Controller
         $this->ensureOwnBooking($booking);
 
         if ($snackOrder->status !== 'paid') {
-            $this->configureMidtrans();
+            MidtransConfig::apply();
 
             try {
                 $snackOrder = $service->applyPaymentStatus($snackOrder, \Midtrans\Transaction::status($snackOrder->order_code));
@@ -321,13 +322,5 @@ class BookingController extends Controller
         $endTime = Carbon::parse($booking->showtime->show_date . ' ' . $booking->showtime->end_time);
 
         return $booking->status === 'paid' && now()->lessThanOrEqualTo($endTime);
-    }
-
-    private function configureMidtrans(): void
-    {
-        \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
-        \Midtrans\Config::$isSanitized = true;
-        \Midtrans\Config::$is3ds = true;
     }
 }

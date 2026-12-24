@@ -64,13 +64,15 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 |---|---|---|
 | `APP_KEY` | Ya | Dibuat oleh `php artisan key:generate` |
 | `APP_URL` | Ya | Untuk lokal: `http://localhost:8000` |
-| `APP_TIMEZONE` | Ya | Isi `Asia/Jakarta`. Nilai contoh `UTC` membuat jam tayang bergeser 7 jam |
+| `APP_TIMEZONE` | Ya | `Asia/Jakarta` (bawaan). Jam tayang ditulis sebagai WIB, jadi jangan diganti ke `UTC` |
 | `DB_CONNECTION` | Ya | `sqlite` (bawaan) atau `mysql` beserta `DB_*` lainnya |
 | `MAIL_MAILER` | Ya | `log` untuk lokal; email verifikasi ditulis ke `storage/logs/laravel.log` |
-| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | Untuk pembayaran | Kunci *sandbox*. Belum ada di `.env.example`, tambahkan sendiri |
-| `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran | `false` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Tidak | Login Google |
-| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`, `FACEBOOK_REDIRECT_URI` | Tidak | Login Facebook |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | Untuk pembayaran | Kunci *sandbox* |
+| `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran | `false` untuk *sandbox*. Alamat API dan Snap.js mengikuti nilai ini |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tidak | Login Google. `GOOGLE_REDIRECT_URI` hanya bila alamatnya bukan `/auth/google/callback` |
+| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | Tidak | Login Facebook. `FACEBOOK_REDIRECT_URI` hanya bila alamatnya bukan `/auth/facebook/callback` |
+
+Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`, `SESSION_SECURE_COOKIE`), lalu jalankan `php artisan config:cache`.
 
 Variabel untuk agen AI akan ditambahkan saat fiturnya dibuat. Rancangannya ada di [docs/AGENT.md](docs/AGENT.md).
 
@@ -84,13 +86,6 @@ npm install
 
 cp .env.example .env
 php artisan key:generate
-```
-
-Ubah dua baris ini di `.env`:
-
-```dotenv
-APP_URL=http://localhost:8000
-APP_TIMEZONE=Asia/Jakarta
 ```
 
 Siapkan basis data dan data demo:

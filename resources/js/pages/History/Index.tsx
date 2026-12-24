@@ -55,6 +55,7 @@ interface Booking {
 interface Props {
     bookings: Booking[]; // <--- any[] diganti Booking[]
     midtransClientKey: string;
+    midtransSnapUrl: string;
 }
 
 // Helper badge status
@@ -81,18 +82,17 @@ const StatusBadge = ({ status }: { status: string }) => {
     }
 };
 
-export default function History({ bookings, midtransClientKey }: Props) {
+export default function History({ bookings, midtransClientKey, midtransSnapUrl }: Props) {
     useEffect(() => {
-        const scriptUrl = 'https://app.sandbox.midtrans.com/snap/snap.js';
         const scriptTag = document.createElement('script');
-        scriptTag.src = scriptUrl;
+        scriptTag.src = midtransSnapUrl;
         scriptTag.setAttribute('data-client-key', midtransClientKey);
         document.body.appendChild(scriptTag);
 
         return () => {
             document.body.removeChild(scriptTag);
         };
-    }, [midtransClientKey]);
+    }, [midtransClientKey, midtransSnapUrl]);
 
     const handleLanjutBayar = (snapToken: string) => {
         if (!snapToken) {

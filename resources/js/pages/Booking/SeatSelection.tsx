@@ -22,9 +22,10 @@ interface Props {
     };
     bookedSeats: string[];
     midtransClientKey: string;
+    midtransSnapUrl: string;
 }
 
-export default function SeatSelection({ showtime, bookedSeats, midtransClientKey }: Props) {
+export default function SeatSelection({ showtime, bookedSeats, midtransClientKey, midtransSnapUrl }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
 
@@ -46,16 +47,15 @@ export default function SeatSelection({ showtime, bookedSeats, midtransClientKey
         }
 
         // 2. Inject Script Midtrans Snap ke Body
-        const scriptUrl = 'https://app.sandbox.midtrans.com/snap/snap.js';
         const scriptTag = document.createElement('script');
-        scriptTag.src = scriptUrl;
+        scriptTag.src = midtransSnapUrl;
         scriptTag.setAttribute('data-client-key', midtransClientKey);
         document.body.appendChild(scriptTag);
 
         return () => {
             document.body.removeChild(scriptTag);
         };
-    }, [showtime.id, midtransClientKey]);
+    }, [showtime.id, midtransClientKey, midtransSnapUrl]);
 
     // Handle klik kursi
     const toggleSeat = (seat: string) => {

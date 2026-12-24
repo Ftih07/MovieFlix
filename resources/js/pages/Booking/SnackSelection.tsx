@@ -17,6 +17,7 @@ interface Props {
     activePromos: Promo[]; // <--- Ubah any[] jadi Promo[]
     maxSnackQuantity: number;
     midtransClientKey: string;
+    midtransSnapUrl: string;
 }
 
 interface CartItem {
@@ -49,7 +50,15 @@ interface ErrorResponse {
     message: string;
 }
 
-export default function SnackSelection({ showtime, selectedSeats, categories, activePromos, maxSnackQuantity, midtransClientKey }: Props) {
+export default function SnackSelection({
+    showtime,
+    selectedSeats,
+    categories,
+    activePromos,
+    maxSnackQuantity,
+    midtransClientKey,
+    midtransSnapUrl,
+}: Props) {
     const { auth } = usePage<SharedProps>().props;
     const [cart, setCart] = useState<CartItem[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -71,16 +80,15 @@ export default function SnackSelection({ showtime, selectedSeats, categories, ac
 
     // 1. Inject Script Midtrans Snap ke Body
     useEffect(() => {
-        const scriptUrl = 'https://app.sandbox.midtrans.com/snap/snap.js';
         const scriptTag = document.createElement('script');
-        scriptTag.src = scriptUrl;
+        scriptTag.src = midtransSnapUrl;
         scriptTag.setAttribute('data-client-key', midtransClientKey);
         document.body.appendChild(scriptTag);
 
         return () => {
             document.body.removeChild(scriptTag);
         };
-    }, [midtransClientKey]);
+    }, [midtransClientKey, midtransSnapUrl]);
 
     const formatRupiah = (number: number) => {
         return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);

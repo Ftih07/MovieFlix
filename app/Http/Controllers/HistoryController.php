@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Inertia\Inertia;
 use App\Models\Booking;
+use App\Services\MidtransConfig;
 
 class HistoryController extends Controller
 {
@@ -22,7 +23,7 @@ class HistoryController extends Controller
 
         return Inertia::render('History/Index', [
             'bookings' => $bookings,
-            'midtransClientKey' => env('MIDTRANS_CLIENT_KEY') // Tambahin baris ini
+            ...MidtransConfig::pageProps(),
         ]);
     }
 }

@@ -5,15 +5,14 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Booking;
 use App\Models\SnackOrder;
+use App\Services\MidtransConfig;
 use App\Services\SnackOrderService;
 
 class WebhookController extends Controller
 {
     public function handle(Request $request, SnackOrderService $snackOrderService)
     {
-        // Konfigurasi Midtrans
-        \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
-        \Midtrans\Config::$isProduction = env('MIDTRANS_IS_PRODUCTION', false);
+        MidtransConfig::apply();
 
         $notifiedId = $request->input('transaction_id');
         if (! is_string($notifiedId) || ! preg_match('/^[A-Za-z0-9-]+$/', $notifiedId)) {

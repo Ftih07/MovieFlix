@@ -29,6 +29,7 @@ Versi dari berkas lock:
 | `app/Http/Controllers/BookingController.php` | Kursi, makanan, harga, checkout, Midtrans, snack menyusul |
 | `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans; awalan `SNCK-` berarti snack menyusul (`snack_orders`) |
 | `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
+| `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Models/` | 17 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
@@ -46,7 +47,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 112 test, sekitar 1 menit
+php artisan test              # 121 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -88,9 +89,9 @@ npx tsc --noEmit
 
 **Artikel terjadwal** disimpan sebagai `archived`, lalu terbit saat pertama kali dibaca setelah waktunya (`app/Models/Post.php:28-68`). Tidak ada cron.
 
-**Zona waktu.** Jam tayang ditampilkan sebagai WIB, tetapi `.env.example` memakai UTC. Pakai `APP_TIMEZONE=Asia/Jakarta`.
+**Zona waktu.** Jam tayang ditulis dan ditampilkan sebagai WIB. Bawaannya `Asia/Jakarta`; `.env` lama yang masih berisi `APP_TIMEZONE=UTC` menggeser batas waktu booking dan promo 7 jam.
 
-**`env()` di controller.** Pengaturan Midtrans dibaca dengan `env()`, jadi bernilai `null` setelah `config:cache`. Kode baru harus lewat `config()`.
+**`env()` hanya di `config/`.** Di tempat lain nilainya `null` setelah `config:cache`. Pakai `config()`; `ProductionConfigTest` menolak `env()` di `app/`.
 
 **`composer update` belum aman.** Tiga paket memakai versi `*`, dan skrip `post-update-cmd` memanggil `boost:update` yang tidak terpasang.
 

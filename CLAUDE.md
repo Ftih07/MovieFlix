@@ -29,6 +29,7 @@ Versi dari berkas lock:
 | `app/Http/Controllers/BookingController.php` | Kursi, makanan, harga, checkout, Midtrans, snack menyusul |
 | `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans |
 | `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
+| `app/Services/SnackOrderService.php` | Validasi dan harga pesanan snack; harga selalu dari tabel `products` |
 | `app/Models/` | 16 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai; pola untuk halaman agen |
@@ -45,7 +46,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 36 test, sekitar 1 menit
+php artisan test              # 71 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

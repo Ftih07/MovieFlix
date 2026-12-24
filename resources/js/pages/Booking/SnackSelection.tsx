@@ -1,6 +1,6 @@
 import PromoModal from '@/components/PromoModal';
 import MainLayout from '@/layouts/MainLayout';
-import { Product, ProductCategory, Showtime, Promo } from '@/types';
+import { Product, ProductCategory, Promo, Showtime } from '@/types';
 import { PageProps } from '@inertiajs/core';
 import { Head, router, usePage } from '@inertiajs/react';
 import axios, { AxiosError } from 'axios';
@@ -15,6 +15,7 @@ interface Props {
     selectedSeats: string[];
     categories: ProductCategory[];
     activePromos: Promo[]; // <--- Ubah any[] jadi Promo[]
+    maxSnackQuantity: number;
     midtransClientKey: string;
 }
 
@@ -48,7 +49,7 @@ interface ErrorResponse {
     message: string;
 }
 
-export default function SnackSelection({ showtime, selectedSeats, categories, activePromos, midtransClientKey }: Props) {
+export default function SnackSelection({ showtime, selectedSeats, categories, activePromos, maxSnackQuantity, midtransClientKey }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const [cart, setCart] = useState<CartItem[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -90,7 +91,9 @@ export default function SnackSelection({ showtime, selectedSeats, categories, ac
         setCart((prevCart) => {
             const existingItem = prevCart.find((item) => item.product.id === product.id);
             if (existingItem) {
-                return prevCart.map((item) => (item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
+                return prevCart.map((item) =>
+                    item.product.id === product.id ? { ...item, quantity: Math.min(item.quantity + 1, maxSnackQuantity) } : item,
+                );
             }
             return [...prevCart, { product, quantity: 1 }];
         });
@@ -122,7 +125,6 @@ export default function SnackSelection({ showtime, selectedSeats, categories, ac
             const snacksPayload = cart.map((item) => ({
                 id: item.product.id,
                 quantity: item.quantity,
-                price: item.product.price,
             }));
 
             const res = await axios.post<CalculationResponse>(route('booking.calculate', showtime.id), {
@@ -165,7 +167,6 @@ export default function SnackSelection({ showtime, selectedSeats, categories, ac
             const snacksPayload = cart.map((item) => ({
                 id: item.product.id,
                 quantity: item.quantity,
-                price: item.product.price,
             }));
 
             // Tambahkan interface untuk response checkout
@@ -280,7 +281,8 @@ export default function SnackSelection({ showtime, selectedSeats, categories, ac
                                                                     <span className="text-sm font-bold text-gray-900 dark:text-white">{qty}</span>
                                                                     <button
                                                                         onClick={() => addToCart(product)}
-                                                                        className="flex h-7 w-7 items-center justify-center rounded bg-red-600 font-bold text-white shadow-sm transition hover:bg-red-700"
+                                                                        disabled={qty >= maxSnackQuantity}
+                                                                        className="flex h-7 w-7 items-center justify-center rounded bg-red-600 font-bold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                                                                     >
                                                                         +
                                                                     </button>

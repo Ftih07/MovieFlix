@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Showtime;
 use App\Models\Booking;
-use App\Models\BookingProduct;
 use App\Models\ProductCategory;
 use App\Models\Ticket;
 use Illuminate\Http\Request;
@@ -12,6 +11,7 @@ use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Services\PromoService;
+use App\Services\SnackOrderService;
 
 class BookingController extends Controller
 {
@@ -74,29 +74,26 @@ class BookingController extends Controller
             'selectedSeats' => $selectedSeats,
             'categories' => $categories,
             'activePromos' => $activePromos, // (NEW) Lempar ke frontend
+            'maxSnackQuantity' => SnackOrderService::MAX_QUANTITY,
             'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
         ]);
     }
 
     // (NEW) Method untuk preview kalkulasi harga real-time di frontend
-    public function calculateCheckout(Request $request, Showtime $showtime, PromoService $promoService)
+    public function calculateCheckout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder)
     {
         $request->validate([
             'seats' => 'required|array',
-            'snacks' => 'nullable|array',
+            ...SnackOrderService::rules(),
             'promo_code' => 'nullable|string',
             'use_points' => 'boolean'
-        ]);
+        ], SnackOrderService::messages());
 
         $user = auth()->user();
         $seatsTotal = count($request->seats) * $showtime->price;
 
-        $snacksTotal = 0;
-        if ($request->snacks) {
-            foreach ($request->snacks as $snack) {
-                $snacksTotal += ($snack['price'] * $snack['quantity']);
-            }
-        }
+        // Harga snack diambil dari basis data, bukan dari browser
+        $snacksTotal = $snackOrder->total($snackOrder->resolve($request->snacks));
 
         $subtotal = $seatsTotal + $snacksTotal;
 
@@ -116,7 +113,7 @@ class BookingController extends Controller
     }
 
     // 3. Proses Checkout utama
-    public function checkout(Request $request, Showtime $showtime, PromoService $promoService)
+    public function checkout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder)
     {
         $endTime = \Carbon\Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
         if (now()->greaterThan($endTime)) {
@@ -125,10 +122,10 @@ class BookingController extends Controller
 
         $request->validate([
             'seats' => 'required|array',
-            'snacks' => 'nullable|array',
+            ...SnackOrderService::rules(),
             'promo_code' => 'nullable|string',
             'use_points' => 'boolean'
-        ]);
+        ], SnackOrderService::messages());
 
         // --- VALIDASI KAPASITAS STUDIO ---
         $studioCapacity = $showtime->studio->capacity;
@@ -149,13 +146,9 @@ class BookingController extends Controller
 
         // Hitung Total Harga
         $seatsTotal = count($request->seats) * $showtime->price;
-        $snacksTotal = 0;
-
-        if ($request->snacks) {
-            foreach ($request->snacks as $snack) {
-                $snacksTotal += ($snack['price'] * $snack['quantity']);
-            }
-        }
+        // Harga snack diambil dari basis data, bukan dari browser
+        $snackLines = $snackOrder->resolve($request->snacks);
+        $snacksTotal = $snackOrder->total($snackLines);
 
         $subtotal = $seatsTotal + $snacksTotal;
 
@@ -196,17 +189,7 @@ class BookingController extends Controller
             ]);
         }
 
-        if ($request->snacks) {
-            foreach ($request->snacks as $snack) {
-                BookingProduct::create([
-                    'booking_id' => $booking->id,
-                    'product_id' => $snack['id'],
-                    'quantity' => $snack['quantity'],
-                    'price' => $snack['price'],
-                    'status' => 'unclaimed',
-                ]);
-            }
-        }
+        $snackOrder->store($booking->id, $snackLines);
 
         // --- KONFIGURASI MIDTRANS ---
         \Midtrans\Config::$serverKey = env('MIDTRANS_SERVER_KEY');
@@ -259,19 +242,17 @@ class BookingController extends Controller
         return Inertia::render('Booking/AddSnackSusulan', [
             'booking' => $booking,
             'categories' => $categories,
+            'maxSnackQuantity' => SnackOrderService::MAX_QUANTITY,
             'midtransClientKey' => env('MIDTRANS_CLIENT_KEY')
         ]);
     }
 
     // 2. Bikin Transaksi Midtrans Khusus Snack
-    public function checkoutSnackSusulan(Request $request, Booking $booking)
+    public function checkoutSnackSusulan(Request $request, Booking $booking, SnackOrderService $snackOrder)
     {
-        $request->validate(['snacks' => 'required|array']);
+        $request->validate(SnackOrderService::rules(required: true), SnackOrderService::messages());
 
-        $totalAmount = 0;
-        foreach ($request->snacks as $snack) {
-            $totalAmount += ($snack['price'] * $snack['quantity']);
-        }
+        $totalAmount = $snackOrder->total($snackOrder->resolve($request->snacks));
 
         // Bikin Order ID unik KHUSUS buat bayar snack ini di Midtrans
         $snackOrderId = 'SNCK-' . $booking->id . '-' . time();
@@ -302,22 +283,15 @@ class BookingController extends Controller
     }
 
     // 3. Simpan ke Database JIKA Pembayaran Sukses
-    public function saveSnackSusulan(Request $request, Booking $booking)
+    public function saveSnackSusulan(Request $request, Booking $booking, SnackOrderService $snackOrder)
     {
-        $request->validate(['snacks' => 'required|array']);
+        $request->validate(SnackOrderService::rules(required: true), SnackOrderService::messages());
 
-        foreach ($request->snacks as $snack) {
-            BookingProduct::create([
-                'booking_id' => $booking->id,
-                'product_id' => $snack['id'],
-                'quantity' => $snack['quantity'],
-                'price' => $snack['price'],
-                'status' => 'unclaimed', // Siap diambil di bioskop
-            ]);
-        }
+        $snackLines = $snackOrder->resolve($request->snacks);
+        $snackOrder->store($booking->id, $snackLines);
 
         // Opsional: Update Grand Total di tabel Booking biar riwayat pengeluarannya akurat
-        $totalSnack = collect($request->snacks)->sum(fn($s) => $s['price'] * $s['quantity']);
+        $totalSnack = $snackOrder->total($snackLines);
         $booking->increment('total_amount', $totalSnack);
         $booking->increment('subtotal_amount', $totalSnack); // <--- TAMBAHIN BARIS INI
 

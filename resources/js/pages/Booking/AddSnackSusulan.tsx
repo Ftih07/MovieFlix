@@ -1,7 +1,7 @@
 import MainLayout from '@/layouts/MainLayout';
 import { Product, ProductCategory } from '@/types';
 import { Head, router } from '@inertiajs/react';
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { useEffect, useState } from 'react';
 
 // 1. Tambahkan tipe data khusus untuk booking
@@ -18,6 +18,7 @@ interface BookingData {
 interface Props {
     booking: BookingData;
     categories: ProductCategory[];
+    maxSnackQuantity: number;
     midtransClientKey: string;
 }
 
@@ -26,7 +27,7 @@ interface CartItem {
     quantity: number;
 }
 
-export default function AddSnackSusulan({ booking, categories, midtransClientKey }: Props) {
+export default function AddSnackSusulan({ booking, categories, maxSnackQuantity, midtransClientKey }: Props) {
     const [cart, setCart] = useState<CartItem[]>([]);
     const [isProcessing, setIsProcessing] = useState(false);
 
@@ -52,7 +53,9 @@ export default function AddSnackSusulan({ booking, categories, midtransClientKey
         setCart((prev) => {
             const existing = prev.find((item) => item.product.id === product.id);
             if (existing) {
-                return prev.map((item) => (item.product.id === product.id ? { ...item, quantity: item.quantity + 1 } : item));
+                return prev.map((item) =>
+                    item.product.id === product.id ? { ...item, quantity: Math.min(item.quantity + 1, maxSnackQuantity) } : item,
+                );
             }
             return [...prev, { product, quantity: 1 }];
         });
@@ -84,7 +87,6 @@ export default function AddSnackSusulan({ booking, categories, midtransClientKey
             const snacksPayload = cart.map((item) => ({
                 id: item.product.id,
                 quantity: item.quantity,
-                price: item.product.price,
             }));
 
             // 1. Minta Token Bayar Khusus Snack ke Controller
@@ -120,7 +122,8 @@ export default function AddSnackSusulan({ booking, categories, midtransClientKey
             });
         } catch (error) {
             console.error('Checkout error', error);
-            alert('Terjadi kesalahan sistem.');
+            const axiosError = error as AxiosError<{ message: string }>;
+            alert(axiosError.response?.data?.message || 'Terjadi kesalahan sistem.');
         } finally {
             setIsProcessing(false);
         }
@@ -193,7 +196,8 @@ export default function AddSnackSusulan({ booking, categories, midtransClientKey
                                                                     <span className="text-sm font-bold text-gray-900 dark:text-white">{qty}</span>
                                                                     <button
                                                                         onClick={() => addToCart(product)}
-                                                                        className="flex h-7 w-7 items-center justify-center rounded bg-red-600 font-bold text-white shadow-sm transition hover:bg-red-700"
+                                                                        disabled={qty >= maxSnackQuantity}
+                                                                        className="flex h-7 w-7 items-center justify-center rounded bg-red-600 font-bold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
                                                                     >
                                                                         +
                                                                     </button>

@@ -45,10 +45,11 @@ class PostController extends Controller
                     ->where('is_approved', true)
                     ->latest()
                     ->with([
-                        'user',
+                        // Halaman ini terbuka untuk tamu: kirim hanya kolom yang ditampilkan
+                        'user:id,name,profile_image',
                         // 2. FILTER BALASAN: Cuma load balasan yang is_approved = true juga
                         'replies' => function ($replyQuery) {
-                            $replyQuery->where('is_approved', true)->with('user');
+                            $replyQuery->where('is_approved', true)->with('user:id,name,profile_image');
                         }
                     ]);
             }

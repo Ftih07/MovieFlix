@@ -39,7 +39,6 @@ export interface User {
     email: string;
     avatar?: string;
     email_verified_at: string | null;
-    google_id: string | null;
     role: 'admin' | 'customer' | string;
     profile_image: string | null;
     active_points?: number;

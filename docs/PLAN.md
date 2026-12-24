@@ -1,0 +1,232 @@
+# Rencana kerja 25 Desember 2026 - 6 Januari 2027
+
+Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum batas resmi 23.59 WIB.
+
+## Tim dan aturan
+
+- **Satu developer (fullstack)** mengerjakan seluruh kode. Anggota UI/UX masuk 2 Januari untuk tampilan dan poster. **Anggota 3 dan 4** mengerjakan proposal dan video.
+- Tim sudah terdaftar.
+- Satu butir bernomor = satu commit. Centang butirnya di commit yang sama.
+- Setiap commit: `php artisan config:clear`, test lulus, `npm run build` berhasil, dan perubahannya dibaca ulang sendiri.
+- "Internal S-xx/B-xx" merujuk ke dokumen privat tim. **Jangan menulis rinciannya di commit, PR, proposal, atau berkas publik.**
+- Jam adalah perkiraan untuk satu developer, sudah termasuk test dan pemeriksaan manual. Belum pernah dibandingkan dengan kecepatan nyata; koreksi setelah butir 2-6 selesai.
+
+## Ringkasan jam
+
+| Kelompok | Jam |
+|---|---|
+| Wajib, butir bernomor 1-35 | 75,5 |
+| Wajib, tanpa commit: uji *hosting*, *deploy*, uji penerimaan, berkas lomba | 16,5 |
+| **Total wajib** | **92** |
+| Kalau masih ada waktu, butir 36-39 | 11 |
+| **Total semuanya** | **103** |
+
+| | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Wajib | 12 | 12 | 12 | 11,5 | 11,5 | 11,5 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Opsional | - | - | - | - | - | - | - | 6 | 5 | - | - | - | - |
+
+- Waktu yang tersedia: 16 jam per hari, atau 192 jam dari 25 Desember sampai 5 Januari. **Rencana ini muat, jadi tidak ada yang perlu dipotong lagi.**
+- Jadwal sengaja dibatasi sekitar 12 jam per hari. Sisanya untuk perkiraan yang meleset dan istirahat; jangan diisi fitur baru.
+- Bila sehari tertinggal, kejar dengan sisa waktu hari itu atau 3-4 Januari. Bila M2 atau M3 mundur lebih dari 1 hari, pakai bagian "Bila terlambat".
+
+## Tonggak
+
+| Tanggal | Syarat lulus | Bila gagal |
+|---|---|---|
+| **M1**, Sab 26 Des pukul 18.00 | *Hosting* diputuskan: *shared hosting* atau VPS | Pilih VPS |
+| **M2**, Sel 29 Des | Dengan LLM palsu: instruksi, usulan, setujui, promo tercipta, dan harga checkout berubah. Semuanya dibuktikan test | Kerjakan M2 dulu; halaman Asisten mundur |
+| **M3**, Rab 30 Des | Alur yang sama lewat halaman Asisten dengan `qwen3:8b` | Lepaskan semua butir "Kalau masih ada waktu" |
+| **M4**, Kam 31 Des | Berjalan di server dengan Gemini dan data fiktif | Lihat "Kapan pindah ke VPS" |
+| **M5**, Sen 4 Jan pukul 23.59 | Uji ulang selesai di server. **Kode dibekukan**; fitur baru sudah ditutup 2 Januari malam | Hanya perbaikan yang menghalangi demo |
+
+## Wajib
+
+### Jumat 25 Desember
+
+- [ ] Tanpa commit (0,5 jam): Internal S-25
+- [x] 1. (0,5 jam) Tambah dokumentasi proyek dan abaikan `docs/private/`
+- [ ] 2. (2,5 jam) Internal S-02
+- [ ] 3. (4 jam) Internal S-01 dan B-05
+- [ ] 4. (1 jam) Internal S-03
+- [ ] 5. (1 jam) Internal S-04
+- [ ] 6. (2 jam) Rapikan konfigurasi produksi dan `.env.example` (Internal S-10, S-11, S-12, B-08)
+- [ ] Tanpa commit (0,5 jam): siapkan akses *hosting*, subdomain uji, dan kunci API Gemini untuk besok
+
+### Sabtu 26 Desember (M1)
+
+- [ ] Tanpa commit (4 jam): uji *shared hosting*, dikerjakan paling pagi; lihat bagian berikutnya
+- [ ] 7. (3 jam) Internal S-06, termasuk pemeriksaan di MySQL dengan basis data uji terpisah
+- [ ] 8. (1 jam) Sembunyikan tombol login sosial di halaman masuk dan daftar, dan matikan rutenya, beserta test (Internal S-13)
+- [ ] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
+- [ ] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`
+- [ ] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
+
+### Minggu 27 Desember
+
+- [ ] 12. (2,5 jam) Tambah `OpenAiCompatibleClient` dengan `reasoning_effort` dan pengiriman balik pesan asisten secara utuh, beserta test `Http::fake`
+- [ ] 13. (2 jam) Perluas `DemoSeeder` ke 28 hari ke belakang dan 14 hari ke depan
+- [ ] 14. (3,5 jam) Tambah `PeriodResolver` dan `OccupancyService`: tanggal pasti, *baseline*, `needs_promo`, dan kelompok diskon dari config, beserta test
+- [ ] 15. (2,5 jam) Tambah `ToolRegistry` dengan `set_plan` dan `get_showtime_occupancy`
+- [ ] 16. (1,5 jam) Tambah tool `get_active_promos` dan `get_top_snacks`
+
+### Senin 28 Desember
+
+- [ ] 17. (4 jam) Tambah `AgentRunner`: loop, pencatatan langkah, urutan wajib, serta batas putaran dan waktu
+- [ ] 18. (2 jam) Tambah job `RunAgent` dengan batas waktu dan `retry_after` yang sesuai
+- [ ] 19. (3 jam) Tambah target jadwal pada promo: migrasi, relasi, dan `PromoService` (Internal B-02)
+- [ ] 20. (2,5 jam) Kirim jadwal ke perhitungan promo di pratinjau dan checkout; saring promo di pilihan kode
+
+### Selasa 29 Desember (M2)
+
+- [ ] 21. (2,5 jam) Tambah tool `propose_promo` dengan jadwal, diskon, kuota, dan masa berlaku dari server
+- [ ] 22. (4 jam) Tambah `ProposalExecutor` dengan validasi ulang beserta test klik ganda dan kedaluwarsa
+- [ ] 23. (1 jam) Tambah test privasi dan test larangan tool
+- [ ] 24. (4 jam) Tambah halaman Asisten: formulir, rencana, dan langkah berjalan
+
+### Rabu 30 Desember (M3)
+
+- [ ] 25. (2,5 jam) Tambah kartu usulan dengan tombol Setujui dan Tolak
+- [ ] 26. (1 jam) Tampilkan jadwal `needs_promo` yang belum diusulkan di ringkasan
+- [ ] 27. (1,5 jam) Tambah laporan cadangan tanpa AI dan penanganan LLM gagal
+- [ ] 28. (1,5 jam) Tambah pembatasan run, batas token harian, dan penanda run macet
+- [ ] 29. (3 jam) Tambah perintah harian yang mengisi jadwal dan penjualan demo fiktif tanpa menghapus data (Internal B-19)
+- [ ] 30. (2 jam) Tambah test *end-to-end*: instruksi, usulan, setujui, dan harga checkout
+
+### Kamis 31 Desember (M4)
+
+- [ ] Tanpa commit (3 jam): *deploy* ke *hosting* terpilih dengan basis data baru berisi data fiktif, `APP_DEBUG=false`, dan `APP_TIMEZONE=Asia/Jakarta`; pasang cron atau worker dan perintah harian; ganti password akun demo
+- [ ] 31. (2,5 jam) Setel *prompt* dengan 10 instruksi uji tetap pada `qwen3:8b` dan Gemini; catat hasilnya di `docs/`
+- [ ] Tanpa commit (2 jam): uji penerimaan di server, termasuk pembayaran sandbox dan tampilan ponsel
+
+### Jumat 1 Januari
+
+- [ ] 32. (3 jam) Perbaiki temuan uji penerimaan
+- Sisa hari: butir 36-37 bila M4 tercapai
+
+### Sabtu 2 Januari
+
+- [ ] 33. (2 jam) Terapkan masukan tampilan dari anggota UI/UX
+- Sisa hari: butir 38-39. **Fitur baru ditutup malam ini**
+
+### Minggu 3 Januari
+
+- [ ] 34. (2 jam) Lengkapi 9 bagian README, kredit aset, dan `LICENSE`; sesuaikan `docs/AGENT.md` dengan kode akhir
+- [ ] Tanpa commit (1,5 jam): *deploy* ulang, lalu ulangi uji penerimaan
+- [ ] Tanpa commit (1 jam): periksa kebenaran teknis draf proposal
+
+### Senin 4 Januari (M5)
+
+- [ ] 35. (0,5 jam) Tetapkan versi rilis dan catatan perubahan, lalu beri tag Git dan *deploy* tag itu
+- Sisa hari: cadangan
+
+### Selasa 5 Januari: berkas lomba, tanpa perubahan kode
+
+- [ ] Tanpa commit (1 jam): dampingi perekaman video dan siapkan data demonya
+- [ ] Tanpa commit (0,5 jam): pemeriksaan terakhir proposal
+- [ ] Tanpa commit (0,5 jam): Surat Pernyataan Orisinalitas bertanda tangan dan bermeterai, termasuk deklarasi alat AI; maksimal 2 MB
+
+### Rabu 6 Januari: pengumpulan
+
+- [ ] Tanpa commit (2 jam): pukul 09.00 periksa situs, repositori, video, dan semua tautan dari jendela penyamaran; pukul 10.00 unggah 3 berkas dan 3 tautan; pukul 12.00 simpan bukti pengumpulan
+
+Batas resmi pukul 23.59. Kode terkunci setelah itu.
+
+## Pekerjaan anggota lain (jamnya tidak masuk total)
+
+| Tanggal | Anggota | Pekerjaan |
+|---|---|---|
+| 28-30 Des | 3 dan 4 | Kerangka proposal: masalah, pengguna, dampak, serta deklarasi fitur lama dan baru. Tanya 1-2 operator bioskop kecil sebagai bukti masalah |
+| 31 Des - 2 Jan | 3 dan 4 | Isi proposal dari README dan `docs/AGENT.md`; tulis naskah video |
+| 2 Jan | UI/UX | Tinjau halaman Asisten dan situs, lalu beri masukan yang bisa diterapkan dalam 2 jam |
+| 3 Jan | 3 dan 4 | Serahkan draf proposal ke developer untuk diperiksa |
+| 4 Jan | 3 dan 4 | Latihan video di situs yang sudah di-*deploy* |
+| 5 Jan | 3 dan 4 | Rekam video satu *take*, 90 detik - 3 menit, minimal 720p. Urutannya: instruksi, langkah tool yang terlihat, persetujuan, lalu harga checkout berubah |
+| 5 Jan | 3 dan 4 | Proposal final PDF, maksimal 10 halaman isi dan 10 MB |
+| 5 Jan | UI/UX | Poster 1080 x 1350 piksel, maksimal 5 MB, dengan kode QR yang terbuka tanpa login |
+
+## Uji *shared hosting* (26 Desember)
+
+**Tidak butuh kode agen.** Yang diuji adalah kemampuan *hosting*, jadi job percobaan cukup dikirim dari `php artisan tinker`. Batas waktunya **4 jam**.
+
+- Pakai subdomain uji yang diberi kata sandi dan basis data baru berisi data fiktif. Hapus situs uji setelah selesai.
+- Pakai kode setelah butir 6. Bila butir itu belum selesai, uji tetap bisa dijalankan dengan kode yang ada.
+- Set `DB_QUEUE_RETRY_AFTER=330` di `.env` server. Dengan nilai bawaan 90 detik, job panjang di H5 akan diambil lagi oleh cron berikutnya dan terlihat gagal.
+- Bila tidak ada SSH, jalankan perintahnya lewat cron sekali jalan. `vendor/` dan `public/build/` diunggah dari komputer sendiri.
+
+| # | Yang diuji | Cara | Lulus bila |
+|---|---|---|---|
+| H1 | Versi PHP | `php -v` dan `php -m` di web **dan** di cron | PHP 8.2-8.4 di keduanya, dengan `intl`, `zip`, `curl`, `mbstring`, `fileinfo`, `dom`, dan `pdo_mysql` |
+| H2 | Struktur situs | Arahkan domain ke folder `public/`; buka `/.env` dan `/storage/logs/laravel.log` | Situs dan `/admin` terbuka lewat HTTPS; kedua berkas itu tidak bisa dibuka |
+| H3 | Cron | Cron tiap menit yang menulis waktu ke log selama 15 menit | Minimal 14 dari 15 jalan; jeda terpanjang 2 menit |
+| H4 | Antrean | Cron menjalankan `queue:work --stop-when-empty`; kirim 5 job pendek | Kelimanya selesai, masing-masing mulai dalam 90 detik |
+| H5 | Batas waktu proses | Job yang tidur 240 detik dan menulis log setiap 10 detik, dijalankan cron dengan `--timeout=270 --tries=1`, 2 kali | Keduanya selesai tanpa dihentikan *hosting* |
+| H6 | Koneksi ke Gemini | Dari proses cron: 1 permintaan *tool calling* lengkap dengan pengiriman balik hasil tool, 5 kali | 5 dari 5 berhasil, masing-masing di bawah 60 detik |
+
+Catat juga batas memori, `max_execution_time`, dan ada tidaknya `pcntl`, `proc_open`, serta `flock`. Ketiganya tidak menggugurkan, karena rancangan tidak bergantung padanya.
+
+### Kapan pindah ke VPS
+
+Pindah bila **salah satu** terjadi:
+
+1. Ada uji H1-H6 yang gagal dan tidak bisa dibereskan lewat panel *hosting* dalam 1 jam.
+2. Uji belum selesai pada 26 Desember pukul 18.00.
+3. Setelah *deploy* 31 Desember, 2 dari 10 run agen gagal karena proses dihentikan *hosting* atau cron tidak jalan. Kegagalan dari Gemini tidak dihitung.
+4. *Hosting* membatasi atau menangguhkan akun karena pemakaian proses.
+
+Bila tidak ada yang terjadi, tetap di *shared hosting*. Jangan pindah karena alasan lain.
+
+- Pindah menambah sekitar **5 jam** yang belum masuk total: menyiapkan server, HTTPS, basis data, worker, dan pencadangan. Kerjakan paling lambat 31 Desember, sebelum *deploy*; hari itu menjadi 12,5 jam.
+- Batas akhir pindah: **3 Januari pukul 12.00**. Setelah itu, bila antrean bermasalah, jalankan `queue:work` lewat SSH saat demo dan gunakan laporan cadangan.
+- Uji H1 dan H6 tetap diulang di VPS.
+- Yang baru terbukti saat *deploy* 31 Desember: run agen sungguhan dari awal sampai akhir di server.
+
+## Kalau masih ada waktu
+
+Hanya dimulai bila M4 tercapai tepat waktu. Kerjakan sesuai urutan; jangan mulai yang tidak bisa selesai sebelum 2 Januari malam.
+
+- [ ] 36. (4 jam) Tambah tool `get_movie_info` dan `draft_article` dengan sanitasi (Internal S-05)
+- [ ] 37. (2 jam) Tambah eksekusi artikel di `ProposalExecutor` beserta test
+- [ ] 38. (2,5 jam) Tambah halaman Riwayat agen yang hanya bisa dibaca
+- [ ] 39. (2,5 jam) Tambah tombol Ubah pada kartu usulan dengan validasi ulang
+
+Butir 36 dan 37 harus dikerjakan bersama.
+
+## Bila terlambat
+
+Kurangi sesuai urutan ini:
+
+1. Semua butir 36-39
+2. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
+3. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
+4. Pembatasan (28): hanya batas token harian dan 1 run aktif, hemat sekitar 1 jam
+5. Langkah berjalan (24): muat ulang halaman secara manual, tanpa *polling*, hemat sekitar 1 jam
+
+Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, test privasi, data fiktif, serta perintah demo harian.
+
+## Dipangkas dari rencana sebelumnya
+
+| Yang dilepas | Akibat |
+|---|---|
+| Kunci dan pembaruan versi paket (S-09, B-18) | Tetap di versi `composer.lock`; jangan jalankan `composer update` |
+| Internal S-07, S-08, S-15, S-16 | Ditulis umum sebagai keterbatasan di proposal |
+| Login Google dan Facebook | Dimatikan (butir 8); pengguna masuk dengan email dan password |
+| Internal B-11, B-16, B-21 | Tidak memengaruhi alur agen |
+| CI menolak pelanggaran gaya (S-22) | Diperiksa manual sebelum commit |
+| Tool `get_sales_summary` | Tidak dibutuhkan untuk usulan promo |
+
+## Setelah pengumpulan
+
+Setelah 6 Januari, kode dan fitur tidak boleh diubah. Yang masih boleh: memulai ulang server, *redeploy* commit yang sama, mengisi ulang kuota API, dan mengatur ulang akun demo.
+
+- [ ] 7-19 Januari: periksa situs, jadwal demo, cron atau worker, dan kuota Gemini setiap hari
+- [ ] 11 Januari: pengumuman finalis; konfirmasi kehadiran pada hari yang sama
+- [ ] 16 Januari: *pitch deck*, bila lolos
+- [ ] 17 Januari: final, bila lolos
+- [ ] 19 Januari pukul 23.59: batas minimal situs tetap hidup. Panitia mengimbau sampai 30 Januari
+
+## PERLU KONFIRMASI
+
+1. Karya ini belum pernah memenangkan kompetisi apa pun (syarat guidebook).
+2. Cara menyampaikan password demo ke panitia tanpa menulisnya di README.
+3. Isi `LICENSE` dan nama anggota untuk README.

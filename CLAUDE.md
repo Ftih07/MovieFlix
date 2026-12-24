@@ -1,0 +1,119 @@
+# CLAUDE.md
+
+MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
+
+- Rancangan agen: `docs/AGENT.md` (belum ada kodenya per 25 Des 2026)
+- Rencana dan pembagian kerja: `docs/PLAN.md`
+- Celah keamanan dan bug: `docs/private/SECURITY.md` (hanya lokal, tidak ada di Git)
+
+## Stack
+
+Versi dari berkas lock:
+
+| Bagian | Versi |
+|---|---|
+| PHP | ^8.2, CI memakai 8.4 |
+| Laravel | 12.55.0 |
+| Filament / Livewire | 5.4.0 / 4.2.1 |
+| Inertia Laravel / React | 2.0.22 / 2.0.3 |
+| React / TypeScript | 19.0.0 / 5.7.3 |
+| Tailwind / Vite | 4.0.8 / 6.1.1 |
+| Pest / Pint | 3.8.6 / 1.29.0 |
+| midtrans-php / Socialite | 2.6.2 / 5.25.0 |
+
+## Struktur
+
+| Lokasi | Isi |
+|---|---|
+| `routes/web.php`, `auth.php`, `settings.php` | Semua rute; tidak ada `api.php` |
+| `app/Http/Controllers/BookingController.php` | Kursi, makanan, harga, checkout, Midtrans, snack menyusul |
+| `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans |
+| `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
+| `app/Models/` | 16 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
+| `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
+| `app/Filament/Pages/ScanTicket.php` | Halaman pindai; pola untuk halaman agen |
+| `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo` |
+| `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
+| `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |
+| `resources/js/layouts/MainLayout.tsx` | Layout situs penonton |
+| `resources/js/types/index.ts` | Tipe bersama |
+
+Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; jangan campur keduanya.
+
+## Perintah
+
+```bash
+composer dev                  # server, antrean, dan Vite
+php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
+php artisan test              # 36 test, sekitar 1 menit
+php artisan test --filter=NamaTest
+npm run build
+vendor/bin/pint --test        # cek gaya PHP
+npx eslint .                  # cek tanpa mengubah berkas
+npx prettier --check resources/
+npx tsc --noEmit
+```
+
+- `npm run lint` dan `npm run format` **mengubah** berkas.
+- Empat test di `DemoSeederTest` memakan sekitar 50 detik dari total waktu.
+- Keadaan awal 25 Des 2026: test, build, dan eslint lulus. Pint gagal, Prettier menemukan 12 berkas, dan `tsc` memberi 11 error. Jangan menambah pelanggaran baru.
+
+## Konvensi
+
+- Teks antarmuka dan komentar memakai Bahasa Indonesia. Nama kelas, variabel, dan tabel memakai bahasa Inggris.
+- Uang adalah rupiah bulat. `subtotal_amount` dan kolom diskon bertipe desimal; `total_amount` integer.
+- Status booking: `pending`, `paid`, `failed`, `expired`, `canceled`. Dua yang terakhir belum pernah diisi oleh kode.
+- Kode kursi: baris A, B, C dan seterusnya, 10 kursi per baris (`A1` - `A10`), dihitung dari `studios.capacity`.
+- Resource Filament baru mengikuti pembagian `Schemas/`, `Tables/`, `Pages/`.
+- Kode baru yang bisa dites wajib punya test Pest di `tests/Feature/`.
+- Rapikan hanya berkas yang memang Anda ubah.
+
+## Jebakan di kode
+
+**Test bisa menghapus basis data sungguhan.** Test memakai `RefreshDatabase` dengan SQLite di memori dari `phpunit.xml`. Bila konfigurasi sedang di-*cache*, pengaturan itu diabaikan dan test memakai basis data di `.env`. Selalu jalankan `config:clear` dulu.
+
+**Promo mengaktifkan dirinya sendiri** (`app/Models/Promo.php:45-70`). Event `retrieved` dan `saving` menimpa `is_active` dari tanggal selesai dan kuota.
+- Promo tidak bisa disimpan sebagai draf atau dimatikan manual. Usulan agen harus di tabel sendiri.
+- Membaca promo bisa menulis ke basis data.
+
+**`PromoService` mengabaikan syarat yang tidak dikenal** (`app/Services/PromoService.php:110-129`). Menambah `rule_type` tanpa menambah pengecekannya membuat promo berlaku untuk semua orang.
+- `specific_movie_id`, `new_user_only`, dan `buy_x_get_y` ada di basis data tetapi tidak dihitung.
+- `specific_day` memakai hari pembelian, bukan hari tayang.
+- Diskon persentase dihitung dari tiket dan makanan. Promo tidak digabung; diskon terbesar yang dipakai.
+
+**Efek lunas ada di event `updated` milik `Booking`** (`app/Models/Booking.php:39-57`).
+- Ubah status lewat model. `Booking::where(...)->update()` melewati pemotongan kuota dan poin.
+- `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
+
+**Artikel terjadwal** disimpan sebagai `archived`, lalu terbit saat pertama kali dibaca setelah waktunya (`app/Models/Post.php:28-68`). Tidak ada cron.
+
+**Zona waktu.** Jam tayang ditampilkan sebagai WIB, tetapi `.env.example` memakai UTC. Pakai `APP_TIMEZONE=Asia/Jakarta`.
+
+**`env()` di controller.** Pengaturan Midtrans dibaca dengan `env()`, jadi bernilai `null` setelah `config:cache`. Kode baru harus lewat `config()`.
+
+**`composer update` belum aman.** Tiga paket memakai versi `*`, dan skrip `post-update-cmd` memanggil `boost:update` yang tidak terpasang.
+
+**Lainnya**
+- Widget dasbor menghitung semua status booking, bukan hanya `paid`.
+- Flash `error` tidak dibagikan ke React; hanya `message`.
+- `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
+- Belum ada job maupun jadwal. `retry_after` antrean 90 detik, terlalu pendek untuk job LLM.
+- `DemoSeeder` mengisi 14 hari ke belakang sampai 6 hari ke depan.
+
+## Aturan kerja
+
+1. **Jangan tulis password, API key, atau isi `.env`** di berkas mana pun, termasuk dokumentasi dan test.
+2. **Rincian celah keamanan hanya di `docs/private/`.** Di commit, PR, dan berkas publik cukup tulis ID, misalnya "S-01".
+3. **Jangan jalankan `movieflix:reset-demo`, `migrate:fresh`, atau `db:wipe`** sebelum memastikan nama basis datanya dan mendapat izin. Semuanya menghapus data.
+4. Pakai basis data lokal saja. Jangan menyentuh server produksi tanpa diminta.
+5. Data demo, tangkapan layar, dan video harus fiktif. Jangan kirim data pelanggan ke LLM.
+6. Satu butir di `docs/PLAN.md` = satu commit. Commit dan push hanya bila diminta.
+7. Bila dokumen berbeda dengan kode, ikuti kode dan laporkan bedanya.
+8. Jangan mengarang. Yang tidak bisa dipastikan ditulis "PERLU KONFIRMASI".
+
+**Aturan khusus agen**
+- LLM tidak pernah menulis ke `promos`, `posts`, `bookings`, `showtimes`, atau `products`. Hanya `ProposalExecutor` yang melakukannya, setelah admin menyetujui.
+- Jangan membuat tool untuk mengubah harga, menandai lunas, menghapus data, atau mengirim pesan.
+- Semua panggilan LLM lewat `LlmClient`; test memakai `FakeLlmClient`.
+
+**Batas lomba:** karya dikumpulkan 6 Januari 2027 pukul 23.59 WIB. Setelah itu kode tidak boleh diubah, dan situs harus hidup minimal sampai 19 Januari 2027 pukul 23.59 WIB.

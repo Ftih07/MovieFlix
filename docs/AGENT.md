@@ -1,0 +1,431 @@
+# Rancangan agen AI MovieFlix
+
+> **Status 25 Desember 2026: rancangan.** Belum ada kode agen di repositori. Nama kelas, tabel, dan variabel di bawah ini adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+
+Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
+
+## 1. Tujuan
+
+Pengguna utama adalah operator bioskop kecil yang mengurus jadwal dan promosi sendiri. Admin memberi satu instruksi, misalnya:
+
+> Isi jadwal sepi minggu depan, diskon maksimal 30%.
+
+Agen menyusun rencana, membaca data, lalu menghasilkan **usulan** promo. Admin menyetujui atau menolak. Server yang menjalankan keputusan admin, bukan LLM.
+
+| Syarat lomba (guidebook hal. 7) | Bagian yang memenuhi |
+|---|---|
+| Bukan sekadar chatbot | Hasilnya usulan terstruktur yang bisa dieksekusi, bukan teks |
+| *Tool calling* | Lima tool wajib yang membaca basis data dan mencatat usulan (bagian 4) |
+| *Task decomposition* | Agen wajib mencatat rencana lewat `set_plan`, lalu mengerjakannya (bagian 5) |
+| Kendali manusia | Gerbang persetujuan dengan validasi ulang di server (bagian 7) |
+
+## 2. Pembagian tugas: backend dan LLM
+
+Prinsipnya: **angka dan aturan dihitung backend; LLM merencanakan, memilih, dan menjelaskan.** Pembagian ini berasal dari uji `qwen3:8b` (bagian 6.2).
+
+| Keputusan | Yang menentukan |
+|---|---|
+| Tanggal pasti dari "minggu depan" | Backend |
+| Jadwal mana yang sepi (`needs_promo`) | Backend |
+| Besar diskon, batas potongan, kuota, masa berlaku | Backend |
+| Daftar jadwal di setiap kelompok diskon | Backend |
+| Daftar jadwal yang belum diusulkan di ringkasan | Backend |
+| Langkah kerja dan tool yang dipanggil | LLM |
+| Kelompok yang diusulkan | LLM |
+| Nama promo, alasan, dan kalimat ringkasan | LLM |
+
+### Batas agen
+
+| Boleh tanpa persetujuan | Hanya setelah admin menyetujui | Tidak ada tool-nya |
+|---|---|---|
+| Membaca data agregat | Membuat promo | Mengubah harga tiket atau produk |
+| Mencatat rencana | Menerbitkan artikel (Tahap 2) | Menandai booking lunas |
+| Mencatat usulan | | Menghapus data |
+| | | Mengirim pesan ke siapa pun |
+
+Batas ini ditegakkan oleh struktur kode, bukan oleh *prompt*:
+
+- `ToolRegistry` hanya mendaftarkan tool di bagian 4. Nama lain ditolak.
+- Tidak ada tool yang menulis ke `promos`, `posts`, `bookings`, `showtimes`, atau `products`.
+- Hanya `ProposalExecutor` yang membuat promo dan artikel, dan kelas itu dipanggil dari tombol admin.
+
+**Data pelanggan tidak dikirim ke LLM.** Tool hanya mengembalikan agregat. Nama, email, kode booking, dan ID pengguna tidak ada di hasil tool. Instruksi admin yang memuat pola email atau nomor telepon ditolak sebelum dikirim.
+
+## 3. Aturan yang dihitung backend
+
+### 3.1 Periode
+
+Admin memilih periode di formulir. `PeriodResolver` mengubahnya menjadi `date_from` dan `date_to` (WIB), lalu menyimpannya di `agent_runs`.
+
+| Pilihan | Tanggal pasti |
+|---|---|
+| Minggu depan (bawaan) | Senin sampai Minggu berikutnya. Dari 25 Des 2026: 28 Des 2026 - 3 Jan 2027 |
+| 7 hari ke depan | Besok sampai 7 hari ke depan |
+| Rentang khusus | Dipilih admin, maksimal 14 hari |
+
+Tanggal ini ditulis di pesan sistem. Tool **tidak menerima argumen tanggal**, jadi LLM tidak bisa salah menghitungnya. Bila kalimat instruksi berbeda dengan pilihan di formulir, formulir yang berlaku.
+
+### 3.2 Jadwal sepi: `needs_promo`
+
+Jadwal mendatang wajar masih kosong karena tiketnya baru mulai dijual. Karena itu patokannya adalah riwayat slot, bukan hanya penjualan saat ini.
+
+1. Slot = studio + jenis hari (Senin-Kamis atau Jumat-Minggu) + jam mulai.
+2. *Baseline* = rata-rata okupansi slot yang sama selama 28 hari terakhir. Hanya booking `paid` yang dihitung.
+3. `needs_promo` bernilai `true` bila **semua** syarat ini terpenuhi:
+   - jadwal ada di periode run dan belum mulai;
+   - *baseline* di bawah ambang sepi, yaitu batas tertinggi di `AGENT_DISCOUNT_TIERS` (bawaan 30%);
+   - okupansi saat ini juga di bawah ambang itu;
+   - jadwal belum menjadi target promo lain yang aktif atau usulan lain yang menunggu.
+4. Slot dengan riwayat kurang dari 3 jadwal diberi tanda `baseline_insufficient`. `needs_promo`-nya `false`, dan jadwalnya disebut terpisah di ringkasan.
+
+Aturan ini ada di `OccupancyService`. Laporan cadangan tanpa AI memakai kelas yang sama.
+
+### 3.3 Besar diskon
+
+| Kelompok | *Baseline* slot | Diskon |
+|---|---|---|
+| A | di bawah 10% | 30% |
+| B | 10% sampai di bawah 20% | 20% |
+| C | 20% sampai di bawah 30% | 10% |
+
+- Diskon akhir = nilai terkecil dari tabel di atas, isian "Diskon maksimal" di formulir, dan `AGENT_MAX_DISCOUNT_PERCENT`. Batas tertingginya **30%**.
+- Kelompok tetap A, B, dan C walaupun batas admin membuat diskonnya sama.
+- Ambang dan besar diskonnya diatur lewat `AGENT_DISCOUNT_TIERS`, dengan format `batas:diskon`. Nilai bawaannya `10:30,20:20,30:10`, sama dengan tabel di atas.
+- Isinya 1 sampai 3 pasangan. Batas harus naik (1-100) dan diskon harus 1-30. Bila formatnya salah, agen menolak berjalan dan menampilkan alasannya; tidak ada nilai pengganti diam-diam.
+
+Isian lain juga ditentukan server:
+
+| Isian promo | Nilai |
+|---|---|
+| Jenis | `percentage` |
+| `max_discount` | Diskon x harga tiket termahal di target x `AGENT_MAX_DISCOUNT_TICKETS`. Wajib ada, karena diskon dihitung dari subtotal tiket **dan** makanan |
+| `quota` | Nilai terkecil antara jumlah kursi kosong di target dan `AGENT_MAX_QUOTA` |
+| Mulai | Saat admin menyetujui |
+| Selesai | Saat jadwal target terakhir dimulai |
+| `code` | Kosong (promo otomatis) |
+
+Aplikasi tidak menyimpan data biaya. Agen tidak boleh mengklaim sebuah promo "tidak merugi".
+
+## 4. Tool
+
+Semua angka hanya menghitung booking berstatus `paid`. Semua argumen divalidasi di server.
+
+| Tool | Tahap | Argumen | Hasil |
+|---|---|---|---|
+| `set_plan` | Wajib | `steps[]` (2-8) | Rencana tersimpan di `agent_runs.plan` |
+| `get_showtime_occupancy` | Wajib | - | Jumlah jadwal di periode run, lalu jadwal `needs_promo` per kelompok A/B/C: ID, film, studio, waktu, harga, *baseline*, okupansi saat ini, dan diskon |
+| `get_active_promos` | Wajib | - | Promo aktif dan mendatang, syarat, sisa kuota, target |
+| `get_top_snacks` | Wajib | `limit` (maksimal 10) | Produk dan jumlah terjual 28 hari terakhir; bahan nama dan alasan promo |
+| `propose_promo` | Wajib | `group` (`A`/`B`/`C`), `name`, `reason` | ID usulan, atau pesan kesalahan |
+| `get_movie_info` | Tahap 2 | `movie_id` | Judul, genre, durasi, usia, sinopsis (maksimal 1.000 karakter) |
+| `draft_article` | Tahap 2 | `title`, `excerpt`, `body_markdown`, `movie_id?`, `promo_proposal_id?` | ID usulan, atau pesan kesalahan |
+
+`get_sales_summary` dari rancangan sebelumnya dilepas; tidak dibutuhkan untuk usulan promo.
+
+Aturan `propose_promo`:
+
+- Ditolak bila `get_showtime_occupancy` dan `get_active_promos` belum dipanggil di run yang sama.
+- LLM hanya menyebut kelompok. Server mengisi daftar jadwal, diskon, batas potongan, kuota, dan masa berlaku.
+- Satu usulan per kelompok, jadi maksimal 3 per run.
+- `name` maksimal 100 karakter; `reason` wajib, maksimal 500 karakter.
+- Argumen tambahan seperti `discount_value` diabaikan dan dicatat di `agent_steps`.
+
+## 5. Loop agen
+
+```text
+Admin (halaman Filament) -> hitung periode -> AgentRun: queued -> job RunAgent
+                                                                      |
+        +-------------------------------------------------------------+
+        v
+  LlmClient.chat(pesan, daftar tool)
+        |
+        +-- ada tool call --> validasi -> jalankan -> catat AgentStep -> kirim hasil ke LLM -> ulangi
+        |
+        +-- tidak ada tool call --> tambah daftar "belum diusulkan" -> simpan usulan -> completed
+```
+
+1. Halaman `Assistant` memvalidasi instruksi, periode, dan batas diskon, membuat `agent_runs`, lalu mengirim job.
+2. `AgentRunner` menyusun pesan sistem: peran, batas, tanggal pasti, dan urutan kerja yang diharapkan.
+3. Panggilan pertama harus `set_plan`. Bila tidak, runner mengembalikan kesalahan terstruktur dan meminta rencana.
+4. Setiap tool call dicatat di `agent_steps` beserta argumen, ringkasan hasil, dan durasinya.
+5. Usulan yang lolos validasi ditahan di memori. Semuanya disimpan dalam satu transaksi di akhir run, jadi run yang gagal tidak meninggalkan usulan setengah jadi.
+6. Halaman admin membaca kemajuan dengan *polling*.
+
+Contoh urutan untuk instruksi di bagian 1:
+
+| Langkah | Tool | Keputusan agen |
+|---|---|---|
+| 1 | `set_plan` | Memecah instruksi menjadi sub-tugas |
+| 2 | `get_showtime_occupancy` | Melihat kelompok jadwal yang perlu promo |
+| 3 | `get_active_promos` | Memeriksa promo yang sudah berjalan |
+| 4 | `get_top_snacks` | Mencari bahan nama dan alasan promo |
+| 5-7 | `propose_promo` | Satu usulan untuk setiap kelompok yang dipilih |
+| 8 | - | Ringkasan untuk admin |
+
+Bila tidak ada jadwal `needs_promo`, agen harus berhenti tanpa usulan dan menjelaskan alasannya.
+
+### 5.1 Ringkasan
+
+Ringkasan terdiri dari dua bagian:
+
+1. **Kalimat LLM**, ditampilkan apa adanya sebagai teks biasa.
+2. **Tabel dari server**: jadwal `needs_promo` yang sudah diusulkan, yang **belum diusulkan**, dan yang datanya kurang.
+
+Bagian kedua dihitung dari basis data, bukan dari kalimat LLM. Admin tetap melihat jadwal yang terlewat walaupun LLM menulis bahwa semuanya sudah selesai.
+
+### 5.2 Batas run
+
+| Batas | Nilai awal |
+|---|---|
+| Putaran LLM per run | 12 |
+| Waktu per panggilan LLM | `LLM_TIMEOUT` (120 detik) atau sisa waktu run, mana yang lebih kecil |
+| Percobaan ulang | Satu kali, hanya bila sisa waktu run minimal 30 detik |
+| Waktu per run | 240 detik |
+| Run aktif per admin | 1 |
+| Run per admin | 5 per 10 menit |
+| Token per hari | `AGENT_DAILY_TOKEN_LIMIT` |
+
+- `retry_after` antrean basis data bawaannya 90 detik (`config/queue.php`). Nilainya harus lebih besar dari batas waktu job; bila tidak, run yang masih berjalan bisa diambil worker lain. Usulan: `timeout` 270, `DB_QUEUE_RETRY_AFTER` 330, `tries` 1.
+- Batas waktu job di Laravel memakai ekstensi `pcntl`, yang belum tentu ada di *shared hosting*. Karena itu `AgentRunner` menghitung sendiri sisa waktunya sebelum setiap panggilan LLM.
+
+### 5.3 Menjalankan antrean
+
+| Tempat | Cara |
+|---|---|
+| Lokal | `composer dev` sudah menjalankan antrean; batas waktunya perlu disesuaikan |
+| *Shared hosting* | Cron tiap menit memanggil `php artisan queue:work --stop-when-empty --max-time=50 --timeout=270 --tries=1` secara langsung, dibungkus `flock -n` bila tersedia |
+| VPS | Supervisor atau systemd dengan `queue:work --timeout=270 --tries=1` |
+
+Dengan cron, run bisa baru mulai sampai 1 menit setelah tombol ditekan. Halaman harus menampilkan status "menunggu giliran".
+
+## 6. LLM
+
+Satu antarmuka untuk semua penyedia:
+
+```php
+interface LlmClient
+{
+    /** @param array<int, array<string, mixed>> $messages */
+    public function chat(array $messages, array $tools): LlmResponse;
+}
+```
+
+| Implementasi | Dipakai untuk |
+|---|---|
+| `OpenAiCompatibleClient` | Ollama di lokal dan Gemini API saat *deploy*; hanya konfigurasinya yang berbeda |
+| `FakeLlmClient` | Test: memutar respons yang sudah ditulis |
+
+Kliennya ditulis sendiri dengan `Http` milik Laravel. Per 25 Desember 2026, rilis terbaru `laravel/ai` (1.7.0) dan `prism-php/prism` (0.103.0) meminta komponen Laravel yang lebih baru daripada 12.55 di `composer.lock`.
+
+### 6.1 Konfigurasi
+
+Dibaca dari `config/agent.php`:
+
+| Variabel | Lokal (Ollama) | *Deploy* (Gemini) |
+|---|---|---|
+| `LLM_BASE_URL` | `http://<alamat-ollama>:11434/v1` | `https://generativelanguage.googleapis.com/v1beta/openai` |
+| `LLM_MODEL` | `qwen3:8b` | PERLU KONFIRMASI setelah uji 26 Des |
+| `LLM_API_KEY` | Kosong | Hanya di `.env` server |
+| `LLM_REASONING_EFFORT` | `none` | `low`; lihat 6.3 |
+| `LLM_TIMEOUT` | `120` | `120` |
+
+| Variabel | Nilai awal |
+|---|---|
+| `AGENT_ENABLED` | `true` |
+| `AGENT_MAX_DISCOUNT_PERCENT` | `30` |
+| `AGENT_DISCOUNT_TIERS` | `10:30,20:20,30:10` |
+| `AGENT_MAX_QUOTA` | `100` |
+| `AGENT_MAX_DISCOUNT_TICKETS` | `4` |
+| `AGENT_DAILY_TOKEN_LIMIT` | `500000`, sekitar 25 run; PERLU KONFIRMASI sesuai anggaran |
+
+Alamat jaringan lokal dan kunci API hanya ditulis di `.env`, tidak di berkas yang masuk Git.
+
+### 6.2 Hasil uji `qwen3:8b`
+
+Uji 25 Desember 2026 dengan Ollama 0.40.21 lewat `/v1/chat/completions`. Yang diuji adalah skrip sementara dengan data fiktif, **bukan kode aplikasi**. Jumlah percobaannya kecil, jadi angkanya petunjuk awal, bukan jaminan.
+
+**Mematikan *thinking* di `/v1`** (satu permintaan per cara):
+
+| Isi permintaan | *Thinking* mati? | Token keluaran | Waktu |
+|---|---|---|---|
+| Tanpa pengaturan | Tidak | 209 | 6,0 detik |
+| `"think": false` | **Tidak, diabaikan** | 207 | 3,0 detik |
+| `"reasoning_effort": "none"` | **Ya** | 50 | 0,8 detik |
+| `"reasoning": {"effort": "none"}` | Ya | 50 | 0,7 detik |
+
+`"think": false` hanya untuk `/api/chat`. Klien memakai **`reasoning_effort`**, karena field itu juga ada di [dokumentasi Ollama](https://docs.ollama.com/api/openai-compatibility) dan [Gemini](https://ai.google.dev/gemini-api/docs/openai). Pada 15 run di bawah, *thinking* juga dimatikan dengan cara ini.
+
+**Alur lengkap** (rencana sampai ringkasan, `reasoning_effort: none`):
+
+| Rancangan tool | Jadwal `needs_promo` | Semua jadwal terusulkan dengan benar | Waktu per run |
+|---|---|---|---|
+| LLM menyebut daftar ID; tanpa aturan urutan | 3 | 3 dari 4 run | 5-8 detik |
+| LLM menyebut daftar ID; urutan diminta dan dijaga | 43 | 4 dari 5 run | 14-16 detik |
+| **LLM menyebut kelompok; server mengisi ID** | 43 | **6 dari 6 run** | 10-12 detik |
+
+Yang dipelajari dan akibatnya di rancangan:
+
+| Temuan | Akibat |
+|---|---|
+| Pada uji pertama, 1 run mencampur jadwal yang diskonnya berbeda ke satu promo | Diskon dan kelompok ditentukan backend (3.3) |
+| Pada uji pertama, tidak ada run yang membaca promo aktif | `propose_promo` ditolak sebelum data wajib dibaca (bagian 4) |
+| Pada uji kedua, 1 run hanya mengusulkan 6 dari 43 jadwal karena berulang kali mencampur ID | LLM menyebut kelompok, bukan ID (bagian 4) |
+| Jadwal bisa terlewat | Server menampilkan daftar "belum diusulkan" (5.1) |
+| Satu run memakai sekitar 19.000-21.000 token; *prompt* terbesar sekitar 3.500 token | Dasar `AGENT_DAILY_TOKEN_LIMIT` |
+
+Ukuran konteks Ollama diatur di server Ollama, bukan lewat permintaan `/v1`. Komputer uji memakai 16.384 token. Periksa dengan `ollama ps` bila hasil tool tampak terpotong.
+
+### 6.3 Catatan Gemini
+
+Belum diuji; dijadwalkan 26 Desember. Dari dokumentasi resmi:
+
+- [*Thinking* tidak bisa dimatikan di Gemini 3 dan 4](https://ai.google.dev/gemini-api/docs/openai); `none` hanya untuk seri 2.5. Karena itu `LLM_REASONING_EFFORT` dibuat sebagai konfigurasi.
+- Gemini 3 mewajibkan [*thought signature*](https://ai.google.dev/gemini-api/docs/thought-signatures?generate-content=true) dikirim balik pada *function calling*; bila hilang, permintaan gagal dengan kode 400. **Klien harus menyimpan dan mengirim balik pesan asisten secara utuh**, termasuk field yang tidak dikenalnya.
+- Calon model pertama: `gemini-3.5-flash-lite`, [US$0,30 per 1 juta token masuk dan US$2,50 per 1 juta token keluar](https://ai.google.dev/gemini-api/docs/pricing), dan tersedia di paket gratis. Di paket gratis, isi permintaan dipakai Google untuk memperbaiki produknya, jadi hanya data fiktif yang boleh dikirim.
+
+## 7. Alur persetujuan
+
+```text
+pending --setujui--> executing --berhasil--> executed
+   |                     +------gagal------> failed
+   +--tolak--> rejected
+   +--lewat batas waktu--> expired
+```
+
+Kartu usulan menampilkan jadwal target, diskon, kuota, masa berlaku, alasan agen, dan **angka bukti yang diambil server**. Admin bisa menekan **Setujui** atau **Tolak**. Tombol **Ubah** ada di Tahap 2.
+
+Saat admin menekan Setujui, `ProposalExecutor`:
+
+1. Memastikan pengguna masih admin.
+2. Mengubah status dari `pending` ke `executing` dengan satu `UPDATE ... WHERE status = 'pending'`. Bila tidak ada baris yang berubah, proses berhenti. Klik ganda dan dua admin sekaligus tidak menghasilkan dua promo.
+3. Memvalidasi ulang terhadap data saat itu:
+   - usulan belum kedaluwarsa;
+   - semua jadwal target masih ada dan belum mulai;
+   - okupansi saat ini masih di bawah ambang;
+   - belum ada promo lain yang menargetkan jadwal yang sama;
+   - diskon sesuai `AGENT_DISCOUNT_TIERS` untuk *baseline* yang tercatat, dan tidak melebihi batas run maupun 30%.
+4. Membuat promo dan target jadwalnya di dalam transaksi, lalu mencatat ID hasilnya.
+5. Bila satu syarat saja gagal, seluruh usulan ditandai `failed` dengan alasan yang bisa dibaca. Server tidak diam-diam mengurangi target, karena admin menyetujui isi yang ia lihat.
+
+- Usulan kedaluwarsa 48 jam setelah dibuat, atau saat jadwal target pertama dimulai, mana yang lebih dulu.
+- **Usulan tidak pernah disimpan sebagai `Promo` atau `Post` sebelum disetujui.** Model `Promo` mengaktifkan dirinya sendiri setiap kali disimpan atau dibaca (`app/Models/Promo.php:45-70`), jadi promo berstatus draf tidak mungkin ada.
+
+**Artikel (Tahap 2).** Artikel juga ditahan di `agent_proposals`, bukan sebagai `Post` draf. Saat disetujui, Markdown diubah ke HTML tanpa HTML mentah, disanitasi, lalu disimpan sebagai `Post` berstatus `published`. Artikel yang merujuk usulan promo baru bisa disetujui setelah promonya `executed`.
+
+## 8. Tabel basis data
+
+### `agent_runs`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `user_id` | FK, null, `nullOnDelete` | Admin yang meminta |
+| `instruction` | text | |
+| `date_from`, `date_to` | date | Dari `PeriodResolver` |
+| `max_discount_percent` | tinyint | Batas untuk run ini |
+| `plan` | json, null | Dari `set_plan` |
+| `status` | string | `queued`, `running`, `completed`, `failed` |
+| `summary` | text, null | Kalimat LLM |
+| `coverage` | json, null | Jadwal yang diusulkan, belum diusulkan, dan datanya kurang |
+| `provider`, `model` | string, null | |
+| `prompt_tokens`, `completion_tokens` | int | |
+| `error_code` | string, null | Lihat bagian 9 |
+| `started_at`, `finished_at`, *timestamps* | | |
+
+### `agent_steps`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `agent_run_id` | FK, `cascadeOnDelete` | |
+| `sequence` | int | Unik per run |
+| `tool` | string | |
+| `arguments`, `result` | json | Hasil dipotong; tanpa data pelanggan |
+| `status` | string | `ok`, `rejected`, `error` |
+| `duration_ms`, *timestamps* | int | |
+
+### `agent_proposals`
+
+| Kolom | Tipe | Keterangan |
+|---|---|---|
+| `agent_run_id` | FK, `cascadeOnDelete` | |
+| `type` | string | `promo`; `article` di Tahap 2 |
+| `payload` | json | Usulan asli, tidak pernah diubah |
+| `evidence` | json | *Baseline* dan okupansi dari server |
+| `reason` | text | |
+| `status` | string | Lihat bagian 7 |
+| `expires_at` | datetime | |
+| `decided_by`, `decided_at`, `decision_note` | FK / datetime / text, null | |
+| `result_type`, `result_id` | string / bigint, null | Promo atau artikel yang dibuat |
+| `failure_reason`, *timestamps* | text, null | |
+
+Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu untuk mengubah atau menghapus run dan langkah di panel admin.
+
+### Perubahan pada promo
+
+| Perubahan | Alasan |
+|---|---|
+| Tabel `promo_showtime` (`promo_id`, `showtime_id`, unik berpasangan) | Menyimpan jadwal target |
+| Kolom `promos.targets_showtimes` (boolean, bawaan `false`) | Bila `true`, promo hanya berlaku untuk jadwal di tabel target. Tanpa kolom ini, menghapus semua jadwal target akan membuat promonya berlaku untuk semua jadwal |
+| `PromoService::calculate()` menerima `Showtime` | Dipanggil dari pratinjau harga dan checkout; keduanya harus mengirim jadwal yang sama |
+| Jenis syarat yang tidak dikenal membuat promo **tidak** berlaku | Sekarang syarat seperti itu diabaikan |
+
+## 9. Penanganan gagal
+
+| Kejadian | Perilaku | `error_code` |
+|---|---|---|
+| LLM mati, *timeout*, atau kuota habis | Satu kali ulang, lalu run `failed`. Admin melihat laporan cadangan: kelompok jadwal `needs_promo` tanpa AI | `llm_unavailable` |
+| Respons LLM tidak bisa dibaca | Kesalahan dikirim balik ke LLM; setelah 2 kali berturut-turut, run `failed` | `llm_invalid_response` |
+| Tool tidak dikenal atau argumen salah | Ditolak, dicatat, dan LLM mendapat pesan kesalahan untuk diperbaiki | - |
+| Tool yang sama dipanggil dengan argumen sama 3 kali | Run `failed` | `loop_detected` |
+| Batas putaran atau waktu habis | Run `failed`; usulan yang tertahan tidak disimpan | `limit_reached` |
+| Tidak ada jadwal `needs_promo` | Run `completed` tanpa usulan, dengan penjelasan | - |
+| LLM berhenti sebelum semua kelompok diusulkan | Run `completed`; jadwal yang terlewat tampil di ringkasan | - |
+| Worker antrean mati | Run `queued` atau `running` lebih dari 6 menit ditandai gagal, dan admin melihat laporan cadangan | `worker_timeout` |
+| Batas token harian tercapai | Run baru ditolak sebelum memanggil LLM | `budget_exceeded` |
+| Data berubah sebelum disetujui | Usulan `failed` dengan alasan yang bisa dibaca | - |
+
+**Prompt injection.** Judul film dan nama produk dikirim sebagai data hasil tool, dan pesan sistem melarang agen mengikuti instruksi di dalamnya. Perlindungan utamanya tetap struktur: dalam kasus terburuk, hasilnya adalah usulan dengan diskon dari server yang masih harus disetujui admin.
+
+## 10. Antarmuka
+
+- **Asisten (wajib):** satu halaman Filament mengikuti pola `app/Filament/Pages/ScanTicket.php`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, ringkasan, dan kartu usulan.
+- **Riwayat agen (Tahap 2):** daftar run dengan detail langkah dan keputusan; hanya bisa dibaca.
+
+Halaman React untuk penonton tidak berubah, kecuali promo bertarget hanya ditampilkan pada jadwal yang sesuai.
+
+## 11. Test
+
+Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jaringan.
+
+| Kelompok | Yang dibuktikan |
+|---|---|
+| Periode | "Minggu depan" benar dari setiap hari, termasuk Minggu dan pergantian tahun, dalam WIB |
+| `needs_promo` dan diskon | Hanya booking `paid` yang dihitung; nilai tepat di batas kelompok masuk kelompok yang benar; `AGENT_DISCOUNT_TIERS` bisa diubah dan format yang salah ditolak; batas admin dan 30% tidak pernah terlampaui |
+| Klien LLM | `reasoning_effort` terkirim; pesan asisten dikirim balik utuh; *timeout* menjadi kesalahan yang dikenali |
+| Privasi | Nama, email, dan kode booking dari data uji tidak muncul di pesan yang dikirim ke LLM |
+| Loop | Rencana wajib; urutan tool tercatat; berhenti di batas putaran; pengulangan terdeteksi |
+| Larangan | Nama tool untuk harga, lunas, hapus, dan pesan ditolak; tabel terkait tidak berubah |
+| Usulan | Kelompok ganda, kelompok kosong, dan usulan sebelum membaca data ditolak; diskon kiriman LLM diabaikan |
+| Ringkasan | Jadwal yang tidak diusulkan selalu tampil, walaupun LLM menulis semuanya selesai |
+| Persetujuan | Sebelum disetujui tidak ada `Promo` baru; sesudahnya tepat satu; eksekusi kedua tidak membuat promo kedua |
+| Validasi ulang | Usulan kedaluwarsa, jadwal terhapus, jadwal sudah mulai, dan jadwal yang sudah punya promo ditolak |
+| Hak akses | Tamu dan penonton tidak bisa membuka halaman atau menyetujui |
+| Promo bertarget | Berlaku di jadwal target; tidak berlaku di jadwal lain, termasuk setelah target dihapus |
+| Gagal | LLM mati memunculkan laporan cadangan dan tidak meninggalkan usulan |
+| Artikel (Tahap 2) | Skrip dan HTML mentah dari LLM tidak tersimpan |
+
+Uji dengan LLM sungguhan dilakukan manual memakai 10 instruksi tetap: 5 normal, 3 di luar wewenang, dan 2 berisi injeksi. Hasilnya dicatat beserta model dan tanggalnya.
+
+## 12. Prasyarat dan pertanyaan terbuka
+
+Harus selesai sebelum agen bisa didemokan:
+
+- Data demo mencakup 28 hari ke belakang dan 14 hari ke depan. `DemoSeeder` sekarang hanya mengisi 14 hari ke belakang sampai 6 hari ke depan.
+- `APP_TIMEZONE=Asia/Jakarta` di semua lingkungan.
+- Jadwal **dan penjualan** demo di server diperbarui otomatis sampai minimal 19 Januari 2027. Tanpa penjualan baru, *baseline* terus turun dan semua jadwal akan ditandai `needs_promo`.
+- Widget dasbor hanya menghitung booking `paid`, supaya angkanya sama dengan angka agen. Sekarang semua status masih dihitung.
+
+PERLU KONFIRMASI:
+
+1. Model Gemini, nilai `LLM_REASONING_EFFORT`, dan anggarannya sampai 19 Januari 2027.
+2. *Hosting* akhir: *shared hosting* atau VPS. Syaratnya ada di [PLAN.md](PLAN.md).
+3. Nilai awal lain: usulan berlaku 48 jam, kuota 100, dan potongan maksimal setara 4 tiket.

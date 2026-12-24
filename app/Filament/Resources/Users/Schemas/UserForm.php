@@ -16,6 +16,9 @@ class UserForm
                 FileUpload::make('profile_image')
                     ->label('Foto Profil')
                     ->avatar()
+                    // Hanya untuk dilihat. Batasnya disamakan dengan ProfileUpdateRequest bila kelak dibuka.
+                    ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                    ->maxSize(2048)
                     ->columnSpanFull()
                     ->alignCenter()
                     ->disk('public')

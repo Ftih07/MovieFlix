@@ -69,7 +69,13 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             )}
                         </div>
                         <div>
-                            <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleImageChange} />
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                className="hidden"
+                                ref={fileInputRef}
+                                onChange={handleImageChange}
+                            />
                             <Button
                                 type="button"
                                 variant="outline"
@@ -78,7 +84,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                             >
                                 Change Avatar
                             </Button>
-                            <p className="mt-2 text-xs text-gray-500 dark:text-zinc-400">JPG, JPEG or PNG. Max size 2MB.</p>
+                            <p className="mt-2 text-xs text-gray-500 dark:text-zinc-400">JPG, JPEG, PNG or WEBP. Max size 2MB.</p>
                             <InputError className="mt-1" message={errors.profile_image} />
                         </div>
                     </div>

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
+use App\Services\BookingPaymentService;
 use App\Services\MidtransConfig;
 use App\Services\PromoService;
 use App\Services\SeatService;
@@ -18,7 +19,7 @@ use App\Services\SnackOrderService;
 class BookingController extends Controller
 {
     // 1. Nampilin UI Milih Kursi
-    public function show(Showtime $showtime, SeatService $seatService)
+    public function show(Showtime $showtime, SeatService $seatService, BookingPaymentService $bookingPayment)
     {
         // --- VALIDASI WAKTU TAYANG ---
         $endTime = Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
@@ -28,11 +29,13 @@ class BookingController extends Controller
                 ->with('error', 'Maaf, jadwal tayang film ini sudah berakhir.');
         }
 
+        $bookingPayment->expireStale();
         $showtime->load(['movie', 'studio']);
 
         return Inertia::render('Booking/SeatSelection', [
             'showtime' => $showtime,
             'bookedSeats' => $seatService->taken($showtime),
+            'maxSeats' => SeatService::MAX_SEATS,
             ...MidtransConfig::pageProps(),
         ]);
     }
@@ -114,7 +117,7 @@ class BookingController extends Controller
     }
 
     // 3. Proses Checkout utama
-    public function checkout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder, SeatService $seatService)
+    public function checkout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder, SeatService $seatService, BookingPaymentService $bookingPayment)
     {
         $endTime = \Carbon\Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
         if (now()->greaterThan($endTime)) {
@@ -154,8 +157,11 @@ class BookingController extends Controller
 
         $bookingCode = 'MVX-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
+        // Kursi yang tidak jadi dibayar dilepas dulu, sebelum jadwalnya dikunci
+        $bookingPayment->expireStale();
+
         // Kursi dicek dan disimpan sekaligus; bila sudah diambil orang lain, tidak ada yang tersimpan
-        $booking = $seatService->reserve($showtime, $request->seats, function () use ($user, $showtime, $bookingCode, $calcResult, $snackOrder, $snackLines) {
+        $booking = $seatService->reserve($showtime, $request->seats, $user->id, function () use ($user, $showtime, $bookingCode, $calcResult, $snackOrder, $snackLines) {
             $booking = Booking::create([
                 'user_id' => $user->id,
                 'showtime_id' => $showtime->id,
@@ -194,15 +200,47 @@ class BookingController extends Controller
                 'first_name' => $user->name,
                 'email' => $user->email,
             ],
+            'expiry' => BookingPaymentService::expiry($booking),
             'callbacks' => [
                 'finish' => route('history.index'),
             ]
         ];
 
-        $snapToken = \Midtrans\Snap::getSnapToken($params);
+        try {
+            $snapToken = \Midtrans\Snap::getSnapToken($params);
+        } catch (\Exception $e) {
+            report($e);
+            // Lepaskan kursinya, karena booking ini tidak akan pernah bisa dibayar
+            $booking->update(['status' => 'failed']);
+
+            return response()->json(['message' => 'Layanan pembayaran sedang bermasalah. Coba lagi beberapa saat.'], 502);
+        }
+
         $booking->update(['snap_token' => $snapToken]);
 
-        return response()->json(['snap_token' => $snapToken]);
+        return response()->json(['snap_token' => $snapToken, 'booking_id' => $booking->id]);
+    }
+
+    // Dipanggil setelah popup ditutup. Server menanyakan statusnya sendiri ke Midtrans, jadi tiket
+    // langsung lunas walaupun webhook terlambat atau, di komputer lokal, tidak pernah sampai.
+    public function confirmBooking(Booking $booking, BookingPaymentService $bookingPayment)
+    {
+        $this->ensureOwnBooking($booking);
+
+        if ($booking->status !== 'paid') {
+            MidtransConfig::apply();
+
+            try {
+                $booking = $bookingPayment->applyStatus($booking, \Midtrans\Transaction::status($booking->booking_code));
+            } catch (\Exception $e) {
+                // 404 berarti pembeli belum memilih cara bayar
+                if ($e->getCode() !== 404) {
+                    report($e);
+                }
+            }
+        }
+
+        return response()->json(['status' => $booking->status]);
     }
 
     // ==========================================

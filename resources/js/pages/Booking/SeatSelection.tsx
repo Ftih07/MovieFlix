@@ -21,11 +21,12 @@ interface Props {
         studio: { capacity: number; name: string };
     };
     bookedSeats: string[];
+    maxSeats: number;
     midtransClientKey: string;
     midtransSnapUrl: string;
 }
 
-export default function SeatSelection({ showtime, bookedSeats, midtransClientKey, midtransSnapUrl }: Props) {
+export default function SeatSelection({ showtime, bookedSeats, maxSeats, midtransClientKey, midtransSnapUrl }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
 
@@ -60,6 +61,9 @@ export default function SeatSelection({ showtime, bookedSeats, midtransClientKey
     // Handle klik kursi
     const toggleSeat = (seat: string) => {
         if (bookedSeats.includes(seat)) return; // Kalau udah dibooking, abaikan
+        if (!selectedSeats.includes(seat) && selectedSeats.length >= maxSeats) {
+            return alert(`Maksimal ${maxSeats} kursi dalam satu transaksi.`);
+        }
 
         setSelectedSeats((prev) => (prev.includes(seat) ? prev.filter((s) => s !== seat) : [...prev, seat]));
     };

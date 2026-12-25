@@ -51,7 +51,8 @@ class Booking extends Model
         static::updated(function (Booking $booking) {
 
             // Cek apakah statusnya BARU SAJA berubah menjadi 'paid'
-            if ($booking->isDirty('status') && $booking->status === 'paid') {
+            // Status yang diubah bolak-balik tidak boleh memotong kuota atau memberi poin dua kali
+            if ($booking->isDirty('status') && $booking->status === 'paid' && $booking->pointTransactions()->doesntExist()) {
 
                 // --- (NEW) LOGIKA KURANGI KUOTA PROMO ---
                 if ($booking->promo_id) {

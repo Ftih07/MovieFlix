@@ -21,11 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **112** |
 
-Butir 1-30 dan 40 selesai pada 25 Desember. Sisanya **37,5 jam wajib**, dibagi per hari:
+Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **33,5 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 1 | 4 | - | 4 | 3 | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | 1 | 4 | - | - | 3 | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
@@ -81,7 +81,7 @@ Butir 1-30 dan 40 selesai pada 25 Desember. Sisanya **37,5 jam wajib**, dibagi p
 - [x] 18. (2 jam) Tambah job `RunAgent` dengan batas waktu dan `retry_after` yang sesuai
 - [x] 19. (3 jam) Tambah target jadwal pada promo: migrasi, relasi, `PromoService`, pengecualian di `OccupancyService` untuk jadwal yang sudah menjadi target promo aktif, dan target di hasil `get_active_promos` (Internal B-02)
 - [x] 20. (2,5 jam) Kirim jadwal ke perhitungan promo di pratinjau dan checkout; saring promo di pilihan kode
-- [ ] 41. (4 jam) Internal S-07 dan S-08
+- [x] 41. (4 jam) Internal S-07 dan S-08
 
 ### Selasa 29 Desember (M2)
 

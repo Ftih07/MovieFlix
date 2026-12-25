@@ -178,7 +178,7 @@ export default function SnackSelection({
             }));
 
             // Tambahkan interface untuk response checkout
-            const response = await axios.post<{ redirect?: string; snap_token: string }>(route('booking.checkout', showtime.id), {
+            const response = await axios.post<{ redirect?: string; snap_token: string; booking_id: number }>(route('booking.checkout', showtime.id), {
                 seats: selectedSeats,
                 snacks: snacksPayload.length > 0 ? snacksPayload : null,
                 promo_code: promoCode,
@@ -191,21 +191,19 @@ export default function SnackSelection({
                 return;
             }
 
+            // Server menanyakan statusnya ke Midtrans dulu, supaya tiket yang sudah dibayar langsung lunas
+            const finish = async () => {
+                await axios.post(route('history.confirm', response.data.booking_id)).catch(() => undefined);
+                router.visit(route('history.index'));
+            };
+
             // Panggil pop-up Midtrans (Kita abaikan tipe window sementara buat Midtrans karena itu external library)
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             (window as any).snap.pay(response.data.snap_token, {
-                onSuccess: function () {
-                    router.visit(route('history.index'));
-                },
-                onPending: function () {
-                    router.visit(route('history.index'));
-                },
-                onError: function () {
-                    router.visit(route('history.index'));
-                },
-                onClose: function () {
-                    router.visit(route('history.index'));
-                },
+                onSuccess: finish,
+                onPending: finish,
+                onError: finish,
+                onClose: finish,
             });
         } catch (error) {
             // 6. Hapus :any di sini

@@ -32,6 +32,7 @@ Versi dari berkas lock:
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
 | `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `movieflix:demo-daily` |
+| `app/Services/BookingPaymentService.php` | Satu-satunya tempat status pembayaran tiket berubah: hasil dari Midtrans, tombol lunas di panel, dan booking yang kedaluwarsa |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
@@ -54,7 +55,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 753 test, sekitar 1 menit
+php artisan test              # 786 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -71,7 +72,7 @@ npx tsc --noEmit
 
 - Teks antarmuka dan komentar memakai Bahasa Indonesia. Nama kelas, variabel, dan tabel memakai bahasa Inggris.
 - Uang adalah rupiah bulat. `subtotal_amount` dan kolom diskon bertipe desimal; `total_amount` integer.
-- Status booking: `pending`, `paid`, `failed`, `expired`, `canceled`. Dua yang terakhir belum pernah diisi oleh kode.
+- Status booking: `pending`, `paid`, `failed`, `expired`, `canceled`. `expired` berarti tidak dibayar dalam 20 menit. `canceled` berarti pembayaran masuk setelah kursinya terjual ke orang lain, jadi uangnya harus dikembalikan manual.
 - Kode kursi: baris A, B, C dan seterusnya, 10 kursi per baris (`A1` - `A10`), dihitung dari `studios.capacity`.
 - Resource Filament baru mengikuti pembagian `Schemas/`, `Tables/`, `Pages/`.
 - Kode baru yang bisa dites wajib punya test Pest di `tests/Feature/`.
@@ -96,6 +97,11 @@ npx tsc --noEmit
 - `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
 
 **Checkout tiket harus lewat `SeatService::reserve()`.** Kunci jadwal harus menjadi kueri pertama di dalam transaksinya, dan jangan memanggil layanan luar di sana. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
+
+**Status pembayaran tiket harus lewat `BookingPaymentService`.** Kuncinya sama dengan `reserve()` dan juga harus menjadi kueri pertama; tanpa kunci itu, uji di MySQL menjual kursi yang sama dua kali.
+- `pending` selalu menahan kursi. Kursinya baru lepas setelah `expireStale()` mengubahnya menjadi `expired`. Tidak ada cron: metode itu dipanggil sebelum denah, checkout, riwayat, dan daftar booking di panel dibaca.
+- Pembeli punya 15 menit untuk membayar (dikirim ke Midtrans), lalu kursinya ditahan 5 menit lagi untuk notifikasi yang terlambat.
+- Satu transaksi maksimal 10 kursi, dan satu akun maksimal menahan 20 kursi yang belum dibayar.
 
 **Artikel terjadwal** disimpan sebagai `archived`, lalu terbit saat pertama kali dibaca setelah waktunya (`app/Models/Post.php:28-68`). Tidak ada cron.
 

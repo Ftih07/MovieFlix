@@ -3,10 +3,12 @@
 namespace App\Filament\Resources\Bookings\Tables;
 
 use App\Models\Booking;
+use App\Services\BookingPaymentService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -78,7 +80,11 @@ class BookingsTable
                     ->visible(fn(Booking $record) => $record->status === 'pending')
                     ->action(function (Booking $record) {
                         // Cukup update statusnya aja, Model Booking otomatis manggil applyPointTransactions!
-                        $record->update(['status' => 'paid']);
+                        $conflicts = app(BookingPaymentService::class)->markPaid($record);
+
+                        if ($conflicts->isNotEmpty()) {
+                            Notification::make()->danger()->title('Kursi '.$conflicts->join(', ').' sudah dimiliki booking lain.')->send();
+                        }
                     }),
                 EditAction::make(),
             ])

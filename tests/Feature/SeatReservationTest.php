@@ -108,7 +108,11 @@ test('kursi yang sama di jadwal lain tidak terpengaruh', function () {
 test('semua kursi di denah bisa dibeli', function () {
     $seats = collect(range(0, 24))->map(fn (int $i) => 'ABC'[intdiv($i, 10)].($i % 10 + 1))->all();
 
-    buySeats($seats)->assertOk();
+    // Paling banyak 10 kursi per transaksi, jadi dibeli bertahap oleh orang yang berbeda
+    foreach (array_chunk($seats, 10) as $chunk) {
+        $this->buyer = User::factory()->create();
+        buySeats($chunk)->assertOk();
+    }
 
     expect(Ticket::pluck('seat_code')->all())->toBe($seats);
     buySeats(['C5'])->assertConflict();

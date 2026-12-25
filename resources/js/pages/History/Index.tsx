@@ -1,5 +1,6 @@
 import MainLayout from '@/layouts/MainLayout';
 import { Head, Link, router } from '@inertiajs/react';
+import axios from 'axios';
 import { useEffect, useState } from 'react';
 import QRCode from 'react-qr-code';
 
@@ -31,6 +32,7 @@ interface Booking {
     points_used: number;
     points_earned: number;
     snap_token: string;
+    pay_before: string | null; // Jam terakhir untuk membayar, mis. "19:45"
     showtime: {
         price: number;
         show_date: string;
@@ -94,26 +96,26 @@ export default function History({ bookings, midtransClientKey, midtransSnapUrl }
         };
     }, [midtransClientKey, midtransSnapUrl]);
 
-    const handleLanjutBayar = (snapToken: string) => {
-        if (!snapToken) {
+    const handleLanjutBayar = (booking: Booking) => {
+        if (!booking.snap_token) {
             alert('Token pembayaran tidak valid!');
             return;
         }
 
-        window.snap.pay(snapToken, {
-            onSuccess: function () {
-                router.reload();
-            },
-            onPending: function () {
-                router.reload();
-            },
+        // Server menanyakan statusnya ke Midtrans dulu, supaya tiket yang sudah dibayar langsung lunas
+        const refresh = async () => {
+            await axios.post(route('history.confirm', booking.id)).catch(() => undefined);
+            router.reload();
+        };
+
+        window.snap.pay(booking.snap_token, {
+            onSuccess: refresh,
+            onPending: refresh,
             onError: function () {
                 alert('Pembayaran Gagal!');
-                router.reload();
+                refresh();
             },
-            onClose: function () {
-                router.reload();
-            },
+            onClose: refresh,
         });
     };
 
@@ -396,14 +398,24 @@ export default function History({ bookings, midtransClientKey, midtransSnapUrl }
                                         {/* Kumpulan Tombol Aksi */}
                                         <div className="flex items-center gap-2">
                                             {/* Kalau status pending nampilin tombol bayar */}
-                                            {booking.status === 'pending' && (
-                                                <button
-                                                    onClick={() => handleLanjutBayar(booking.snap_token)}
-                                                    className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-700"
-                                                >
-                                                    Lanjut Bayar
-                                                </button>
-                                            )}
+                                            {booking.status === 'pending' &&
+                                                (booking.pay_before ? (
+                                                    <>
+                                                        <span className="text-xs font-medium text-gray-500 dark:text-zinc-400">
+                                                            Bayar sebelum {booking.pay_before} WIB
+                                                        </span>
+                                                        <button
+                                                            onClick={() => handleLanjutBayar(booking)}
+                                                            className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-red-700"
+                                                        >
+                                                            Lanjut Bayar
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <span className="text-xs font-medium text-gray-500 dark:text-zinc-400">
+                                                        Waktu pembayaran habis
+                                                    </span>
+                                                ))}
 
                                             {/* Kalau lunas dan belum tayang, munculin tombol Tambah F&B */}
                                             {booking.status === 'paid' &&

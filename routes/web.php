@@ -51,7 +51,7 @@ Route::get('/booking/{showtime}/snacks', [BookingController::class, 'snackSelect
 // 3. Proses checkout & generate Midtrans (WAJIB LOGIN)
 Route::post('/booking/{showtime}/checkout', [BookingController::class, 'checkout'])
     ->name('booking.checkout')
-    ->middleware('auth');
+    ->middleware(['auth', 'throttle:checkout']);
 
 Route::post('/booking/{showtime}/calculate', [BookingController::class, 'calculateCheckout'])->name('booking.calculate');
 
@@ -61,7 +61,10 @@ Route::get('/snacks', [SnackController::class, 'index'])->name('snacks.index');
 // --- LOGIC BELI SNACK MENYUSUL --- //
 Route::middleware('auth')->group(function () {
     Route::get('/history/{booking}/add-snacks', [BookingController::class, 'addSnackSusulan'])->name('history.add-snacks');
-    Route::post('/history/{booking}/checkout-snacks', [BookingController::class, 'checkoutSnackSusulan'])->name('history.checkout-snacks');
+    Route::post('/history/{booking}/checkout-snacks', [BookingController::class, 'checkoutSnackSusulan'])->name('history.checkout-snacks')->middleware('throttle:checkout');
+    Route::post('/history/{booking}/confirm', [BookingController::class, 'confirmBooking'])
+        ->name('history.confirm')
+        ->middleware('throttle:30,1');
     Route::post('/history/{booking}/snack-orders/{snackOrder:order_code}/confirm', [BookingController::class, 'confirmSnackSusulan'])
         ->name('history.confirm-snacks')
         ->middleware('throttle:30,1');

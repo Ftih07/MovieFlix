@@ -2,6 +2,9 @@
 
 namespace App\Filament\Resources\Bookings\Schemas;
 
+use App\Models\Booking;
+use App\Services\SeatService;
+use Closure;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -65,6 +68,18 @@ class BookingForm
                                 ])
                                 ->default('pending')
                                 ->required()
+                                // Kursi dari booking yang gagal atau kedaluwarsa bisa sudah dibeli orang lain
+                                ->rule(fn (?Booking $record): Closure => function (string $attribute, $value, Closure $fail) use ($record) {
+                                    if ($record === null || ! in_array($value, SeatService::HOLDING_STATUSES, true)) {
+                                        return;
+                                    }
+
+                                    $conflicts = app(SeatService::class)->conflicts($record);
+
+                                    if ($conflicts->isNotEmpty()) {
+                                        $fail('Kursi '.$conflicts->join(', ').' sudah dimiliki booking lain.');
+                                    }
+                                })
                                 ->native(false),
 
                             TextInput::make('payment_type')

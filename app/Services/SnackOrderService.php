@@ -123,7 +123,7 @@ class SnackOrderService
 
             $status = $payment->transaction_status ?? null;
 
-            if ($status === 'settlement' || ($status === 'capture' && ($payment->fraud_status ?? 'accept') === 'accept')) {
+            if (BookingPaymentService::isSuccessful($payment)) {
                 return $this->markPaid($order, $payment);
             }
 

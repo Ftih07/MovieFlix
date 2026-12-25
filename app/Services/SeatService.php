@@ -19,7 +19,12 @@ class SeatService
     private const SEATS_PER_ROW = 10;
 
     /** Status booking yang menahan kursi. */
-    private const HOLDING_STATUSES = ['paid', 'pending'];
+    public const HOLDING_STATUSES = ['paid', 'pending'];
+
+    public const MAX_SEATS = 10;
+
+    /** Kursi yang boleh ditahan satu akun tanpa dibayar, di semua jadwal. */
+    private const MAX_UNPAID_SEATS = 20;
 
     /**
      * @return array<string, array<int, mixed>>
@@ -27,7 +32,7 @@ class SeatService
     public static function rules(Showtime $showtime): array
     {
         return [
-            'seats' => ['required', 'array'],
+            'seats' => ['required', 'array', 'max:'.self::MAX_SEATS],
             'seats.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::in(self::codes($showtime->studio->capacity))],
         ];
     }
@@ -39,6 +44,7 @@ class SeatService
     {
         return [
             'seats.required' => 'Pilih minimal 1 kursi.',
+            'seats.max' => 'Maksimal '.self::MAX_SEATS.' kursi dalam satu transaksi.',
             'seats.array' => 'Pilihan kursi tidak valid. Muat ulang halaman lalu coba lagi.',
             'seats.*.*' => 'Pilihan kursi tidak valid. Muat ulang halaman lalu coba lagi.',
         ];
@@ -71,6 +77,17 @@ class SeatService
         )->pluck('seat_code');
     }
 
+    /** @return Collection<int, string> Kursi booking ini yang sudah dimiliki booking lain */
+    public function conflicts(Booking $booking): Collection
+    {
+        return Ticket::whereIn('seat_code', $booking->tickets()->select('seat_code'))
+            ->whereHas('booking', fn ($query) => $query
+                ->whereKeyNot($booking->id)
+                ->where('showtime_id', $booking->showtime_id)
+                ->whereIn('status', self::HOLDING_STATUSES)
+            )->pluck('seat_code')->unique()->values();
+    }
+
     /**
      * Simpan booking beserta tiketnya bila semua kursi masih kosong; selain itu tidak ada yang tersimpan.
      * Jangan memanggil layanan luar di dalam $createBooking, karena jadwalnya sedang terkunci.
@@ -78,9 +95,9 @@ class SeatService
      * @param  array<int, string>  $seats  Sudah lolos rules()
      * @param  Closure(): Booking  $createBooking
      */
-    public function reserve(Showtime $showtime, array $seats, Closure $createBooking): Booking
+    public function reserve(Showtime $showtime, array $seats, int $userId, Closure $createBooking): Booking
     {
-        return DB::transaction(function () use ($showtime, $seats, $createBooking) {
+        return DB::transaction(function () use ($showtime, $seats, $userId, $createBooking) {
             // Pembeli lain untuk jadwal ini menunggu di sini. Harus menjadi kueri pertama: di MySQL,
             // SELECT biasa sebelum kunci didapat membuat kursi yang baru terjual tidak terlihat.
             Showtime::whereKey($showtime->id)->lockForUpdate()->firstOrFail();
@@ -91,6 +108,14 @@ class SeatService
                 throw new HttpResponseException(response()->json([
                     'message' => 'Kursi '.$taken->unique()->join(', ').' sudah dipesan. Silakan pilih kursi lain.',
                 ], 409));
+            }
+
+            $unpaid = Ticket::whereHas('booking', fn ($query) => $query->where('user_id', $userId)->where('status', 'pending'))->count();
+
+            if ($unpaid + count($seats) > self::MAX_UNPAID_SEATS) {
+                throw new HttpResponseException(response()->json([
+                    'message' => "Masih ada {$unpaid} kursi yang belum Anda bayar. Selesaikan pembayarannya di halaman Riwayat, atau coba lagi dalam 20 menit.",
+                ], 422));
             }
 
             $booking = $createBooking();

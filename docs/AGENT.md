@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `FakeLlmClient`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -340,7 +340,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 | `agent_run_id` | FK, `cascadeOnDelete` | |
 | `sequence` | int | Unik per run |
 | `tool` | string | |
-| `arguments`, `result` | json | Hasil dipotong; tanpa data pelanggan |
+| `arguments`, `result` | json, null | Hasil dipotong; tanpa data pelanggan. `arguments` bernilai `null` bila tidak terbaca |
 | `status` | string | `ok`, `rejected`, `error` |
 | `duration_ms`, *timestamps* | int | |
 
@@ -350,7 +350,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 |---|---|---|
 | `agent_run_id` | FK, `cascadeOnDelete` | |
 | `type` | string | `promo`; `article` di Tahap 2 |
-| `payload` | json | Usulan asli, tidak pernah diubah |
+| `payload` | json | Usulan asli. Model menolak perubahan pada `payload` dan `evidence` |
 | `evidence` | json | *Baseline* dan okupansi dari server |
 | `reason` | text | |
 | `status` | string | Lihat bagian 7 |

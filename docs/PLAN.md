@@ -60,7 +60,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [x] 8. (1 jam) Perbaiki login Google dan Facebook, dan aktifkan hanya bila kuncinya terisi, beserta test (Internal S-13)
 - [x] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
 - [x] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`
-- [ ] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
+- [x] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
 
 ### Minggu 27 Desember
 

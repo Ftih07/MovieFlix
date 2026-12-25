@@ -2,7 +2,7 @@
 
 MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
 
-- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 baru ada kode dasar LLM)
+- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 baru ada kode dasar LLM dan tabelnya)
 - Rencana dan pembagian kerja: `docs/PLAN.md`
 - Celah keamanan dan bug: `docs/private/SECURITY.md` (hanya lokal, tidak ada di Git)
 
@@ -35,7 +35,7 @@ Versi dari berkas lock:
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
 | `app/Services/Agent/` | Kode agen: antarmuka `LlmClient`, `LlmResponse`, dan `LlmException`; pengaturannya di `config/agent.php` |
-| `app/Models/` | 17 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
+| `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai; pola untuk halaman agen |
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo` |
@@ -51,7 +51,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 235 test, sekitar 1 menit
+php artisan test              # 243 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

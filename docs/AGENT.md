@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: rancangan.** Belum ada kode agen di repositori. Nama kelas, tabel, dan variabel di bawah ini adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -213,7 +213,9 @@ interface LlmClient
 | Implementasi | Dipakai untuk |
 |---|---|
 | `OpenAiCompatibleClient` | Ollama di lokal dan Gemini API saat *deploy*; hanya konfigurasinya yang berbeda |
-| `FakeLlmClient` | Test: memutar respons yang sudah ditulis |
+| `FakeLlmClient` | Test: memutar respons yang sudah ditulis. Ada di `tests/Support/`, jadi tidak ikut dimuat di server |
+
+`LlmResponse` menyimpan pesan asisten apa adanya (`message`) untuk dikirim balik, beserta daftar tool call dan jumlah token. Tool call yang argumennya bukan objek JSON tetap diterima dengan `arguments` bernilai `null`, supaya bisa ditolak dengan pesan kesalahan. Gangguan LLM selalu berupa `LlmException`, dan `errorCode`-nya mengikuti bagian 9.
 
 Kliennya ditulis sendiri dengan `Http` milik Laravel. Per 25 Desember 2026, rilis terbaru `laravel/ai` (1.7.0) dan `prism-php/prism` (0.103.0) meminta komponen Laravel yang lebih baru daripada 12.55 di `composer.lock`.
 

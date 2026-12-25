@@ -8,7 +8,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 - Video demonstrasi: PERLU KONFIRMASI
 - Tim: PERLU KONFIRMASI (nama tim dan anggota)
 
-> **Status 25 Desember 2026:** aplikasi tiket sudah berjalan. Agen AI masih rancangan dan **belum ada di kode**. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
+> **Status 25 Desember 2026:** aplikasi tiket sudah berjalan. Agen AI baru punya kode dasar dan **belum bisa dipakai**. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
 
 ## Fitur utama
 
@@ -74,7 +74,7 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 
 Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`, `SESSION_SECURE_COOKIE`), lalu jalankan `php artisan config:cache`.
 
-Variabel untuk agen AI akan ditambahkan saat fiturnya dibuat. Rancangannya ada di [docs/AGENT.md](docs/AGENT.md).
+Variabel `LLM_*` dan `AGENT_*` disiapkan untuk agen AI dan belum dipakai fitur apa pun. Penjelasannya ada di [docs/AGENT.md](docs/AGENT.md#61-konfigurasi).
 
 ## Cara menjalankan
 

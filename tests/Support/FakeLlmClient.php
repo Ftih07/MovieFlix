@@ -14,7 +14,7 @@ use Throwable;
  */
 class FakeLlmClient implements LlmClient
 {
-    /** @var array<int, array{messages: array<int, array<string, mixed>>, tools: array<int, array<string, mixed>>}> */
+    /** @var array<int, array{messages: array<int, array<string, mixed>>, tools: array<int, array<string, mixed>>, maxSeconds: int|null}> */
     public array $requests = [];
 
     /** @var array<int, LlmResponse|Throwable> */
@@ -26,9 +26,9 @@ class FakeLlmClient implements LlmClient
         $this->script = array_values($script);
     }
 
-    public function chat(array $messages, array $tools): LlmResponse
+    public function chat(array $messages, array $tools, ?int $maxSeconds = null): LlmResponse
     {
-        $this->requests[] = ['messages' => $messages, 'tools' => $tools];
+        $this->requests[] = ['messages' => $messages, 'tools' => $tools, 'maxSeconds' => $maxSeconds];
 
         // Bukan LlmException, supaya kode agen tidak menganggapnya gangguan LLM biasa
         $next = array_shift($this->script)

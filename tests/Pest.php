@@ -13,6 +13,8 @@
 
 pest()->extend(Tests\TestCase::class)
     ->use(Illuminate\Foundation\Testing\RefreshDatabase::class)
+    // Permintaan HTTP yang tidak dipalsukan menggagalkan test, bukan sampai ke layanan sungguhan
+    ->beforeEach(fn () => Illuminate\Support\Facades\Http::preventStrayRequests())
     ->in('Feature');
 
 /*

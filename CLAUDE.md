@@ -2,7 +2,7 @@
 
 MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
 
-- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 baru ada kode dasar LLM dan tabelnya)
+- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 baru ada klien LLM dan tabelnya)
 - Rencana dan pembagian kerja: `docs/PLAN.md`
 - Celah keamanan dan bug: `docs/private/SECURITY.md` (hanya lokal, tidak ada di Git)
 
@@ -34,7 +34,7 @@ Versi dari berkas lock:
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient`, `LlmResponse`, dan `LlmException`; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini); pengaturannya di `config/agent.php` |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai; pola untuk halaman agen |
@@ -51,7 +51,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 243 test, sekitar 1 menit
+php artisan test              # 262 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -123,6 +123,6 @@ npx tsc --noEmit
 **Aturan khusus agen**
 - LLM tidak pernah menulis ke `promos`, `posts`, `bookings`, `showtimes`, atau `products`. Hanya `ProposalExecutor` yang melakukannya, setelah admin menyetujui.
 - Jangan membuat tool untuk mengubah harga, menandai lunas, menghapus data, atau mengirim pesan.
-- Semua panggilan LLM lewat `LlmClient`; test memakai `Tests\Support\FakeLlmClient`.
+- Semua panggilan LLM lewat `LlmClient`; test memakai `Tests\Support\FakeLlmClient`. Permintaan `Http` yang tidak dipalsukan menggagalkan test (`tests/Pest.php`).
 
 **Batas lomba:** karya dikumpulkan 6 Januari 2027 pukul 23.59 WIB. Setelah itu kode tidak boleh diubah, dan situs harus hidup minimal sampai 19 Januari 2027 pukul 23.59 WIB.

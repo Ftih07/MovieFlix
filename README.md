@@ -74,7 +74,7 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 
 Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`, `SESSION_SECURE_COOKIE`), lalu jalankan `php artisan config:cache`.
 
-Variabel `LLM_*` dan `AGENT_*` disiapkan untuk agen AI dan belum dipakai fitur apa pun. Penjelasannya ada di [docs/AGENT.md](docs/AGENT.md#61-konfigurasi).
+Variabel `LLM_*` dan `AGENT_*` disiapkan untuk agen AI dan belum dipakai halaman mana pun. Penjelasannya ada di [docs/AGENT.md](docs/AGENT.md#61-konfigurasi).
 
 ## Cara menjalankan
 

@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `FakeLlmClient`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -206,7 +206,7 @@ Satu antarmuka untuk semua penyedia:
 interface LlmClient
 {
     /** @param array<int, array<string, mixed>> $messages */
-    public function chat(array $messages, array $tools): LlmResponse;
+    public function chat(array $messages, array $tools, ?int $maxSeconds = null): LlmResponse;
 }
 ```
 
@@ -216,6 +216,8 @@ interface LlmClient
 | `FakeLlmClient` | Test: memutar respons yang sudah ditulis. Ada di `tests/Support/`, jadi tidak ikut dimuat di server |
 
 `LlmResponse` menyimpan pesan asisten apa adanya (`message`) untuk dikirim balik, beserta daftar tool call dan jumlah token. Tool call yang argumennya bukan objek JSON tetap diterima dengan `arguments` bernilai `null`, supaya bisa ditolak dengan pesan kesalahan. Gangguan LLM selalu berupa `LlmException`, dan `errorCode`-nya mengikuti bagian 9.
+
+`$maxSeconds` adalah sisa waktu run; batas waktu panggilan memakai yang lebih kecil antara nilai itu dan `LLM_TIMEOUT`. Klien tidak mengulang permintaan yang gagal, karena keputusan itu milik `AgentRunner` (5.2).
 
 Kliennya ditulis sendiri dengan `Http` milik Laravel. Per 25 Desember 2026, rilis terbaru `laravel/ai` (1.7.0) dan `prism-php/prism` (0.103.0) meminta komponen Laravel yang lebih baru daripada 12.55 di `composer.lock`.
 
@@ -277,6 +279,8 @@ Yang dipelajari dan akibatnya di rancangan:
 
 Ukuran konteks Ollama diatur di server Ollama, bukan lewat permintaan `/v1`. Komputer uji memakai 16.384 token. Periksa dengan `ollama ps` bila hasil tool tampak terpotong.
 
+**Uji `OpenAiCompatibleClient`** (25 Desember 2026, satu percobaan, dua tool, data fiktif): tool call, pengiriman balik pesan asisten, dan jawaban akhir berjalan dengan `qwen3:8b`. Model yang tidak ada, port yang mati, dan batas waktu 1 detik semuanya menjadi `llm_unavailable`. Model **melewati `set_plan`** walaupun pesan sistem memintanya lebih dulu, jadi urutan memang harus dijaga `AgentRunner` (bagian 5).
+
 ### 6.3 Catatan Gemini
 
 Belum diuji; dijadwalkan 26 Desember. Dari dokumentasi resmi:
@@ -284,6 +288,7 @@ Belum diuji; dijadwalkan 26 Desember. Dari dokumentasi resmi:
 - [*Thinking* tidak bisa dimatikan di Gemini 3 dan 4](https://ai.google.dev/gemini-api/docs/openai); `none` hanya untuk seri 2.5. Karena itu `LLM_REASONING_EFFORT` dibuat sebagai konfigurasi.
 - Gemini 3 mewajibkan [*thought signature*](https://ai.google.dev/gemini-api/docs/thought-signatures?generate-content=true) dikirim balik pada *function calling*; bila hilang, permintaan gagal dengan kode 400. **Klien harus menyimpan dan mengirim balik pesan asisten secara utuh**, termasuk field yang tidak dikenalnya.
 - Calon model pertama: `gemini-3.5-flash-lite`, [US$0,30 per 1 juta token masuk dan US$2,50 per 1 juta token keluar](https://ai.google.dev/gemini-api/docs/pricing), dan tersedia di paket gratis. Di paket gratis, isi permintaan dipakai Google untuk memperbaiki produknya, jadi hanya data fiktif yang boleh dikirim.
+- PERLU KONFIRMASI saat uji Gemini: apakah token *thinking* sudah termasuk `completion_tokens`. Bila belum, `AGENT_DAILY_TOKEN_LIMIT` menghitung terlalu sedikit.
 
 ## 7. Alur persetujuan
 

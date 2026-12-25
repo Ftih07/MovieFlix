@@ -64,7 +64,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 ### Minggu 27 Desember
 
-- [ ] 12. (2,5 jam) Tambah `OpenAiCompatibleClient` dengan `reasoning_effort` dan pengiriman balik pesan asisten secara utuh, beserta test `Http::fake`
+- [x] 12. (2,5 jam) Tambah `OpenAiCompatibleClient` dengan `reasoning_effort` dan pengiriman balik pesan asisten secara utuh, beserta test `Http::fake`
 - [ ] 13. (2 jam) Perluas `DemoSeeder` ke 28 hari ke belakang dan 14 hari ke depan
 - [ ] 14. (3,5 jam) Tambah `PeriodResolver` dan `OccupancyService`: tanggal pasti, *baseline*, `needs_promo`, dan kelompok diskon dari config, beserta test
 - [ ] 15. (2,5 jam) Tambah `ToolRegistry` dengan `set_plan` dan `get_showtime_occupancy`

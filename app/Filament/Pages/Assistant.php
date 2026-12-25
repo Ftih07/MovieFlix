@@ -15,11 +15,14 @@ use App\Services\Agent\OccupancyService;
 use App\Services\Agent\Period;
 use App\Services\Agent\PeriodResolver;
 use App\Services\Agent\PromoName;
+use App\Services\Agent\PromoResult;
+use App\Services\Agent\PromoResults;
 use App\Services\Agent\ProposalExecutor;
 use App\Services\Agent\RunRefused;
 use App\Services\Agent\RunStarter;
 use App\Services\Agent\ShowtimeFilter;
 use App\Services\Agent\ShowtimeOccupancy;
+use App\Services\DemoSales;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -315,6 +318,26 @@ class Assistant extends Page
             ->limit(5)->get()->toBase();
     }
 
+    /** @return Collection<int, PromoResult>|null null bila tidak bisa dihitung */
+    #[Computed]
+    public function promoResults(): ?Collection
+    {
+        try {
+            return app(PromoResults::class)->latest();
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** Penjualan di basis data demo fiktif, jadi hasilnya wajib ditandai simulasi. */
+    #[Computed]
+    public function isSimulated(): bool
+    {
+        return app(DemoSales::class)->isDemoDatabase();
+    }
+
     public function approveAction(): Action
     {
         return Action::make('approve')
@@ -385,6 +408,11 @@ class Assistant extends Page
         return CarbonImmutable::parse($value)->locale('id')->isoFormat('dddd, D MMM YYYY HH:mm');
     }
 
+    public function decimal(float $value): string
+    {
+        return str_replace('.', ',', (string) $value);
+    }
+
     /** @param array<string, mixed> $arguments Dari browser, jadi hanya ID-nya yang dipakai */
     private function proposal(array $arguments): AgentProposal
     {
@@ -404,7 +432,7 @@ class Assistant extends Page
 
             return;
         } finally {
-            unset($this->pendingProposals, $this->decidedProposals);
+            unset($this->pendingProposals, $this->decidedProposals, $this->promoResults);
         }
 
         $mine = $proposal->decided_by === auth()->id();

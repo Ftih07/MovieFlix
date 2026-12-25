@@ -23,6 +23,7 @@
         .agen-rincian dd { font-weight: 500; }
         .agen-jadwal > summary { cursor: pointer; font-size: .875rem; font-weight: 500; }
         .agen-langkah > .agen-jadwal { flex-basis: 100%; min-width: 0; }
+        .agen-catatan { margin-bottom: 1rem; }
         .agen-kelompok { margin-top: .5rem; }
         .agen-tabel { overflow-x: auto; margin-top: .5rem; }
         .agen-tabel table { width: 100%; font-size: .8125rem; border-collapse: collapse; }
@@ -240,6 +241,24 @@
                     </div>
                 @endif
             </x-filament::section>
+        @endif
+
+        @if ($this->promoResults?->isNotEmpty() ?? true)
+            <div class="agen-bekerja">
+                <x-filament::section heading="Hasil promo" description="Penjualan di jadwal promo yang terakhir disetujui. Hanya tiket lunas yang dihitung.">
+                    @if ($this->promoResults === null)
+                        <p class="agen-redup">Hasilnya tidak bisa dihitung. Rinciannya ada di log server.</p>
+                    @else
+                        @if ($this->isSimulated)
+                            <x-filament::callout class="agen-catatan" color="warning" icon="heroicon-o-beaker" heading="Simulasi" description="Basis data ini berisi penjualan fiktif, dan pembeli fiktifnya tidak memakai promo. Angka di bawah hanya contoh tampilan, bukan dampak promo." />
+                        @endif
+                        @foreach ($this->promoResults as $result)
+                            @include('filament.assistant.promo-result')
+                        @endforeach
+                        <p class="agen-redup agen-kelompok">Naik atau turun bukan bukti pengaruh promo. Film, hari libur, dan hal lain juga berpengaruh.</p>
+                    @endif
+                </x-filament::section>
+            </div>
         @endif
 
         @if ($this->decidedProposals->isNotEmpty())

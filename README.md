@@ -29,6 +29,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 - Menyusun usulan promo untuk jadwal sepi. Promo baru dibuat setelah admin menekan **Setujui**, dan server memeriksa ulang datanya saat itu
 - Jadwal sepi, besar diskon, dan kuota dihitung server, bukan AI
 - Menampilkan setiap langkah, jadwal sepi yang belum diusulkan, dan laporan tanpa AI bila AI-nya gagal
+- Menampilkan penjualan jadwal promo dibanding rata-rata 28 harinya setelah filmnya tayang. Di data demo, angkanya ditandai simulasi
 
 ### Fitur lama dan fitur baru
 

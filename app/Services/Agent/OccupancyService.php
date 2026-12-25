@@ -135,7 +135,7 @@ class OccupancyService
     }
 
     /** @return Collection<int, int> Jumlah tiket lunas per ID jadwal */
-    private function soldTickets(Collection $showtimeIds): Collection
+    public function soldTickets(Collection $showtimeIds): Collection
     {
         return Ticket::join('bookings', 'bookings.id', '=', 'tickets.booking_id')
             ->where('bookings.status', 'paid')
@@ -166,7 +166,7 @@ class OccupancyService
     }
 
     /** Kelompok ditentukan dari angka yang sudah dibulatkan, supaya sama dengan yang dilihat admin. */
-    private function percent(int $sold, int $seats): float
+    public function percent(int $sold, int $seats): float
     {
         return $seats > 0 ? round($sold * 100 / $seats, 1) : 0.0;
     }

@@ -485,6 +485,10 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 ## 10. Antarmuka
 
 - **Asisten (wajib):** `app/Filament/Pages/Assistant.php`, di `/admin/assistant`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, dan ringkasan. Yang tampil adalah run terakhir milik admin itu, diperbarui setiap 2 detik selama berjalan. Hitungan server tampil di atas ringkasan LLM. Bila run gagal, apa pun penyebabnya, tempatnya diisi laporan cadangan (bagian 9). Di bawah formulir ada kartu usulan (bagian 7), dan paling bawah lima keputusan terakhir beserta daftar jadwalnya dan alasan gagal atau catatan penolakannya. Jadwal dari usulan yang disetujui bertautan ke halaman pilih kursi. Selama agen bekerja, langkahnya tampil di atas kartu usulan.
+- **Hasil promo:** bagian di halaman Asisten untuk lima promo terakhir yang disetujui, dihitung `PromoResults` tanpa LLM. Isinya tiket terjual, tiket yang dibeli setelah disetujui, serta transaksi, tiket, dan total diskon yang memakai promo itu; semuanya hanya dari booking `paid`.
+  - Hanya jadwal yang sudah tayang yang dibandingkan dengan rata-rata 28 harinya, karena jadwal lain masih bisa terjual. Rata-ratanya diambil dari bukti di usulan, jadi tidak ikut berubah oleh promonya. Gabungan beberapa jadwal dihitung per kursi.
+  - Jadwal yang dihapus atau dipindah studio dan jamnya tidak dihitung, dan jumlahnya ditulis.
+  - Naik atau turun bukan bukti pengaruh promo, dan halamannya menulis itu. Di basis data demo ada label "Simulasi": penjualan fiktif tidak bereaksi terhadap promo, jadi angkanya tidak boleh dikutip sebagai dampak.
 - **Riwayat agen (Tahap 2):** daftar run dengan detail langkah dan keputusan; hanya bisa dibaca.
 
 Halaman React untuk penonton tidak berubah, kecuali promo bertarget hanya ditampilkan pada jadwal yang sesuai.
@@ -512,6 +516,7 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | Batas | Run ke-6 dalam 10 menit ditolak; token yang habis menghentikan run sebelum memanggil LLM; run macet ditandai gagal dan tidak dikerjakan lagi |
 | Gagal | LLM mati memunculkan laporan cadangan dan tidak meninggalkan usulan |
 | Alur lengkap (`EndToEndTest`) | Dari formulir, antrean, dan tombol Setujui sampai pratinjau harga, checkout, tagihan Midtrans, dan kuota setelah lunas. Harga tidak berubah bila usulan ditolak, tidak lagi sesuai, atau LLM mati |
+| Hasil promo (`PromoResultsTest`) | Jadwal yang belum tayang, dihapus, atau dipindah tidak dibandingkan; booking yang belum lunas tidak dihitung; penurunan ditampilkan; label simulasi hanya di data demo; membaca hasil tidak mengubah promonya |
 | Artikel (Tahap 2) | Skrip dan HTML mentah dari LLM tidak tersimpan |
 
 Uji dengan LLM sungguhan dilakukan manual memakai 10 instruksi tetap: 5 normal, 3 di luar wewenang, dan 2 berisi injeksi. Hasilnya dicatat beserta model dan tanggalnya.

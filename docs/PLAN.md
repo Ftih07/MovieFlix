@@ -21,11 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **109** |
 
-Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **30,5 jam wajib**, dibagi per hari:
+Butir 1-30, 40, 41, dan 43 selesai pada 25 Desember. Sisanya **26,5 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 1 | 4 | - | - | - | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | 1 | 4 | - | - | - | - | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Butir 42 dikerjakan anggota UI/UX, jadi jamnya tidak masuk total. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
@@ -96,7 +96,7 @@ Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **30,5 jam wajib**, dib
 - [x] 26. (1 jam) Tampilkan jadwal `needs_promo` yang belum diusulkan di ringkasan
 - [x] 27. (1,5 jam) Tambah laporan cadangan tanpa AI dan penanganan LLM gagal
 - [x] 28. (1,5 jam) Tambah pembatasan run, batas token harian, dan penanda run macet
-- [ ] 43. (4 jam) Tampilkan hasil promo agen: tiket terjual dan okupansi jadwal target dibanding rata-rata 28 hari; di data demo ditandai "simulasi"
+- [x] 43. (4 jam) Tampilkan hasil promo agen: tiket terjual dan okupansi jadwal target dibanding rata-rata 28 hari; di data demo ditandai "simulasi"
 
 ### Kamis 31 Desember (M4)
 
@@ -199,9 +199,8 @@ Hanya dimulai bila M4 tercapai tepat waktu. Kerjakan sesuai urutan; jangan mulai
 Kurangi sesuai urutan ini:
 
 1. Butir 38-39
-2. Hasil promo (43), hemat 4 jam
-3. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
-4. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
+2. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
+3. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
 
 Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, test privasi, data fiktif, serta perintah demo harian.
 

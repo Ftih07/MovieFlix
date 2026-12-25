@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Booking;
-use App\Models\BookingProduct;
 use App\Models\Category;
 use App\Models\Movie;
 use App\Models\Post;
@@ -13,10 +11,11 @@ use App\Models\ProductCategory;
 use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\Studio;
-use App\Models\Ticket;
 use App\Models\User;
+use App\Services\DemoSales;
+use App\Services\SeatService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -35,16 +34,9 @@ class DemoSeeder extends Seeder
     /** Kredensial yang dibuat pada run terakhir: [peran, email, password]. */
     public static array $credentials = [];
 
-    private const SEAT_PER_ROW = 10;
-
-    /** Agen AI membandingkan jadwal dengan riwayat 28 hari dan menerima periode sampai 14 hari ke depan. */
-    private const DAYS_BACK = 28;
-
-    private const DAYS_AHEAD = 14;
-
-    private array $customers = [];
-
     private array $products = [];
+
+    public function __construct(private DemoSales $sales) {}
 
     public function run(): void
     {
@@ -55,10 +47,11 @@ class DemoSeeder extends Seeder
             [$admin, $penonton1, $penonton2] = $this->users();
             $categories = $this->categories();
             [$nowShowing, $comingSoon] = $this->movies($categories);
-            $studios = $this->studios();
+            $this->studios();
             $this->products = $this->products();
-            $promos = $this->promos();
-            $this->showtimesAndSales($nowShowing, $studios);
+            $this->promos();
+            // Waktu belinya disebar seminggu ke belakang supaya omzet hari ini tidak melonjak
+            $this->sales->refresh(spreadMinutes: 7 * 24 * 60);
             $this->penontonBookings($penonton1);
             $this->posts($admin, $penonton1, $penonton2, $nowShowing, $comingSoon);
             $penonton1->favorites()->attach([$nowShowing[0]->id, $nowShowing[2]->id]);
@@ -89,8 +82,8 @@ class DemoSeeder extends Seeder
         $penonton2 = $make('Penonton Dua', 'penonton2@movieflix.test', 'customer', true);
 
         // Pelanggan sintetis untuk riwayat penjualan (password acak, tidak ditampilkan).
-        for ($i = 1; $i <= 12; $i++) {
-            $this->customers[] = $make(sprintf('Pelanggan Demo %02d', $i), sprintf('pelanggan%02d@movieflix.test', $i), 'customer', false);
+        for ($i = 1; $i <= DemoSales::CUSTOMER_COUNT; $i++) {
+            $make(sprintf('Pelanggan Demo %02d', $i), DemoSales::customerEmail($i), 'customer', false);
         }
 
         return [$admin, $penonton1, $penonton2];
@@ -157,13 +150,12 @@ class DemoSeeder extends Seeder
         return [$now, $soon];
     }
 
-    private function studios(): array
+    /** Nama studio dan slug film dirujuk DemoSales. */
+    private function studios(): void
     {
-        return [
-            Studio::create(['name' => 'Studio 1', 'capacity' => 60]),
-            Studio::create(['name' => 'Studio 2', 'capacity' => 40]),
-            Studio::create(['name' => 'Studio 3 Premiere', 'capacity' => 20]),
-        ];
+        Studio::create(['name' => 'Studio 1', 'capacity' => 60]);
+        Studio::create(['name' => 'Studio 2', 'capacity' => 40]);
+        Studio::create(['name' => 'Studio 3 Premiere', 'capacity' => 20]);
     }
 
     private function products(): array
@@ -224,76 +216,7 @@ class DemoSeeder extends Seeder
         ];
     }
 
-    // ------------------------------------------------------------------ jadwal dan penjualan
-
-    private function showtimesAndSales(array $movies, array $studios): void
-    {
-        // [jam mulai, okupansi dasar] per studio. Matinee sengaja sepi agar ada "jadwal sepi".
-        $slots = [
-            0 => [['12:00', 0.10], ['14:45', 0.22], ['17:30', 0.45], ['20:15', 0.65]],
-            1 => [['12:00', 0.08], ['14:45', 0.20], ['17:30', 0.40], ['20:15', 0.60]],
-            2 => [['13:00', 0.15], ['16:00', 0.30], ['19:30', 0.62]],
-        ];
-        $popularity = [1.15, 1.0, 0.9, 0.85, 0.75, 1.05];
-
-        for ($d = -self::DAYS_BACK; $d <= self::DAYS_AHEAD; $d++) {
-            $date = now()->startOfDay()->addDays($d);
-            $weekend = in_array($date->dayOfWeekIso, [5, 6, 7], true);
-            foreach ($studios as $si => $studio) {
-                foreach ($slots[$si] as $ti => [$start, $baseOcc]) {
-                    $mi = ($d + self::DAYS_BACK + $si * 2 + $ti) % count($movies);
-                    $movie = $movies[$mi];
-                    $startAt = $date->copy()->setTimeFromTimeString($start);
-                    $price = ($si === 2 ? 65000 : 40000) + ($weekend ? 10000 : 0) + ($ti === count($slots[$si]) - 1 ? 5000 : 0) - ($ti === 0 && ! $weekend ? 5000 : 0);
-                    $showtime = Showtime::create([
-                        'movie_id' => $movie->id,
-                        'studio_id' => $studio->id,
-                        'show_date' => $date->toDateString(),
-                        'start_time' => $startAt->format('H:i:s'),
-                        'end_time' => $startAt->copy()->addMinutes($movie->duration)->format('H:i:s'),
-                        'price' => $price,
-                    ]);
-
-                    $occ = $baseOcc * $popularity[$mi] * ($weekend ? 1.35 : 1.0) + (mt_rand(-8, 8) / 100);
-                    if ($startAt->isFuture()) {
-                        // Jadwal mendatang baru sebagian terjual; makin dekat makin penuh.
-                        $daysAhead = max(0, $d);
-                        $occ *= max(0.2, 0.85 - 0.12 * $daysAhead);
-                    }
-                    $seatsToSell = (int) round(min(0.95, max(0.0, $occ)) * $studio->capacity);
-                    $this->sellSeats($showtime, $startAt, $studio->capacity, $seatsToSell);
-                }
-            }
-        }
-    }
-
-    private function sellSeats(Showtime $showtime, Carbon $startAt, int $capacity, int $seats): void
-    {
-        $free = $this->seatCodes($capacity);
-        shuffle($free);
-        $past = $startAt->isPast();
-
-        while ($seats > 0 && count($free) > 0) {
-            $r = mt_rand(1, 100);
-            $qty = min($seats, $r <= 25 ? 1 : ($r <= 70 ? 2 : ($r <= 85 ? 3 : 4)));
-            $seatCodes = array_splice($free, 0, $qty);
-            $seats -= $qty;
-
-            $boughtAt = $startAt->copy()->subMinutes(mt_rand(30, 3 * 24 * 60));
-            if ($boughtAt->isFuture()) {
-                // Disebar seminggu ke belakang supaya omzet hari ini tidak melonjak
-                $boughtAt = now()->subMinutes(mt_rand(5, 7 * 24 * 60));
-            }
-            $failed = mt_rand(1, 100) <= 6;
-            $user = $this->customers[array_rand($this->customers)];
-            $snacks = [];
-            if (mt_rand(1, 100) <= 40) {
-                $snacks[] = [$this->products[array_rand($this->products)], mt_rand(1, 2)];
-            }
-
-            $this->createBooking($user, $showtime, $seatCodes, $snacks, $boughtAt, $failed ? 'failed' : 'paid', $past);
-        }
-    }
+    // ------------------------------------------------------------------ booking penonton1
 
     /** Booking milik penonton1 untuk uji riwayat, QR, dan Scan Ticket. */
     private function penontonBookings(User $penonton1): void
@@ -306,78 +229,20 @@ class DemoSeeder extends Seeder
         $drink = $this->products[4];
 
         if ($past = $pick(-3, '17:00:00')) {
-            $this->createBooking($penonton1, $past, $this->freeSeats($past, 2), [[$popcorn, 1]],
-                Carbon::parse($past->show_date)->setTimeFromTimeString('12:00'), 'paid', true);
+            $this->sales->book($penonton1->id, $past, $this->freeSeats($past, 2), [[$popcorn, 1]],
+                CarbonImmutable::parse($past->show_date)->setTimeFromTimeString('12:00'), 'paid');
         }
         if ($next = $pick(1, '17:00:00')) {
-            $this->createBooking($penonton1, $next, $this->freeSeats($next, 2), [[$popcorn, 1], [$drink, 2]],
-                now()->subHour(), 'paid', false);
+            $this->sales->book($penonton1->id, $next, $this->freeSeats($next, 2), [[$popcorn, 1], [$drink, 2]],
+                CarbonImmutable::now()->subHour(), 'paid');
         }
-    }
-
-    private function createBooking(User $user, Showtime $showtime, array $seats, array $snacks, Carbon $at, string $status, bool $past): void
-    {
-        $ticketTotal = $showtime->price * count($seats);
-        $snackTotal = array_sum(array_map(fn ($s) => $s[0]->price * $s[1], $snacks));
-        $total = $ticketTotal + $snackTotal;
-
-        $booking = Booking::create([
-            'user_id' => $user->id,
-            'showtime_id' => $showtime->id,
-            'booking_code' => 'MVX-'.$at->format('Ymd').'-'.strtoupper(Str::random(5)),
-            'subtotal_amount' => $total,
-            'discount_amount' => 0,
-            'points_used' => 0,
-            'points_discount_amount' => 0,
-            'points_earned' => $status === 'paid' ? intdiv($total, 50000) : 0,
-            'total_amount' => $total,
-            'status' => 'pending',
-            'created_at' => $at,
-            'updated_at' => $at,
-        ]);
-        // insert() sekaligus, karena kedua model ini tidak punya event dan barisnya ribuan
-        Ticket::insert(array_map(fn (string $seat) => [
-            'booking_id' => $booking->id,
-            'seat_code' => $seat,
-            'ticket_code' => 'TKT-'.strtoupper(Str::random(8)),
-            'status' => $past && $status === 'paid' ? 'used' : 'valid',
-            'created_at' => $at,
-            'updated_at' => $at,
-        ], $seats));
-        BookingProduct::insert(array_map(fn (array $snack) => [
-            'booking_id' => $booking->id,
-            'product_id' => $snack[0]->id,
-            'quantity' => $snack[1],
-            'price' => $snack[0]->price,
-            'status' => $past && $status === 'paid' ? 'claimed' : 'unclaimed',
-            'created_at' => $at,
-            'updated_at' => $at,
-        ], $snacks));
-
-        // Ubah status lewat model agar event "paid" (poin) berjalan seperti pembayaran asli.
-        $booking->status = $status;
-        $booking->payment_type = $status === 'paid' ? ['qris', 'gopay', 'bank_transfer'][mt_rand(0, 2)] : null;
-        $booking->updated_at = $at->copy()->addMinutes(3);
-        $booking->save();
-    }
-
-    private function seatCodes(int $capacity): array
-    {
-        $codes = [];
-        for ($i = 0; $i < $capacity; $i++) {
-            $codes[] = chr(65 + intdiv($i, self::SEAT_PER_ROW)).(($i % self::SEAT_PER_ROW) + 1);
-        }
-
-        return $codes;
     }
 
     private function freeSeats(Showtime $showtime, int $n): array
     {
-        $taken = Ticket::whereHas('booking', fn ($q) => $q->where('showtime_id', $showtime->id)->whereIn('status', ['paid', 'pending']))
-            ->pluck('seat_code')->all();
-        $free = array_values(array_diff($this->seatCodes($showtime->studio->capacity), $taken));
+        $taken = app(SeatService::class)->taken($showtime)->all();
 
-        return array_slice($free, 0, $n);
+        return array_slice(array_values(array_diff(SeatService::codes($showtime->studio->capacity), $taken)), 0, $n);
     }
 
     // ------------------------------------------------------------------ artikel

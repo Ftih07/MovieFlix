@@ -139,6 +139,16 @@ Mencoba agen AI (membutuhkan `LLM_BASE_URL` dan antrean yang berjalan; `composer
 3. Lihat rencana dan langkahnya, lalu periksa angka di kartu usulan.
 4. Tekan **Setujui** atau **Tolak**. Bila disetujui, diskonnya hanya berlaku di jadwal yang tercantum.
 
+### Menjaga data demo tetap baru
+
+`DemoSeeder` mengisi jadwal sampai 14 hari ke depan. Supaya situs demo tidak kehabisan jadwal, jalankan perintah ini sekali sehari, misalnya lewat cron:
+
+```bash
+php artisan movieflix:demo-daily
+```
+
+Perintah ini menambah jadwal dan penjualan fiktif tanpa menghapus data, dan mengejar hari yang terlewat. Basis data yang tidak berisi data demo ditolak.
+
 ## Akun demo
 
 | Peran | Email | Halaman masuk |

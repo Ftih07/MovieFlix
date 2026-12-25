@@ -63,7 +63,7 @@ Butir 1-28 selesai pada 25 Desember. Sisanya **46,5 jam wajib**, dibagi per hari
 - [x] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
 - [x] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`
 - [x] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
-- [ ] 29. (3 jam) Tambah perintah harian yang mengisi jadwal dan penjualan demo fiktif tanpa menghapus data (Internal B-19)
+- [x] 29. (3 jam) Tambah perintah harian yang mengisi jadwal dan penjualan demo fiktif tanpa menghapus data (Internal B-19)
 - [ ] 30. (2 jam) Tambah test *end-to-end*: instruksi, usulan, setujui, dan harga checkout
 
 ### Minggu 27 Desember
@@ -101,7 +101,7 @@ Butir 1-28 selesai pada 25 Desember. Sisanya **46,5 jam wajib**, dibagi per hari
 
 ### Kamis 31 Desember (M4)
 
-- [ ] Tanpa commit (3 jam): *deploy* ke *hosting* terpilih dengan basis data baru berisi data fiktif, `APP_DEBUG=false`, dan `APP_TIMEZONE=Asia/Jakarta`; pasang cron atau worker dan perintah harian; ganti password akun demo
+- [ ] Tanpa commit (3 jam): *deploy* ke *hosting* terpilih dengan basis data baru berisi data fiktif, `APP_DEBUG=false`, dan `APP_TIMEZONE=Asia/Jakarta`; pasang cron atau worker, serta cron harian untuk `php artisan movieflix:demo-daily`; ganti password akun demo
 - [ ] 31. (2,5 jam) Setel *prompt* dengan 10 instruksi uji tetap pada `qwen3:8b` dan Gemini; catat hasilnya di `docs/`
 - [ ] Tanpa commit (2 jam): uji penerimaan di server, termasuk pembayaran sandbox dan tampilan ponsel
 

@@ -11,7 +11,6 @@ use App\Models\User;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -19,31 +18,6 @@ beforeEach(function () {
     // Jumat; "minggu depan" adalah 28 Des - 3 Jan
     $this->travelTo(now()->setDate(2026, 12, 25)->setTime(12, 0));
 });
-
-/**
- * Mengisi data demo. Seeder hanya dijalankan sekali per proses karena lambat; test berikutnya
- * menyalin barisnya. Berkas gambar hanya ada bila $fresh.
- */
-function seedDemo(bool $fresh = false): void
-{
-    static $rows = null;
-
-    if ($fresh || $rows === null) {
-        test()->seed(DemoSeeder::class);
-        $rows = collect(Schema::getTableListing(schemaQualified: false))
-            ->reject(fn (string $table) => $table === 'migrations')
-            ->mapWithKeys(fn (string $table) => [$table => DB::table($table)->get()->map(fn ($row) => (array) $row)])
-            ->all();
-
-        return;
-    }
-
-    // Urutan tabel tidak mengikuti relasinya, dan transaksi test tidak pernah di-commit
-    DB::statement('PRAGMA defer_foreign_keys = ON');
-    foreach ($rows as $table => $records) {
-        $records->chunk(500)->each(fn ($chunk) => DB::table($table)->insert($chunk->values()->all()));
-    }
-}
 
 test('demo seeder creates synthetic accounts, catalog, and schedules', function () {
     seedDemo(fresh: true);

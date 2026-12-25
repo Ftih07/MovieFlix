@@ -43,7 +43,27 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Mengisi data demo. Seeder hanya dijalankan sekali per proses karena lambat; test berikutnya
+ * menyalin barisnya. Berkas gambar hanya ada bila $fresh. Waktunya harus sama di semua test yang memakainya.
+ */
+function seedDemo(bool $fresh = false): void
 {
-    // ..
+    static $rows = null;
+
+    if ($fresh || $rows === null) {
+        test()->seed(Database\Seeders\DemoSeeder::class);
+        $rows = collect(Illuminate\Support\Facades\Schema::getTableListing(schemaQualified: false))
+            ->reject(fn (string $table) => $table === 'migrations')
+            ->mapWithKeys(fn (string $table) => [$table => Illuminate\Support\Facades\DB::table($table)->get()->map(fn ($row) => (array) $row)])
+            ->all();
+
+        return;
+    }
+
+    // Urutan tabel tidak mengikuti relasinya, dan transaksi test tidak pernah di-commit
+    Illuminate\Support\Facades\DB::statement('PRAGMA defer_foreign_keys = ON');
+    foreach ($rows as $table => $records) {
+        $records->chunk(500)->each(fn ($chunk) => Illuminate\Support\Facades\DB::table($table)->insert($chunk->values()->all()));
+    }
 }

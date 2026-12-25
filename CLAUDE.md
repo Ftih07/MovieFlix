@@ -31,6 +31,7 @@ Versi dari berkas lock:
 | `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
+| `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `movieflix:demo-daily` |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
@@ -40,7 +41,7 @@ Versi dari berkas lock:
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai |
 | `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, serta kartu semua usulan yang menunggu dengan tombol Setujui dan Tolak |
-| `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo` |
+| `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo`, dan `movieflix:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
 | `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |
 | `resources/js/layouts/MainLayout.tsx` | Layout situs penonton |
@@ -53,7 +54,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 681 test, sekitar 1 menit
+php artisan test              # 695 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -63,7 +64,7 @@ npx tsc --noEmit
 ```
 
 - `npm run lint` dan `npm run format` **mengubah** berkas.
-- `DemoSeederTest` menjalankan seeder sekali lalu memakai barisnya bersama (`seedDemo()`), sekitar 15 detik. Di image Sail, `XDEBUG_MODE=off` mempercepat semua test.
+- `DemoSeederTest` dan `DemoDailyTest` menjalankan seeder sekali per proses lalu memakai barisnya bersama (`seedDemo()` di `tests/Pest.php`), jadi waktunya harus sama: 25 Des 2026 pukul 12.00. Di image Sail, `XDEBUG_MODE=off` mempercepat semua test.
 - Keadaan awal 25 Des 2026: test, build, dan eslint lulus. Pint gagal, Prettier menemukan 12 berkas, dan `tsc` memberi 11 error. Jangan menambah pelanggaran baru.
 
 ## Konvensi
@@ -111,8 +112,8 @@ npx tsc --noEmit
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
-- Satu-satunya job adalah `RunAgent` (270 detik); belum ada jadwal. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
-- `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan.
+- Satu-satunya job adalah `RunAgent` (270 detik). Jadwal Laravel (`schedule:run`) belum dipakai; `movieflix:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
+- `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan. `movieflix:demo-daily` melanjutkannya dan menolak basis data tanpa pelanggan, film, dan studio demo. Target kursinya harus tetap bila dihitung ulang dan tidak boleh turun saat hari tayang mendekat; selain itu penjualannya bertambah setiap kali dijalankan.
 
 ## Aturan kerja
 

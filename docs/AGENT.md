@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -77,6 +77,12 @@ Jadwal mendatang wajar masih kosong karena tiketnya baru mulai dijual. Karena it
    - okupansi saat ini juga di bawah ambang itu;
    - jadwal belum menjadi target promo lain yang aktif atau usulan lain yang menunggu.
 4. Slot dengan riwayat kurang dari 3 jadwal diberi tanda `baseline_insufficient`. `needs_promo`-nya `false`, dan jadwalnya disebut terpisah di ringkasan.
+
+Rinciannya di kode:
+
+- Jendela 28 hari dihitung mundur dari saat ini, bukan dari awal hari. Jadwal yang belum mulai tidak pernah menjadi riwayat.
+- *Baseline* dan okupansi dibulatkan 1 desimal **sebelum** dibandingkan dengan batas, supaya kelompoknya selalu cocok dengan angka yang dilihat admin. 9,97% tampil sebagai 10,0% dan masuk kelompok B.
+- Usulan yang menunggu dikenali dari `payload.showtime_ids`. Pengecualian untuk jadwal target promo aktif menyusul bersama tabel `promo_showtime` (bagian 8).
 
 Aturan ini ada di `OccupancyService`. Laporan cadangan tanpa AI memakai kelas yang sama.
 

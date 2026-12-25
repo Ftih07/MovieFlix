@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Services\Agent;
+
+use Carbon\CarbonImmutable;
+
+/** Okupansi satu jadwal mendatang dibandingkan dengan riwayat slotnya. Semua persentase dibulatkan 1 desimal. */
+final readonly class ShowtimeOccupancy
+{
+    public function __construct(
+        public int $id,
+        public string $movie,
+        public string $studio,
+        public CarbonImmutable $startsAt,
+        public int $price,
+        public int $capacity,
+        public int $sold,
+        public float $occupancy,
+        /** null bila riwayatnya kurang */
+        public ?float $baseline,
+        public int $historyCount,
+        /** Sudah ada di promo lain atau usulan yang menunggu */
+        public bool $alreadyTargeted,
+        public bool $needsPromo,
+        /** Kelompok dan diskon hanya terisi bila perlu promo */
+        public ?string $group,
+        public ?int $discountPercent,
+    ) {}
+}

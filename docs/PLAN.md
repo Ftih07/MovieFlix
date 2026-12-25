@@ -64,7 +64,7 @@ Butir 1-28 selesai pada 25 Desember. Sisanya **46,5 jam wajib**, dibagi per hari
 - [x] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`
 - [x] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
 - [x] 29. (3 jam) Tambah perintah harian yang mengisi jadwal dan penjualan demo fiktif tanpa menghapus data (Internal B-19)
-- [ ] 30. (2 jam) Tambah test *end-to-end*: instruksi, usulan, setujui, dan harga checkout
+- [x] 30. (2 jam) Tambah test *end-to-end*: instruksi, usulan, setujui, dan harga checkout
 
 ### Minggu 27 Desember
 

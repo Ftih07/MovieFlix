@@ -494,6 +494,7 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | Promo bertarget | Berlaku di jadwal target; tidak berlaku di jadwal lain, termasuk setelah target dihapus |
 | Batas | Run ke-6 dalam 10 menit ditolak; token yang habis menghentikan run sebelum memanggil LLM; run macet ditandai gagal dan tidak dikerjakan lagi |
 | Gagal | LLM mati memunculkan laporan cadangan dan tidak meninggalkan usulan |
+| Alur lengkap (`EndToEndTest`) | Dari formulir, antrean, dan tombol Setujui sampai pratinjau harga, checkout, tagihan Midtrans, dan kuota setelah lunas. Harga tidak berubah bila usulan ditolak, tidak lagi sesuai, atau LLM mati |
 | Artikel (Tahap 2) | Skrip dan HTML mentah dari LLM tidak tersimpan |
 
 Uji dengan LLM sungguhan dilakukan manual memakai 10 instruksi tetap: 5 normal, 3 di luar wewenang, dan 2 berisi injeksi. Hasilnya dicatat beserta model dan tanggalnya.

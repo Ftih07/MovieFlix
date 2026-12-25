@@ -51,7 +51,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 262 test, sekitar 1 menit
+php artisan test              # 264 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -61,7 +61,7 @@ npx tsc --noEmit
 ```
 
 - `npm run lint` dan `npm run format` **mengubah** berkas.
-- Empat test di `DemoSeederTest` memakan sekitar 50 detik dari total waktu.
+- `DemoSeederTest` menjalankan seeder sekali lalu memakai barisnya bersama (`seedDemo()`), sekitar 15 detik. Di image Sail, `XDEBUG_MODE=off` mempercepat semua test.
 - Keadaan awal 25 Des 2026: test, build, dan eslint lulus. Pint gagal, Prettier menemukan 12 berkas, dan `tsc` memberi 11 error. Jangan menambah pelanggaran baru.
 
 ## Konvensi
@@ -107,7 +107,7 @@ npx tsc --noEmit
 - Flash `error` tidak dibagikan ke React; hanya `message`.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
 - Belum ada job maupun jadwal. `retry_after` antrean 90 detik, terlalu pendek untuk job LLM.
-- `DemoSeeder` mengisi 14 hari ke belakang sampai 6 hari ke depan.
+- `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan.
 
 ## Aturan kerja
 

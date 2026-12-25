@@ -37,6 +37,11 @@ class DemoSeeder extends Seeder
 
     private const SEAT_PER_ROW = 10;
 
+    /** Agen AI membandingkan jadwal dengan riwayat 28 hari dan menerima periode sampai 14 hari ke depan. */
+    private const DAYS_BACK = 28;
+
+    private const DAYS_AHEAD = 14;
+
     private array $customers = [];
 
     private array $products = [];
@@ -231,12 +236,12 @@ class DemoSeeder extends Seeder
         ];
         $popularity = [1.15, 1.0, 0.9, 0.85, 0.75, 1.05];
 
-        for ($d = -14; $d <= 6; $d++) {
+        for ($d = -self::DAYS_BACK; $d <= self::DAYS_AHEAD; $d++) {
             $date = now()->startOfDay()->addDays($d);
             $weekend = in_array($date->dayOfWeekIso, [5, 6, 7], true);
             foreach ($studios as $si => $studio) {
                 foreach ($slots[$si] as $ti => [$start, $baseOcc]) {
-                    $mi = ($d + 14 + $si * 2 + $ti) % count($movies);
+                    $mi = ($d + self::DAYS_BACK + $si * 2 + $ti) % count($movies);
                     $movie = $movies[$mi];
                     $startAt = $date->copy()->setTimeFromTimeString($start);
                     $price = ($si === 2 ? 65000 : 40000) + ($weekend ? 10000 : 0) + ($ti === count($slots[$si]) - 1 ? 5000 : 0) - ($ti === 0 && ! $weekend ? 5000 : 0);
@@ -276,7 +281,8 @@ class DemoSeeder extends Seeder
 
             $boughtAt = $startAt->copy()->subMinutes(mt_rand(30, 3 * 24 * 60));
             if ($boughtAt->isFuture()) {
-                $boughtAt = now()->subMinutes(mt_rand(5, 600));
+                // Disebar seminggu ke belakang supaya omzet hari ini tidak melonjak
+                $boughtAt = now()->subMinutes(mt_rand(5, 7 * 24 * 60));
             }
             $failed = mt_rand(1, 100) <= 6;
             $user = $this->customers[array_rand($this->customers)];
@@ -329,25 +335,24 @@ class DemoSeeder extends Seeder
             'created_at' => $at,
             'updated_at' => $at,
         ]);
-        foreach ($seats as $seat) {
-            Ticket::create([
-                'booking_id' => $booking->id,
-                'seat_code' => $seat,
-                'ticket_code' => 'TKT-'.strtoupper(Str::random(8)),
-                'status' => $past && $status === 'paid' ? 'used' : 'valid',
-                'created_at' => $at,
-                'updated_at' => $at,
-            ]);
-        }
-        foreach ($snacks as [$product, $qty]) {
-            BookingProduct::create([
-                'booking_id' => $booking->id,
-                'product_id' => $product->id,
-                'quantity' => $qty,
-                'price' => $product->price,
-                'status' => $past && $status === 'paid' ? 'claimed' : 'unclaimed',
-            ]);
-        }
+        // insert() sekaligus, karena kedua model ini tidak punya event dan barisnya ribuan
+        Ticket::insert(array_map(fn (string $seat) => [
+            'booking_id' => $booking->id,
+            'seat_code' => $seat,
+            'ticket_code' => 'TKT-'.strtoupper(Str::random(8)),
+            'status' => $past && $status === 'paid' ? 'used' : 'valid',
+            'created_at' => $at,
+            'updated_at' => $at,
+        ], $seats));
+        BookingProduct::insert(array_map(fn (array $snack) => [
+            'booking_id' => $booking->id,
+            'product_id' => $snack[0]->id,
+            'quantity' => $snack[1],
+            'price' => $snack[0]->price,
+            'status' => $past && $status === 'paid' ? 'claimed' : 'unclaimed',
+            'created_at' => $at,
+            'updated_at' => $at,
+        ], $snacks));
 
         // Ubah status lewat model agar event "paid" (poin) berjalan seperti pembayaran asli.
         $booking->status = $status;

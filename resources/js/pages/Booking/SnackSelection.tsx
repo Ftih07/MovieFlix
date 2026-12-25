@@ -212,6 +212,11 @@ export default function SnackSelection({
             console.error('Gagal checkout', error);
             const axiosError = error as AxiosError<ErrorResponse>;
             alert(axiosError.response?.data?.message || 'Terjadi kesalahan saat memproses pesanan.');
+
+            // Kursinya sudah dipesan: kembali ke denah terbaru
+            if (axiosError.response?.status === 409) {
+                router.visit(route('booking.show', showtime.id));
+            }
         } finally {
             setIsProcessing(false);
         }

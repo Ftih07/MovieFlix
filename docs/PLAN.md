@@ -56,7 +56,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 ### Sabtu 26 Desember (M1)
 
 - [ ] Tanpa commit (4 jam): uji *shared hosting*, dikerjakan paling pagi; lihat bagian berikutnya
-- [ ] 7. (3 jam) Internal S-06, termasuk pemeriksaan di MySQL dengan basis data uji terpisah
+- [x] 7. (3 jam) Internal S-06, termasuk pemeriksaan di MySQL dengan basis data uji terpisah
 - [ ] 8. (1 jam) Sembunyikan tombol login sosial di halaman masuk dan daftar, dan matikan rutenya, beserta test (Internal S-13)
 - [ ] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
 - [ ] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`

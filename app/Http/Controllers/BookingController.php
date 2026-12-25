@@ -6,19 +6,19 @@ use App\Models\Showtime;
 use App\Models\Booking;
 use App\Models\ProductCategory;
 use App\Models\SnackOrder;
-use App\Models\Ticket;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Services\MidtransConfig;
 use App\Services\PromoService;
+use App\Services\SeatService;
 use App\Services\SnackOrderService;
 
 class BookingController extends Controller
 {
     // 1. Nampilin UI Milih Kursi
-    public function show(Showtime $showtime)
+    public function show(Showtime $showtime, SeatService $seatService)
     {
         // --- VALIDASI WAKTU TAYANG ---
         $endTime = Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
@@ -30,14 +30,9 @@ class BookingController extends Controller
 
         $showtime->load(['movie', 'studio']);
 
-        $bookedSeats = Ticket::whereHas('booking', function ($query) use ($showtime) {
-            $query->where('showtime_id', $showtime->id)
-                ->whereIn('status', ['paid', 'pending']);
-        })->pluck('seat_code');
-
         return Inertia::render('Booking/SeatSelection', [
             'showtime' => $showtime,
-            'bookedSeats' => $bookedSeats,
+            'bookedSeats' => $seatService->taken($showtime),
             ...MidtransConfig::pageProps(),
         ]);
     }
@@ -85,11 +80,11 @@ class BookingController extends Controller
     public function calculateCheckout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder)
     {
         $request->validate([
-            'seats' => 'required|array',
+            ...SeatService::rules($showtime),
             ...SnackOrderService::rules(),
             'promo_code' => 'nullable|string',
             'use_points' => 'boolean'
-        ], SnackOrderService::messages());
+        ], [...SeatService::messages(), ...SnackOrderService::messages()]);
 
         $user = auth()->user();
         $seatsTotal = count($request->seats) * $showtime->price;
@@ -115,7 +110,7 @@ class BookingController extends Controller
     }
 
     // 3. Proses Checkout utama
-    public function checkout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder)
+    public function checkout(Request $request, Showtime $showtime, PromoService $promoService, SnackOrderService $snackOrder, SeatService $seatService)
     {
         $endTime = \Carbon\Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
         if (now()->greaterThan($endTime)) {
@@ -123,26 +118,11 @@ class BookingController extends Controller
         }
 
         $request->validate([
-            'seats' => 'required|array',
+            ...SeatService::rules($showtime),
             ...SnackOrderService::rules(),
             'promo_code' => 'nullable|string',
             'use_points' => 'boolean'
-        ], SnackOrderService::messages());
-
-        // --- VALIDASI KAPASITAS STUDIO ---
-        $studioCapacity = $showtime->studio->capacity;
-        $requestedSeatsCount = count($request->seats);
-
-        $bookedTicketsCount = Ticket::whereHas('booking', function ($query) use ($showtime) {
-            $query->where('showtime_id', $showtime->id)
-                ->whereIn('status', ['paid', 'pending']);
-        })->count();
-
-        if (($bookedTicketsCount + $requestedSeatsCount) > $studioCapacity) {
-            return response()->json([
-                'message' => 'Maaf, sisa kapasitas studio tidak mencukupi untuk jumlah kursi yang kamu pilih.'
-            ], 422);
-        }
+        ], [...SeatService::messages(), ...SnackOrderService::messages()]);
 
         $user = auth()->user();
 
@@ -169,29 +149,26 @@ class BookingController extends Controller
 
         $bookingCode = 'MVX-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
-        $booking = Booking::create([
-            'user_id' => $user->id,
-            'showtime_id' => $showtime->id,
-            'promo_id' => $calcResult['promo_id'],
-            'booking_code' => $bookingCode,
-            'subtotal_amount' => $calcResult['subtotal'],
-            'discount_amount' => $calcResult['discount_amount'],
-            'points_used' => $calcResult['points_used'],
-            'points_discount_amount' => $calcResult['points_discount'],
-            'points_earned' => $calcResult['points_earned'],
-            'total_amount' => $calcResult['total_amount'],
-            'status' => 'pending',
-        ]);
-
-        foreach ($request->seats as $seat) {
-            Ticket::create([
-                'booking_id' => $booking->id,
-                'seat_code' => $seat,
-                'ticket_code' => 'TKT-' . strtoupper(Str::random(8)),
+        // Kursi dicek dan disimpan sekaligus; bila sudah diambil orang lain, tidak ada yang tersimpan
+        $booking = $seatService->reserve($showtime, $request->seats, function () use ($user, $showtime, $bookingCode, $calcResult, $snackOrder, $snackLines) {
+            $booking = Booking::create([
+                'user_id' => $user->id,
+                'showtime_id' => $showtime->id,
+                'promo_id' => $calcResult['promo_id'],
+                'booking_code' => $bookingCode,
+                'subtotal_amount' => $calcResult['subtotal'],
+                'discount_amount' => $calcResult['discount_amount'],
+                'points_used' => $calcResult['points_used'],
+                'points_discount_amount' => $calcResult['points_discount'],
+                'points_earned' => $calcResult['points_earned'],
+                'total_amount' => $calcResult['total_amount'],
+                'status' => 'pending',
             ]);
-        }
 
-        $snackOrder->store($booking->id, $snackLines);
+            $snackOrder->store($booking->id, $snackLines);
+
+            return $booking;
+        });
 
         // --- KONFIGURASI MIDTRANS ---
         MidtransConfig::apply();

@@ -30,6 +30,7 @@ Versi dari berkas lock:
 | `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans; awalan `SNCK-` berarti snack menyusul (`snack_orders`) |
 | `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
+| `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Models/` | 17 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
@@ -47,7 +48,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 121 test, sekitar 1 menit
+php artisan test              # 144 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -86,6 +87,8 @@ npx tsc --noEmit
 **Efek lunas ada di event `updated` milik `Booking`** (`app/Models/Booking.php:39-57`).
 - Ubah status lewat model. `Booking::where(...)->update()` melewati pemotongan kuota dan poin.
 - `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
+
+**Checkout tiket harus lewat `SeatService::reserve()`.** Kunci jadwal harus menjadi kueri pertama di dalam transaksinya, dan jangan memanggil layanan luar di sana. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
 
 **Artikel terjadwal** disimpan sebagai `archived`, lalu terbit saat pertama kali dibaca setelah waktunya (`app/Models/Post.php:28-68`). Tidak ada cron.
 

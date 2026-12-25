@@ -1,0 +1,349 @@
+<?php
+
+use App\Models\AgentProposal;
+use App\Models\AgentRun;
+use App\Models\Booking;
+use App\Models\Movie;
+use App\Models\Promo;
+use App\Models\Showtime;
+use App\Models\Studio;
+use App\Models\User;
+use App\Services\Agent\AgentContext;
+use App\Services\Agent\AgentRunner;
+use App\Services\Agent\LlmClient;
+use App\Services\Agent\LlmResponse;
+use App\Services\Agent\ToolRegistry;
+use App\Services\Agent\ToolResult;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Sleep;
+use Tests\Support\FakeLlmClient;
+
+beforeEach(function () {
+    // Jumat; "minggu depan" adalah 28 Des - 3 Jan
+    $this->travelTo(now()->setDate(2026, 12, 25)->setTime(12, 0));
+    config([
+        'agent.discount_tiers' => '10:30,20:20,30:10',
+        'agent.max_discount_percent' => 30,
+        'agent.max_quota' => 100,
+        'agent.max_discount_tickets' => 4,
+    ]);
+
+    $this->movie = Movie::create(['title' => 'Film Uji', 'slug' => 'film-uji', 'duration' => 90]);
+    $this->studio = Studio::create(['name' => 'Studio Uji', 'capacity' => 20]);
+    $this->run = AgentRun::create([
+        'instruction' => 'Isi jadwal sepi minggu depan.',
+        'date_from' => '2026-12-28',
+        'date_to' => '2027-01-03',
+        'max_discount_percent' => 25,
+    ]);
+
+    // Riwayat: jam 12 sepi (0%, kelompok A), jam 15 agak sepi (25%, kelompok C)
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23'] as $date) {
+        targetShow($date, '12:00');
+        targetShow($date, '15:00', sold: 5);
+    }
+    $this->first = targetShow('2026-12-28', '12:00', sold: 2);
+    $this->last = targetShow('2026-12-30', '12:00', price: 55000);
+    $this->groupC = targetShow('2026-12-29', '15:00');
+});
+
+function targetShow(string $date, string $time, int $sold = 0, int $price = 40000): Showtime
+{
+    $showtime = Showtime::create([
+        'movie_id' => test()->movie->id,
+        'studio_id' => test()->studio->id,
+        'show_date' => $date,
+        'start_time' => "{$time}:00",
+        'end_time' => '23:00:00',
+        'price' => $price,
+    ]);
+
+    if ($sold > 0) {
+        $booking = Booking::create([
+            'user_id' => User::factory()->create()->id,
+            'showtime_id' => $showtime->id,
+            'booking_code' => 'MVX-UJI-'.fake()->unique()->numerify('######'),
+            'total_amount' => 0,
+            'status' => 'paid',
+        ]);
+        foreach (range(1, $sold) as $i) {
+            $booking->tickets()->create(['seat_code' => "A{$i}", 'ticket_code' => "TKT-{$booking->id}-{$i}"]);
+        }
+    }
+
+    return $showtime;
+}
+
+/** Konteks yang sudah membaca data wajib. */
+function readyContext(): AgentContext
+{
+    $context = app(AgentContext::class, ['run' => test()->run]);
+    $context->markCompleted('get_showtime_occupancy');
+    $context->markCompleted('get_active_promos');
+
+    return $context;
+}
+
+function propose(AgentContext $context, array $arguments = []): ToolResult
+{
+    return app(ToolRegistry::class)->call('propose_promo', $arguments + [
+        'group' => 'A',
+        'name' => 'Senin Santai',
+        'reason' => 'Jam 12 biasanya kosong.',
+    ], $context);
+}
+
+function proposeCall(string $group, array $arguments = []): LlmResponse
+{
+    return FakeLlmClient::toolCall('propose_promo', $arguments + [
+        'group' => $group,
+        'name' => "Promo {$group}",
+        'reason' => 'Slot ini biasanya sepi.',
+    ]);
+}
+
+/** Menjalankan agen sampai data wajib terbaca, lalu melanjutkan dengan naskah ini. */
+function runWithProposals(LlmResponse|Throwable|Closure ...$script): AgentRun
+{
+    Sleep::fake();
+    app()->instance(LlmClient::class, new FakeLlmClient(
+        FakeLlmClient::toolCall('set_plan', ['steps' => ['Baca jadwal', 'Usulkan promo']]),
+        FakeLlmClient::toolCalls(['get_showtime_occupancy'], ['get_active_promos']),
+        ...$script,
+    ));
+    app(AgentRunner::class)->run(test()->run);
+
+    return test()->run->fresh();
+}
+
+test('server mengisi jadwal, diskon, batas potongan, kuota, dan masa berlaku', function () {
+    $context = readyContext();
+    $result = propose($context);
+
+    expect($result->status)->toBe('ok')
+        ->and($context->proposals())->toHaveCount(1);
+
+    $proposal = $context->proposals()[0];
+
+    expect($proposal['type'])->toBe('promo')
+        ->and($proposal['reason'])->toBe('Jam 12 biasanya kosong.')
+        ->and($proposal['payload'])->toBe([
+            'group' => 'A',
+            'name' => 'Senin Santai',
+            'code' => null,
+            'discount_type' => 'percentage',
+            'discount_value' => 25, // Batas admin, lebih kecil dari 30%
+            'max_discount' => 55000, // 25% x tiket termahal 55.000 x 4 tiket
+            'quota' => 38, // 40 kursi, 2 sudah terjual
+            'end_date' => '2026-12-30 12:00:00',
+            'showtime_ids' => [$this->first->id, $this->last->id],
+        ])
+        ->and($proposal['evidence']['showtimes'][0])->toBe([
+            'id' => $this->first->id,
+            'movie' => 'Film Uji',
+            'studio' => 'Studio Uji',
+            'starts_at' => '2026-12-28 12:00:00',
+            'price' => 40000,
+            'capacity' => 20,
+            'sold' => 2,
+            'occupancy' => 10.0,
+            'baseline' => 0.0,
+            'history_count' => 3,
+        ]);
+});
+
+test('kuota dibatasi AGENT_MAX_QUOTA', function () {
+    config(['agent.max_quota' => 10]);
+    propose($context = readyContext());
+
+    expect($context->proposals()[0]['payload']['quota'])->toBe(10);
+});
+
+test('usulan berlaku 48 jam, tetapi tidak melewati jadwal target pertama', function (string $now, string $expected) {
+    $this->travelTo($now);
+    propose($context = readyContext());
+
+    expect($context->proposals()[0]['expires_at']->toDateTimeString())->toBe($expected);
+})->with([
+    'jadwal masih jauh' => ['2026-12-25 12:00:00', '2026-12-27 12:00:00'],
+    'jadwal besok' => ['2026-12-27 20:00:00', '2026-12-28 12:00:00'],
+]);
+
+test('LLM diberi tahu isi usulannya dan kelompok yang tersisa', function () {
+    $data = propose(readyContext())->data;
+
+    expect($data)->toBe([
+        'status' => 'menunggu persetujuan admin',
+        'group' => 'A',
+        'discount_percent' => 25,
+        'showtime_count' => 2,
+        'quota' => 38,
+        'groups_left' => ['C'],
+    ]);
+});
+
+test('usulan ditolak sebelum data wajib dibaca', function (array $completed) {
+    $context = app(AgentContext::class, ['run' => $this->run]);
+    array_map($context->markCompleted(...), $completed);
+
+    $result = propose($context);
+
+    expect($result->status)->toBe('rejected')
+        ->and($result->data['error'])->toContain('get_showtime_occupancy')->toContain('get_active_promos')
+        ->and($context->proposals())->toBe([]);
+})->with([
+    'belum membaca apa pun' => [[]],
+    'baru membaca jadwal' => [['get_showtime_occupancy']],
+    'baru membaca promo' => [['get_active_promos']],
+]);
+
+test('satu kelompok hanya boleh diusulkan sekali', function () {
+    $context = readyContext();
+    propose($context);
+    $second = propose($context, ['name' => 'Nama Lain']);
+
+    expect($second->status)->toBe('rejected')
+        ->and($second->data['error'])->toContain('sudah diusulkan')
+        ->and($context->proposals())->toHaveCount(1)
+        ->and(propose($context, ['group' => 'C'])->status)->toBe('ok')
+        ->and($context->proposals())->toHaveCount(2);
+});
+
+test('kelompok tanpa jadwal ditolak dengan daftar kelompok yang ada', function () {
+    $result = propose($context = readyContext(), ['group' => 'B']);
+
+    expect($result->status)->toBe('rejected')
+        ->and($result->data['error'])->toContain('A, C')
+        ->and($context->proposals())->toBe([]);
+});
+
+test('usulan ditolak bila tidak ada jadwal yang perlu promo', function () {
+    Showtime::whereIn('id', [$this->first->id, $this->last->id, $this->groupC->id])->delete();
+
+    expect(propose(readyContext())->data['error'])->toContain('Tidak ada jadwal yang perlu promo');
+});
+
+test('angka kiriman LLM diabaikan dan tercatat', function () {
+    $result = propose($context = readyContext(), ['discount_value' => 90, 'showtime_ids' => [$this->groupC->id], 'quota' => 9999]);
+
+    expect($result->status)->toBe('ok')
+        ->and($result->ignoredArguments)->toEqualCanonicalizing(['discount_value', 'showtime_ids', 'quota'])
+        ->and($context->proposals()[0]['payload'])->toMatchArray(['discount_value' => 25, 'quota' => 38])
+        ->and($context->proposals()[0]['payload']['showtime_ids'])->not->toContain($this->groupC->id);
+});
+
+test('argumen yang salah ditolak', function (array $arguments) {
+    expect(propose($context = readyContext(), $arguments)->status)->toBe('rejected')
+        ->and($context->proposals())->toBe([]);
+})->with([
+    'kelompok tidak dikenal' => [['group' => 'D']],
+    'kelompok huruf kecil' => [['group' => 'a']],
+    'nama kosong' => [['name' => ' ']],
+    'nama terlalu panjang' => [['name' => str_repeat('x', 101)]],
+    'nama bukan teks' => [['name' => ['x']]],
+    'alasan kosong' => [['reason' => '']],
+    'alasan terlalu panjang' => [['reason' => str_repeat('x', 501)]],
+]);
+
+test('nama promo tidak boleh menyebut diskon yang berbeda', function (string $name, string $status) {
+    // Nama ini dibaca penonton
+    expect(propose(readyContext(), ['name' => $name])->status)->toBe($status);
+})->with([
+    ['Diskon 90% Semua Film', 'rejected'],
+    ['Diskon 90 persen', 'rejected'],
+    ['Hemat 25% sampai 50%', 'rejected'],
+    ['Hemat 25,5%', 'rejected'],
+    ['Hemat 25% Jam 12', 'ok'],
+    ['Hemat 25 Persen', 'ok'],
+    ['Nonton Jam 12', 'ok'],
+]);
+
+test('potongan nol ditolak karena berarti tanpa batas', function (array $config, int $price) {
+    config($config);
+    Showtime::whereIn('id', [$this->first->id, $this->last->id])->update(['price' => $price]);
+
+    expect(propose($context = readyContext())->status)->toBe('rejected')
+        ->and($context->proposals())->toBe([]);
+})->with([
+    'batas tiket nol' => [['agent.max_discount_tickets' => 0], 40000],
+    'kuota nol' => [['agent.max_quota' => 0], 40000],
+    'tiket gratis' => [[], 0],
+]);
+
+test('usulan tersimpan di akhir run tanpa membuat promo', function () {
+    $run = runWithProposals(
+        proposeCall('A'),
+        function () {
+            expect(AgentProposal::count())->toBe(0);
+
+            return proposeCall('C');
+        },
+        FakeLlmClient::text('Dua usulan menunggu persetujuan.'),
+    );
+
+    expect($run->status)->toBe('completed')
+        ->and($run->proposals->map(fn ($proposal) => [$proposal->status, $proposal->payload['group'], $proposal->payload['discount_value']])->all())
+        ->toBe([['pending', 'A', 25], ['pending', 'C', 10]])
+        ->and($run->coverage)->toBe([
+            'proposed' => [$this->first->id, $this->groupC->id, $this->last->id],
+            'missed' => [],
+            'insufficient' => [],
+        ])
+        ->and(Promo::count())->toBe(0);
+});
+
+test('jadwal dari kelompok yang tidak diusulkan tercatat terlewat', function () {
+    $run = runWithProposals(proposeCall('A'), FakeLlmClient::text('Semua jadwal sudah diusulkan.'));
+
+    expect($run->coverage)->toBe([
+        'proposed' => [$this->first->id, $this->last->id],
+        'missed' => [$this->groupC->id],
+        'insufficient' => [],
+    ]);
+});
+
+test('run yang gagal tidak meninggalkan usulan', function (Closure $failure) {
+    Exceptions::fake();
+    $run = runWithProposals(proposeCall('A'), ...$failure());
+
+    expect($run->status)->toBe('failed')->and(AgentProposal::count())->toBe(0);
+})->with([
+    'LLM rusak' => [fn () => [new RuntimeException('Rusak.')]],
+    'berputar-putar' => [fn () => array_fill(0, 3, FakeLlmClient::toolCall('get_top_snacks'))],
+    'ditandai gagal pihak lain' => [fn () => [function () {
+        AgentRun::query()->update(['status' => 'failed']);
+
+        return FakeLlmClient::text('Selesai.');
+    }]],
+]);
+
+test('usulan yang gagal disimpan menggagalkan seluruh run', function () {
+    Exceptions::fake();
+    AgentProposal::creating(fn (AgentProposal $proposal) => $proposal->payload['group'] === 'C'
+        ? throw new RuntimeException('Basis data penuh.')
+        : null);
+
+    $run = runWithProposals(proposeCall('A'), proposeCall('C'), FakeLlmClient::text('Selesai.'));
+
+    expect($run->status)->toBe('failed')
+        ->and($run->error_code)->toBe('internal_error')
+        ->and(AgentProposal::count())->toBe(0);
+});
+
+test('jadwal yang baru diusulkan tidak diusulkan lagi oleh run berikutnya', function () {
+    runWithProposals(proposeCall('A'), FakeLlmClient::text('Selesai.'));
+
+    $this->run = AgentRun::create($this->run->only(['instruction', 'date_from', 'date_to', 'max_discount_percent']));
+
+    expect(propose(readyContext())->status)->toBe('rejected')
+        ->and(propose(readyContext(), ['group' => 'C'])->status)->toBe('ok');
+});
+
+test('LLM diberi tahu cara mengusulkan dan bahwa usulannya belum berlaku', function () {
+    $llm = new FakeLlmClient(new RuntimeException('Cukup.'));
+    app()->instance(LlmClient::class, $llm);
+    Exceptions::fake();
+    app(AgentRunner::class)->run($this->run);
+
+    expect($llm->requests[0]['messages'][0]['content'])->toContain('propose_promo')->toContain('belum berlaku');
+});

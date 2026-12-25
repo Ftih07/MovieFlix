@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -122,7 +122,7 @@ Semua angka hanya menghitung booking berstatus `paid`. Semua argumen divalidasi 
 | `get_showtime_occupancy` | Wajib | - | Jumlah jadwal di periode run, lalu jadwal `needs_promo` per kelompok A/B/C: ID, film, studio, waktu, harga, *baseline*, okupansi saat ini, dan diskon |
 | `get_active_promos` | Wajib | - | Promo aktif dan mendatang, syarat, sisa kuota, target |
 | `get_top_snacks` | Wajib | `limit` (maksimal 10) | Produk dan jumlah terjual 28 hari terakhir; bahan nama dan alasan promo |
-| `propose_promo` | Wajib | `group` (`A`/`B`/`C`), `name`, `reason` | ID usulan, atau pesan kesalahan |
+| `propose_promo` | Wajib | `group` (`A`/`B`/`C`), `name`, `reason` | Diskon, jumlah jadwal, kuota, dan kelompok yang tersisa; atau pesan kesalahan. Belum ada ID, karena usulan baru disimpan di akhir run |
 | `get_movie_info` | Tahap 2 | `movie_id` | Judul, genre, durasi, usia, sinopsis (maksimal 1.000 karakter) |
 | `draft_article` | Tahap 2 | `title`, `excerpt`, `body_markdown`, `movie_id?`, `promo_proposal_id?` | ID usulan, atau pesan kesalahan |
 
@@ -138,6 +138,8 @@ Aturan `propose_promo`:
 - LLM hanya menyebut kelompok. Server mengisi daftar jadwal, diskon, batas potongan, kuota, dan masa berlaku.
 - Satu usulan per kelompok, jadi maksimal 3 per run.
 - `name` maksimal 100 karakter; `reason` wajib, maksimal 500 karakter.
+- `name` dibaca penonton, jadi persentase di dalamnya harus sama dengan diskon dari server. "Diskon 90%" untuk kelompok 25% ditolak.
+- Ditolak bila batas potongan atau kuotanya nol. `PromoService` membaca `max_discount` nol sebagai tanpa batas.
 - Argumen tambahan seperti `discount_value` diabaikan dan dicatat di `agent_steps`.
 
 ## 5. Loop agen

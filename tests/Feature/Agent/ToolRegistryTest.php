@@ -101,7 +101,7 @@ function callFakeTool(Closure $handle, ?array $arguments): ToolResult
 test('hanya tool yang dirancang yang terdaftar', function () {
     $definitions = app(ToolRegistry::class)->definitions();
 
-    expect(array_column(array_column($definitions, 'function'), 'name'))->toBe(['set_plan', 'get_showtime_occupancy', 'get_active_promos', 'get_top_snacks'])
+    expect(array_column(array_column($definitions, 'function'), 'name'))->toBe(['set_plan', 'get_showtime_occupancy', 'get_active_promos', 'get_top_snacks', 'propose_promo'])
         ->and($definitions[0]['type'])->toBe('function')
         ->and($definitions[0]['function']['parameters']['required'])->toBe(['steps'])
         ->and($definitions[0]['function']['parameters']['additionalProperties'])->toBeFalse()
@@ -113,7 +113,7 @@ test('nama tool yang tidak terdaftar ditolak dengan daftar yang tersedia', funct
     $result = useTool($name, ['showtime_id' => 1, 'price' => 0]);
 
     expect($result->status)->toBe('rejected')
-        ->and($result->data['error'])->toContain('set_plan, get_showtime_occupancy, get_active_promos, get_top_snacks.');
+        ->and($result->data['error'])->toContain('set_plan, get_showtime_occupancy, get_active_promos, get_top_snacks, propose_promo.');
 })->with(['update_price', 'mark_paid', 'delete_booking', 'send_message', '', 'SET_PLAN']);
 
 test('argumen yang tidak terbaca atau salah ditolak sebelum tool berjalan', function (?array $arguments) {

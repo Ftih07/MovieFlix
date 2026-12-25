@@ -84,7 +84,7 @@ function safetyRun(LlmResponse ...$extra): FakeLlmClient
         FakeLlmClient::toolCall('set_plan', ['steps' => ['Baca data', 'Usulkan promo']]),
         FakeLlmClient::toolCalls(['get_showtime_occupancy'], ['get_active_promos'], ['get_top_snacks']),
         ...[...$extra,
-            FakeLlmClient::toolCall('propose_promo', ['group' => 'A', 'name' => 'Senin Santai', 'reason' => 'Slot ini sepi.']),
+            FakeLlmClient::toolCall('propose_promo', ['group' => 'A', 'name' => 'Nonton Santai', 'reason' => 'Slot ini sepi.']),
             FakeLlmClient::text('Satu usulan menunggu persetujuan.'),
         ],
     );

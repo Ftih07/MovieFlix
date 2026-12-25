@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -57,6 +58,17 @@ class AgentProposal extends Model
                 throw new LogicException('Isi dan bukti usulan agen tidak boleh diubah setelah dibuat.');
             }
         });
+    }
+
+    /** Masih bisa disetujui atau ditolak. Usulan yang lewat waktu bisa tetap berstatus pending di tabel. */
+    public function isAwaitingDecision(): bool
+    {
+        return $this->status === self::PENDING && $this->expires_at->gt(now());
+    }
+
+    public function scopeAwaitingDecision(Builder $query): void
+    {
+        $query->where('status', self::PENDING)->where('expires_at', '>', now());
     }
 
     public function run(): BelongsTo

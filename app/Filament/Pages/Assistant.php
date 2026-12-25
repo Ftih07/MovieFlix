@@ -3,15 +3,22 @@
 namespace App\Filament\Pages;
 
 use App\Jobs\RunAgent;
+use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\AgentStep;
+use App\Models\User;
 use App\Rules\NoContactDetails;
 use App\Services\Agent\DiscountTiers;
 use App\Services\Agent\InstructionCheck;
 use App\Services\Agent\Period;
 use App\Services\Agent\PeriodResolver;
+use App\Services\Agent\PromoName;
+use App\Services\Agent\ProposalExecutor;
 use BackedEnum;
+use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Closure;
+use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -21,11 +28,14 @@ use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Livewire\Attributes\Computed;
+use Throwable;
 
-/** Admin memberi instruksi ke agen AI dan melihat pekerjaannya. Agennya sendiri berjalan di antrean. */
+/** Admin memberi instruksi ke agen AI, melihat pekerjaannya, lalu memutuskan usulannya. Agennya sendiri berjalan di antrean. */
 class Assistant extends Page
 {
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-sparkles';
@@ -234,6 +244,129 @@ class Assistant extends Page
             isset($result['snacks']) => count($result['snacks']).' produk',
             isset($result['group'], $result['discount_percent'], $result['showtime_count']) => "Kelompok {$result['group']}: diskon {$result['discount_percent']}% untuk {$result['showtime_count']} jadwal",
             default => null,
+        };
+    }
+
+    /** @return Collection<int, AgentProposal> Dari semua run dan semua admin, supaya tidak ada yang menahan jadwal tanpa terlihat */
+    #[Computed]
+    public function pendingProposals(): Collection
+    {
+        return AgentProposal::awaitingDecision()->latest('agent_run_id')->orderBy('id')->get()->toBase();
+    }
+
+    /** @return Collection<int, AgentProposal> */
+    #[Computed]
+    public function decidedProposals(): Collection
+    {
+        // Relasi result sengaja tidak dimuat, karena model Promo menulis is_active setiap kali dibaca
+        return AgentProposal::with('decidedBy')
+            ->where(fn ($query) => $query->where('status', '!=', AgentProposal::PENDING)->orWhere('expires_at', '<=', now()))
+            ->orderByRaw('coalesce(decided_at, expires_at) desc')->latest('id')
+            ->limit(5)->get()->toBase();
+    }
+
+    public function approveAction(): Action
+    {
+        return Action::make('approve')
+            ->label('Setujui')
+            ->icon('heroicon-o-check')
+            ->color('success')
+            ->requiresConfirmation()
+            ->modalHeading('Setujui usulan ini?')
+            ->modalDescription(function (array $arguments) {
+                $payload = $this->proposal($arguments)->payload;
+
+                return "\"{$payload['name']}\" langsung berlaku untuk penonton di ".count($payload['showtime_ids'])." jadwal, dengan diskon {$payload['discount_value']}%.";
+            })
+            ->modalSubmitActionLabel('Ya, buat promonya')
+            ->modalCancelActionLabel('Batal')
+            ->action(function (array $arguments) {
+                $proposal = $this->proposal($arguments);
+                $this->decide(AgentProposal::EXECUTED, fn (ProposalExecutor $executor, User $admin) => $executor->approve($proposal, $admin));
+            });
+    }
+
+    public function rejectAction(): Action
+    {
+        return Action::make('reject')
+            ->label('Tolak')
+            ->icon('heroicon-o-x-mark')
+            ->color('gray')
+            ->requiresConfirmation()
+            ->modalHeading('Tolak usulan ini?')
+            ->modalDescription('Promonya tidak dibuat, dan jadwalnya bisa diusulkan lagi.')
+            ->modalSubmitActionLabel('Tolak usulan')
+            ->modalCancelActionLabel('Batal')
+            ->schema([
+                Textarea::make('note')
+                    ->label('Catatan (boleh kosong)')
+                    ->trim()
+                    ->maxLength(500)
+                    ->validationMessages(['max' => 'Catatan maksimal 500 karakter.'])
+                    ->rows(2),
+            ])
+            ->action(function (array $arguments, array $data) {
+                $proposal = $this->proposal($arguments);
+                $this->decide(AgentProposal::REJECTED, fn (ProposalExecutor $executor, User $admin) => $executor->reject($proposal, $admin, $data['note'] ?? null));
+            });
+    }
+
+    /** @return array{label: string, color: string} */
+    public function proposalStatus(AgentProposal $proposal): array
+    {
+        return match ($proposal->status) {
+            AgentProposal::EXECUTED => ['label' => 'Disetujui', 'color' => 'success'],
+            AgentProposal::REJECTED => ['label' => 'Ditolak', 'color' => 'gray'],
+            AgentProposal::FAILED => ['label' => 'Tidak bisa dijalankan', 'color' => 'danger'],
+            AgentProposal::EXECUTING => ['label' => 'Sedang diproses', 'color' => 'info'],
+            default => $proposal->isAwaitingDecision()
+                ? ['label' => 'Menunggu', 'color' => 'warning']
+                : ['label' => 'Kedaluwarsa', 'color' => 'gray'],
+        };
+    }
+
+    public function nameWarning(AgentProposal $proposal): ?string
+    {
+        return PromoName::problem($proposal->payload['name'], collect($proposal->evidence['showtimes']));
+    }
+
+    public function dateTime(string|CarbonInterface $value): string
+    {
+        return CarbonImmutable::parse($value)->locale('id')->isoFormat('dddd, D MMM YYYY HH:mm');
+    }
+
+    /** @param array<string, mixed> $arguments Dari browser, jadi hanya ID-nya yang dipakai */
+    private function proposal(array $arguments): AgentProposal
+    {
+        return AgentProposal::findOrFail($arguments['proposal'] ?? null);
+    }
+
+    /** @param Closure(ProposalExecutor, User): AgentProposal $decision */
+    private function decide(string $expected, Closure $decision): void
+    {
+        try {
+            $proposal = $decision(app(ProposalExecutor::class), auth()->user());
+        } catch (AuthorizationException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            report($e);
+            Notification::make()->danger()->title('Terjadi kesalahan di server')->body('Keputusan belum tersimpan dan usulannya masih menunggu. Coba lagi.')->send();
+
+            return;
+        } finally {
+            unset($this->pendingProposals, $this->decidedProposals);
+        }
+
+        $mine = $proposal->decided_by === auth()->id();
+
+        match (true) {
+            $mine && $proposal->status === $expected => Notification::make()->success()
+                ->title($expected === AgentProposal::EXECUTED ? 'Promo sudah dibuat' : 'Usulan ditolak')
+                ->body($expected === AgentProposal::EXECUTED ? 'Sudah berlaku untuk penonton. Promonya bisa dilihat di menu Promos.' : 'Tidak ada promo yang dibuat.')
+                ->send(),
+            $mine && $expected === AgentProposal::EXECUTED && $proposal->failure_reason !== null => Notification::make()->danger()
+                ->title('Promo tidak dibuat')->body($proposal->failure_reason)->persistent()->send(),
+            default => $this->warn('Usulan sudah diputuskan lebih dulu', "Statusnya: {$this->proposalStatus($proposal)['label']}."),
         };
     }
 

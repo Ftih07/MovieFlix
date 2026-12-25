@@ -86,7 +86,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 ### Rabu 30 Desember (M3)
 
-- [ ] 25. (2,5 jam) Tambah kartu usulan dengan tombol Setujui dan Tolak
+- [x] 25. (2,5 jam) Tambah kartu usulan dengan tombol Setujui dan Tolak
 - [ ] 26. (1 jam) Tampilkan jadwal `needs_promo` yang belum diusulkan di ringkasan
 - [ ] 27. (1,5 jam) Tambah laporan cadangan tanpa AI dan penanganan LLM gagal
 - [ ] 28. (1,5 jam) Tambah pembatasan run, batas token harian, dan penanda run macet

@@ -1,7 +1,8 @@
 <x-filament-panels::page>
     {{-- CSS panel tidak memuat kelas Tailwind bebas, jadi tata letak kecilnya ditulis di sini --}}
     <style>
-        .agen { display: grid; gap: 1.5rem; }
+        /* minmax(0, ...) supaya tabel yang lebar bergeser sendiri, bukan melebarkan halaman di ponsel */
+        .agen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
         .agen-tombol { margin-top: 1rem; }
         .agen-blok + .agen-blok { margin-top: 1.5rem; }
         .agen-judul { font-size: .875rem; font-weight: 600; margin-bottom: .5rem; }
@@ -12,6 +13,20 @@
         .agen-langkah > strong { font-weight: 500; }
         .agen-teks { font-size: .875rem; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
         .agen-angka { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .agen-bekerja { order: 1; }
+        .agen-kartu { border: 1px solid rgb(128 128 128 / .3); border-radius: .75rem; padding: 1rem; }
+        .agen-kartu + .agen-kartu { margin-top: 1rem; }
+        .agen-kartu > * + * { margin-top: .75rem; }
+        .agen-nama { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
+        .agen-rincian { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; font-size: .875rem; }
+        .agen-rincian dt { opacity: .7; }
+        .agen-rincian dd { font-weight: 500; }
+        .agen-jadwal > summary { cursor: pointer; font-size: .875rem; font-weight: 500; }
+        .agen-langkah > .agen-jadwal { flex-basis: 100%; min-width: 0; }
+        .agen-tabel { overflow-x: auto; margin-top: .5rem; }
+        .agen-tabel table { width: 100%; font-size: .8125rem; border-collapse: collapse; }
+        .agen-tabel :is(th, td) { padding: .375rem .75rem .375rem 0; text-align: start; white-space: nowrap; border-bottom: 1px solid rgb(128 128 128 / .2); }
+        .agen-tabel th { font-weight: 500; opacity: .7; }
         .agen-menunggu { display: flex; align-items: center; gap: .5rem; }
         .agen-menunggu svg { width: 1.25rem; height: 1.25rem; }
     </style>
@@ -32,6 +47,67 @@
                 </x-filament::button>
             </div>
         </form>
+
+        @if ($this->pendingProposals->isNotEmpty())
+            {{-- Selama asisten bekerja, langkahnya tampil lebih dulu --}}
+            <div @class(['agen-bekerja' => $run?->isActive()])>
+                <x-filament::section
+                    :heading="'Usulan menunggu keputusan ('.$this->pendingProposals->count().')'"
+                    description="Jadwal di usulan ini tidak diusulkan lagi sampai Anda memutuskan atau waktunya habis."
+                >
+                    @foreach ($this->pendingProposals as $proposal)
+                        @php($payload = $proposal->payload)
+                        @php($shows = collect($proposal->evidence['showtimes']))
+                        <article class="agen-kartu" wire:key="agen-usulan-{{ $proposal->id }}">
+                            <h3 class="agen-nama">{{ $payload['name'] }}</h3>
+
+                            @if ($warning = $this->nameWarning($proposal))
+                                <x-filament::callout color="warning" icon="heroicon-o-exclamation-triangle" heading="Periksa nama promonya" :description="$warning.' Penonton bisa salah paham.'" />
+                            @endif
+
+                            <dl class="agen-rincian">
+                                <div><dt>Diskon</dt><dd>{{ $payload['discount_value'] }}%, maksimal Rp{{ number_format($payload['max_discount'], 0, ',', '.') }} per transaksi</dd></div>
+                                <div><dt>Kuota</dt><dd>{{ $payload['quota'] }} transaksi</dd></div>
+                                <div><dt>Promo berakhir</dt><dd>{{ $this->dateTime($payload['end_date']) }}</dd></div>
+                                <div><dt>Putuskan sebelum</dt><dd>{{ $this->dateTime($proposal->expires_at) }}</dd></div>
+                            </dl>
+
+                            <div>
+                                <p class="agen-redup">Alasan dari AI, bisa keliru:</p>
+                                <p class="agen-teks">{{ $proposal->reason }}</p>
+                            </div>
+
+                            <details class="agen-jadwal" wire:ignore.self>
+                                <summary>{{ $shows->count() }} jadwal, {{ $shows->unique('movie')->count() }} film</summary>
+                                <div class="agen-tabel">
+                                    <table>
+                                        <thead><tr><th>Film</th><th>Studio</th><th>Jadwal</th><th>Harga</th><th>Kursi terjual</th><th>Rata-rata 28 hari</th></tr></thead>
+                                        <tbody>
+                                            @foreach ($shows as $show)
+                                                <tr>
+                                                    <td>{{ $show['movie'] }}</td>
+                                                    <td>{{ $show['studio'] }}</td>
+                                                    <td>{{ $this->dateTime($show['starts_at']) }}</td>
+                                                    <td>Rp{{ number_format($show['price'], 0, ',', '.') }}</td>
+                                                    <td>{{ $show['sold'] }} dari {{ $show['capacity'] }}</td>
+                                                    <td>{{ str_replace('.', ',', (string) $show['baseline']) }}%</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                    <p class="agen-redup">Angka dari server saat diusulkan, dan diperiksa lagi saat Anda menyetujui.</p>
+                                </div>
+                            </details>
+
+                            <div class="agen-angka">
+                                {{ ($this->approveAction)(['proposal' => $proposal->id]) }}
+                                {{ ($this->rejectAction)(['proposal' => $proposal->id]) }}
+                            </div>
+                        </article>
+                    @endforeach
+                </x-filament::section>
+            </div>
+        @endif
 
         @if ($run)
             @php($status = $this->runStatus($run))
@@ -128,6 +204,53 @@
                     </div>
                 @endif
             </x-filament::section>
+        @endif
+
+        @if ($this->decidedProposals->isNotEmpty())
+            <div class="agen-bekerja">
+                <x-filament::section heading="Keputusan terakhir">
+                    @foreach ($this->decidedProposals as $proposal)
+                        @php($proposalStatus = $this->proposalStatus($proposal))
+                        @php($shows = collect($proposal->evidence['showtimes']))
+                        <div class="agen-langkah" wire:key="agen-keputusan-{{ $proposal->id }}">
+                            <strong>{{ $proposal->payload['name'] }}</strong>
+                            <x-filament::badge size="sm" :color="$proposalStatus['color']">{{ $proposalStatus['label'] }}</x-filament::badge>
+                            <span class="agen-redup">
+                                {{ $this->dateTime($proposal->decided_at ?? $proposal->expires_at) }}{{ $proposal->decidedBy ? ', oleh '.$proposal->decidedBy->name : '' }}
+                            </span>
+                            @if ($note = $proposal->failure_reason ?? $proposal->decision_note)
+                                <span class="agen-teks">{{ $note }}</span>
+                            @endif
+                            <details class="agen-jadwal" wire:ignore.self>
+                                <summary>{{ $shows->count() }} jadwal, {{ $shows->unique('movie')->count() }} film</summary>
+                                <div class="agen-tabel">
+                                    <table>
+                                        <thead><tr><th>Film</th><th>Studio</th><th>Jadwal</th></tr></thead>
+                                        <tbody>
+                                            @foreach ($shows as $show)
+                                                <tr>
+                                                    <td>{{ $show['movie'] }}</td>
+                                                    <td>{{ $show['studio'] }}</td>
+                                                    <td>
+                                                        @if ($proposal->status === \App\Models\AgentProposal::EXECUTED)
+                                                            <x-filament::link :href="route('booking.show', $show['id'])" target="_blank" size="sm">{{ $this->dateTime($show['starts_at']) }}</x-filament::link>
+                                                        @else
+                                                            {{ $this->dateTime($show['starts_at']) }}
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                    @if ($proposal->status === \App\Models\AgentProposal::EXECUTED)
+                                        <p class="agen-redup">Buka jadwalnya untuk melihat halaman pilih kursi. Diskonnya tampil di langkah berikutnya, setelah masuk.</p>
+                                    @endif
+                                </div>
+                            </details>
+                        </div>
+                    @endforeach
+                </x-filament::section>
+            </div>
         @endif
     </div>
 </x-filament-panels::page>

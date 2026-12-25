@@ -4,6 +4,7 @@ namespace App\Services\Agent\Tools;
 
 use App\Models\AgentProposal;
 use App\Services\Agent\AgentContext;
+use App\Services\Agent\PromoName;
 use App\Services\Agent\ShowtimeOccupancy;
 use Illuminate\Support\Collection;
 
@@ -36,7 +37,7 @@ class ProposePromo implements AgentTool
             ],
             'name' => [
                 'type' => 'string',
-                'description' => 'Nama promo yang dibaca penonton, Bahasa Indonesia, maksimal 100 karakter.',
+                'description' => 'Nama promo yang dibaca penonton, Bahasa Indonesia, maksimal 100 karakter. Promonya berlaku untuk semua jadwal di kelompok itu, jadi jangan menyebut judul film, hari, atau nama makanan. Contoh: Nonton Hemat 20%.',
                 'maxLength' => 100,
             ],
             'reason' => [
@@ -80,6 +81,12 @@ class ProposePromo implements AgentTool
 
         $discount = $shows->first()->discountPercent;
         $this->rejectOtherDiscount($arguments['name'], $discount);
+        $evidence = $shows->map($this->evidence(...));
+        $problem = PromoName::problem($arguments['name'], $evidence, $context->report()->showtimes->pluck('movie')->unique()->all());
+
+        if ($problem !== null) {
+            throw new ToolRejected("{$problem} Pakai nama tanpa judul film dan hari, misalnya: Nonton Hemat {$discount}%.");
+        }
 
         $maxDiscount = intdiv($discount * $shows->max('price') * config('agent.max_discount_tickets'), 100);
         $quota = min($shows->sum(fn (ShowtimeOccupancy $show) => $show->capacity - $show->sold), config('agent.max_quota'));
@@ -102,7 +109,7 @@ class ProposePromo implements AgentTool
                 'end_date' => $shows->max('startsAt')->toDateTimeString(),
                 'showtime_ids' => $shows->pluck('id')->all(),
             ],
-            'evidence' => ['showtimes' => $shows->map($this->evidence(...))->all()],
+            'evidence' => ['showtimes' => $evidence->all()],
             'reason' => trim($arguments['reason']),
             'expires_at' => now()->addHours(self::VALID_HOURS)->min($shows->min('startsAt')),
         ]);

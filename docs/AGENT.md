@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, `ProposalExecutor`, serta tabel dan model di bagian 8. Halaman Asisten sudah bisa menerima instruksi dan menampilkan hasilnya; kartu usulan dengan tombol Setujui dan Tolak belum ada. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, `ProposalExecutor`, serta tabel dan model di bagian 8. Halaman Asisten sudah bisa menerima instruksi, menampilkan hasilnya, dan memutuskan usulan lewat tombol Setujui dan Tolak. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -139,6 +139,7 @@ Aturan `propose_promo`:
 - Satu usulan per kelompok, jadi maksimal 3 per run.
 - `name` maksimal 100 karakter; `reason` wajib, maksimal 500 karakter.
 - `name` dibaca penonton, jadi persentase di dalamnya harus sama dengan diskon dari server. "Diskon 90%" untuk kelompok 25% ditolak.
+- `name` juga tidak boleh menyebut judul film atau hari yang tidak mencakup semua jadwalnya (`PromoName`). Sebelum aturan ini, `qwen3:8b` menamai promo untuk 18 jadwal dari 6 film "Diskon 20% untuk Galaksi Ketujuh". Klaim lain, misalnya "Film Terbaru", tidak bisa diperiksa server dan tetap harus dibaca admin.
 - Ditolak bila batas potongan atau kuotanya nol. `PromoService` membaca `max_discount` nol sebagai tanpa batas.
 - Argumen tambahan seperti `discount_value` diabaikan dan dicatat di `agent_steps`.
 
@@ -358,7 +359,7 @@ pending --setujui--> executing --berhasil--> executed
    +--lewat batas waktu--> expired
 ```
 
-Kartu usulan menampilkan jadwal target, diskon, kuota, masa berlaku, alasan agen, dan **angka bukti yang diambil server**. Admin bisa menekan **Setujui** atau **Tolak**. Tombol **Ubah** ada di Tahap 2.
+Kartu usulan menampilkan jadwal target, diskon, kuota, masa berlaku, alasan agen, dan **angka bukti yang diambil server**. Admin bisa menekan **Setujui** atau **Tolak**, dan keduanya meminta konfirmasi. Kartunya memuat semua usulan yang masih menunggu, termasuk dari run lama dan admin lain, karena usulan itu menahan jadwalnya. Keputusan tetap bisa diambil saat `AGENT_ENABLED=false`. Tombol **Ubah** ada di Tahap 2.
 
 Saat admin menekan Setujui, `ProposalExecutor`:
 
@@ -457,7 +458,7 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 
 ## 10. Antarmuka
 
-- **Asisten (wajib):** `app/Filament/Pages/Assistant.php`, di `/admin/assistant`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, dan ringkasan. Yang tampil adalah run terakhir milik admin itu, diperbarui setiap 2 detik selama berjalan. Hitungan server tampil di atas ringkasan LLM. Kartu usulan menyusul di butir 25.
+- **Asisten (wajib):** `app/Filament/Pages/Assistant.php`, di `/admin/assistant`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, dan ringkasan. Yang tampil adalah run terakhir milik admin itu, diperbarui setiap 2 detik selama berjalan. Hitungan server tampil di atas ringkasan LLM. Di bawah formulir ada kartu usulan (bagian 7), dan paling bawah lima keputusan terakhir beserta daftar jadwalnya dan alasan gagal atau catatan penolakannya. Jadwal dari usulan yang disetujui bertautan ke halaman pilih kursi. Selama agen bekerja, langkahnya tampil di atas kartu usulan.
 - **Riwayat agen (Tahap 2):** daftar run dengan detail langkah dan keputusan; hanya bisa dibaca.
 
 Halaman React untuk penonton tidak berubah, kecuali promo bertarget hanya ditampilkan pada jadwal yang sesuai.

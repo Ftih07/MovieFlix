@@ -88,7 +88,7 @@ function propose(AgentContext $context, array $arguments = []): ToolResult
 {
     return app(ToolRegistry::class)->call('propose_promo', $arguments + [
         'group' => 'A',
-        'name' => 'Senin Santai',
+        'name' => 'Nonton Santai',
         'reason' => 'Jam 12 biasanya kosong.',
     ], $context);
 }
@@ -129,7 +129,7 @@ test('server mengisi jadwal, diskon, batas potongan, kuota, dan masa berlaku', f
         ->and($proposal['reason'])->toBe('Jam 12 biasanya kosong.')
         ->and($proposal['payload'])->toBe([
             'group' => 'A',
-            'name' => 'Senin Santai',
+            'name' => 'Nonton Santai',
             'code' => null,
             'discount_type' => 'percentage',
             'discount_value' => 25, // Batas admin, lebih kecil dari 30%
@@ -257,6 +257,27 @@ test('nama promo tidak boleh menyebut diskon yang berbeda', function (string $na
     ['Hemat 25 Persen', 'ok'],
     ['Nonton Jam 12', 'ok'],
 ]);
+
+test('nama promo tidak boleh menyebut film atau hari yang tidak mencakup semua jadwalnya', function (string $name, string $status) {
+    // Kelompok A: Film Uji hari Senin dan Film Lain hari Rabu; kelompok C memutar Film Ketiga
+    $this->last->update(['movie_id' => Movie::create(['title' => 'Film Lain', 'slug' => 'film-lain', 'duration' => 90])->id]);
+    $this->groupC->update(['movie_id' => Movie::create(['title' => 'Film Ketiga', 'slug' => 'film-ketiga', 'duration' => 90])->id]);
+
+    expect(propose(readyContext(), ['name' => $name])->status)->toBe($status);
+})->with([
+    'satu dari dua film' => ['Hemat Nonton FILM UJI', 'rejected'],
+    'film di kelompok lain' => ['Hemat Nonton Film Ketiga', 'rejected'],
+    'satu dari dua hari' => ['Senin Hemat', 'rejected'],
+    'hari lain' => ['Hemat hari Minggu', 'rejected'],
+    'dua hari yang benar' => ['Hemat Senin dan Rabu', 'ok'],
+    'minggu sebagai pekan' => ['Hemat Minggu Depan', 'ok'],
+    'bagian dari kata lain' => ['Film Ujian Hemat', 'ok'],
+    'tanpa film dan hari' => ['Hemat Nonton Siang', 'ok'],
+]);
+
+test('nama film boleh dipakai bila semua jadwalnya memutar film itu', function () {
+    expect(propose(readyContext(), ['name' => 'Hemat Nonton Film Uji'])->status)->toBe('ok');
+});
 
 test('potongan nol ditolak karena berarti tanpa batas', function (array $config, int $price) {
     config($config);

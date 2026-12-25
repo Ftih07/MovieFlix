@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
@@ -100,6 +102,22 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function postComments()
     {
         return $this->hasMany(PostComment::class);
+    }
+
+    /**
+     * Cabut semua cara masuk selain password: tautan Google dan Facebook, "Remember me", dan sesi yang masih terbuka.
+     */
+    public function revokeAccess(): void
+    {
+        $this->forceFill([
+            'google_id' => null,
+            'facebook_id' => null,
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        if (config('session.driver') === 'database') {
+            DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $this->id)->delete();
+        }
     }
 
     public function canAccessPanel(Panel $panel): bool

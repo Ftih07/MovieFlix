@@ -69,8 +69,8 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 | `MAIL_MAILER` | Ya | `log` untuk lokal; email verifikasi ditulis ke `storage/logs/laravel.log` |
 | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | Untuk pembayaran | Kunci *sandbox* |
 | `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran | `false` untuk *sandbox*. Alamat API dan Snap.js mengikuti nilai ini |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tidak | Login Google. `GOOGLE_REDIRECT_URI` hanya bila alamatnya bukan `/auth/google/callback` |
-| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | Tidak | Login Facebook. `FACEBOOK_REDIRECT_URI` hanya bila alamatnya bukan `/auth/facebook/callback` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tidak | Login Google; tombolnya muncul bila keduanya terisi. `GOOGLE_REDIRECT_URI` hanya bila alamatnya bukan `/auth/google/callback` |
+| `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | Tidak | Login Facebook; tombolnya muncul bila keduanya terisi. `FACEBOOK_REDIRECT_URI` hanya bila alamatnya bukan `/auth/facebook/callback` |
 
 Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`, `SESSION_SECURE_COOKIE`), lalu jalankan `php artisan config:cache`.
 

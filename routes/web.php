@@ -17,8 +17,10 @@ use App\Http\Controllers\SnackController;
 use App\Http\Controllers\Auth\SocialiteController;
 
 // Auth Google - Facebook
-Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])->name('socialite.redirect');
-Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback'])->name('socialite.callback');
+Route::middleware('guest')->group(function () {
+    Route::get('/auth/{provider}/redirect', [SocialiteController::class, 'redirect'])->name('socialite.redirect');
+    Route::get('/auth/{provider}/callback', [SocialiteController::class, 'callback'])->name('socialite.callback');
+});
 
 // 1. Landing Page
 Route::get('/', [HomeController::class, 'index'])->name('home');

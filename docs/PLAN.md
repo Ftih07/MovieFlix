@@ -57,7 +57,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 - [ ] Tanpa commit (4 jam): uji *shared hosting*, dikerjakan paling pagi; lihat bagian berikutnya
 - [x] 7. (3 jam) Internal S-06, termasuk pemeriksaan di MySQL dengan basis data uji terpisah
-- [ ] 8. (1 jam) Sembunyikan tombol login sosial di halaman masuk dan daftar, dan matikan rutenya, beserta test (Internal S-13)
+- [x] 8. (1 jam) Perbaiki login Google dan Facebook, dan aktifkan hanya bila kuncinya terisi, beserta test (Internal S-13)
 - [ ] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
 - [ ] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`
 - [ ] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
@@ -210,7 +210,6 @@ Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, te
 |---|---|
 | Kunci dan pembaruan versi paket (S-09, B-18) | Tetap di versi `composer.lock`; jangan jalankan `composer update` |
 | Internal S-07, S-08, S-15, S-16 | Ditulis umum sebagai keterbatasan di proposal |
-| Login Google dan Facebook | Dimatikan (butir 8); pengguna masuk dengan email dan password |
 | Internal B-11, B-16, B-21 | Tidak memengaruhi alur agen |
 | CI menolak pelanggaran gaya (S-22) | Diperiksa manual sebelum commit |
 | Tool `get_sales_summary` | Tidak dibutuhkan untuk usulan promo |

@@ -6,6 +6,7 @@ import { FormEventHandler, useRef, useState } from 'react';
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -59,15 +60,12 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                 <form onSubmit={submit} className="space-y-6">
                     {/* --- BAGIAN AVATAR --- */}
                     <div className="flex items-center gap-6">
-                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full bg-gray-200 ring-2 ring-gray-300 dark:bg-zinc-800 dark:ring-zinc-700">
-                            {previewImage ? (
-                                <img src={previewImage} alt="Profile" className="h-full w-full object-cover" />
-                            ) : (
-                                <span className="flex h-full w-full items-center justify-center text-2xl font-bold text-gray-500 dark:text-zinc-400">
-                                    {auth.user.name[0].toUpperCase()}
-                                </span>
-                            )}
-                        </div>
+                        <Avatar className="h-20 w-20 bg-gray-200 ring-2 ring-gray-300 dark:bg-zinc-800 dark:ring-zinc-700">
+                            {previewImage && <AvatarImage src={previewImage} alt="Profile" referrerPolicy="no-referrer" className="object-cover" />}
+                            <AvatarFallback className="bg-transparent text-2xl font-bold text-gray-500 dark:text-zinc-400">
+                                {auth.user.name[0].toUpperCase()}
+                            </AvatarFallback>
+                        </Avatar>
                         <div>
                             <input
                                 type="file"

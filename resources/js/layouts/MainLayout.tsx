@@ -3,6 +3,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { PropsWithChildren, useEffect, useRef, useState } from 'react';
 
 import PageLoader from '@/components/PageLoader';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 // 1. Tambahkan tipe untuk Props agar bisa nerima 'title' dari halaman child
 interface LayoutProps extends PropsWithChildren {
@@ -194,21 +195,24 @@ export default function MainLayout({ children, title }: LayoutProps) {
                                     onClick={() => setOpen(!open)}
                                     className="relative h-8 w-8 overflow-hidden rounded-md bg-zinc-200 ring-1 ring-gray-300 transition-transform hover:scale-105 md:h-9 md:w-9 dark:bg-zinc-800 dark:ring-zinc-700"
                                 >
-                                    {auth.user.profile_image ? (
-                                        <img
-                                            src={
-                                                auth.user.profile_image.startsWith('http')
-                                                    ? auth.user.profile_image
-                                                    : `/storage/${auth.user.profile_image}`
-                                            }
-                                            alt={auth.user.name}
-                                            className="h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        <span className="flex h-full w-full items-center justify-center font-bold text-gray-700 dark:text-zinc-300">
+                                    {/* Huruf depan nama tampil bila foto kosong atau gagal dimuat */}
+                                    <Avatar className="h-full w-full rounded-none">
+                                        {auth.user.profile_image && (
+                                            <AvatarImage
+                                                src={
+                                                    auth.user.profile_image.startsWith('http')
+                                                        ? auth.user.profile_image
+                                                        : `/storage/${auth.user.profile_image}`
+                                                }
+                                                alt={auth.user.name}
+                                                referrerPolicy="no-referrer"
+                                                className="object-cover"
+                                            />
+                                        )}
+                                        <AvatarFallback className="rounded-none bg-transparent font-bold text-gray-700 dark:text-zinc-300">
                                             {auth.user.name[0].toUpperCase()}
-                                        </span>
-                                    )}
+                                        </AvatarFallback>
+                                    </Avatar>
                                 </button>
 
                                 {open && (

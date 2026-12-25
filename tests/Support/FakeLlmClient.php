@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Services\Agent\LlmClient;
 use App\Services\Agent\LlmResponse;
+use Closure;
 use LogicException;
 use Throwable;
 
@@ -17,11 +18,14 @@ class FakeLlmClient implements LlmClient
     /** @var array<int, array{messages: array<int, array<string, mixed>>, tools: array<int, array<string, mixed>>, maxSeconds: int|null}> */
     public array $requests = [];
 
-    /** @var array<int, LlmResponse|Throwable> */
+    /** @var array<int, LlmResponse|Throwable|Closure> */
     private array $script;
 
-    /** Isi dengan LlmException untuk meniru LLM yang mati. */
-    public function __construct(LlmResponse|Throwable ...$script)
+    /**
+     * Isi dengan LlmException untuk meniru LLM yang mati, atau closure yang mengembalikan respons
+     * untuk melakukan sesuatu saat LLM dipanggil, misalnya memajukan waktu.
+     */
+    public function __construct(LlmResponse|Throwable|Closure ...$script)
     {
         $this->script = array_values($script);
     }
@@ -33,6 +37,10 @@ class FakeLlmClient implements LlmClient
         // Bukan LlmException, supaya kode agen tidak menganggapnya gangguan LLM biasa
         $next = array_shift($this->script)
             ?? throw new LogicException('FakeLlmClient dipanggil '.count($this->requests).' kali, melebihi respons yang disiapkan test.');
+
+        if ($next instanceof Closure) {
+            $next = $next();
+        }
 
         if ($next instanceof Throwable) {
             throw $next;
@@ -56,6 +64,14 @@ class FakeLlmClient implements LlmClient
     public static function toolCall(string $name, array $arguments = []): LlmResponse
     {
         return self::toolCalls([$name, $arguments]);
+    }
+
+    /** Tool call dengan argumen mentah, untuk meniru JSON yang rusak. */
+    public static function rawToolCall(string $name, string $arguments): LlmResponse
+    {
+        return self::response(['role' => 'assistant', 'content' => null, 'tool_calls' => [
+            ['id' => 'call_mentah', 'type' => 'function', 'function' => ['name' => $name, 'arguments' => $arguments]],
+        ]]);
     }
 
     /**

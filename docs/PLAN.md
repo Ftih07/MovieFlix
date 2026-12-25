@@ -72,7 +72,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 ### Senin 28 Desember
 
-- [ ] 17. (4 jam) Tambah `AgentRunner`: loop, pencatatan langkah, urutan wajib, serta batas putaran dan waktu
+- [x] 17. (4 jam) Tambah `AgentRunner`: loop, pencatatan langkah, urutan wajib, serta batas putaran dan waktu
 - [ ] 18. (2 jam) Tambah job `RunAgent` dengan batas waktu dan `retry_after` yang sesuai
 - [ ] 19. (3 jam) Tambah target jadwal pada promo: migrasi, relasi, `PromoService`, pengecualian di `OccupancyService` untuk jadwal yang sudah menjadi target promo aktif, dan target di hasil `get_active_promos` (Internal B-02)
 - [ ] 20. (2,5 jam) Kirim jadwal ke perhitungan promo di pratinjau dan checkout; saring promo di pilihan kode

@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), `AgentRunner`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -157,6 +157,7 @@ Admin (halaman Filament) -> hitung periode -> AgentRun: queued -> job RunAgent
 1. Halaman `Assistant` memvalidasi instruksi, periode, dan batas diskon, membuat `agent_runs`, lalu mengirim job.
 2. `AgentRunner` menyusun pesan sistem: peran, batas, tanggal pasti, dan urutan kerja yang diharapkan.
 3. Panggilan pertama harus `set_plan`. Bila tidak, runner mengembalikan kesalahan terstruktur dan meminta rencana.
+   Ringkasan juga belum diterima sebelum `set_plan` dan `get_showtime_occupancy` berhasil dipanggil; runner menjelaskan apa yang kurang dan LLM melanjutkan.
 4. Setiap tool call dicatat di `agent_steps` beserta argumen, ringkasan hasil, dan durasinya.
 5. Usulan yang lolos validasi ditahan di memori. Semuanya disimpan dalam satu transaksi di akhir run, jadi run yang gagal tidak meninggalkan usulan setengah jadi.
 6. Halaman admin membaca kemajuan dengan *polling*.
@@ -189,7 +190,7 @@ Bagian kedua dihitung dari basis data, bukan dari kalimat LLM. Admin tetap melih
 |---|---|
 | Putaran LLM per run | 12 |
 | Waktu per panggilan LLM | `LLM_TIMEOUT` (120 detik) atau sisa waktu run, mana yang lebih kecil |
-| Percobaan ulang | Satu kali, hanya bila sisa waktu run minimal 30 detik |
+| Percobaan ulang | Satu kali per panggilan LLM, setelah jeda 2 detik, hanya bila sisa waktu run minimal 30 detik |
 | Waktu per run | 240 detik |
 | Run aktif per admin | 1 |
 | Run per admin | 5 per 10 menit |
@@ -345,7 +346,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 | `status` | string | `queued`, `running`, `completed`, `failed` |
 | `summary` | text, null | Kalimat LLM |
 | `coverage` | json, null | Jadwal yang diusulkan, belum diusulkan, dan datanya kurang |
-| `provider`, `model` | string, null | |
+| `provider`, `model` | string, null | `provider` adalah nama host dari `LLM_BASE_URL` |
 | `prompt_tokens`, `completion_tokens` | int | |
 | `error_code` | string, null | Lihat bagian 9 |
 | `started_at`, `finished_at`, *timestamps* | | |
@@ -399,6 +400,7 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 | Tidak ada jadwal `needs_promo` | Run `completed` tanpa usulan, dengan penjelasan | - |
 | LLM berhenti sebelum semua kelompok diusulkan | Run `completed`; jadwal yang terlewat tampil di ringkasan | - |
 | Worker antrean mati | Run `queued` atau `running` lebih dari 6 menit ditandai gagal, dan admin melihat laporan cadangan | `worker_timeout` |
+| Kesalahan tak terduga di server | Run `failed`; rinciannya hanya di log server | `internal_error` |
 | Batas token harian tercapai | Run baru ditolak sebelum memanggil LLM | `budget_exceeded` |
 | Data berubah sebelum disetujui | Usulan `failed` dengan alasan yang bisa dibaca | - |
 

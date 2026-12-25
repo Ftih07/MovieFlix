@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Services\Agent;
+
+use RuntimeException;
+
+/** Run dihentikan AgentRunner, bukan karena gangguan LLM. $errorCode disimpan di agent_runs.error_code. */
+class AgentStopped extends RuntimeException
+{
+    private function __construct(public readonly string $errorCode, string $message)
+    {
+        parent::__construct($message);
+    }
+
+    /** Batas putaran atau waktu habis. */
+    public static function limitReached(string $message): self
+    {
+        return new self('limit_reached', $message);
+    }
+
+    /** LLM mengulang permintaan yang sama. */
+    public static function loopDetected(string $message): self
+    {
+        return new self('loop_detected', $message);
+    }
+}

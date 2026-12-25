@@ -56,7 +56,7 @@ class RevenueChart extends ChartWidget
                 $labels[] = $date->format('d M');
 
                 // Ambil total amount per hari (casting ke float biar aman)
-                $dailyRevenue = (float) Booking::whereDate('created_at', $date)->sum('total_amount');
+                $dailyRevenue = (float) Booking::paid()->whereDate('created_at', $date)->sum('total_amount');
                 $data[] = $dailyRevenue;
             }
         } elseif ($activeFilter === 'month') {
@@ -67,7 +67,7 @@ class RevenueChart extends ChartWidget
                 $labels[] = $monthDate->format('M Y');
 
                 // Ambil total amount per bulan penuh
-                $monthlyRevenue = (float) Booking::whereBetween('created_at', [
+                $monthlyRevenue = (float) Booking::paid()->whereBetween('created_at', [
                     $monthDate->copy()->startOfMonth(),
                     $monthDate->copy()->endOfMonth()
                 ])->sum('total_amount');
@@ -80,7 +80,7 @@ class RevenueChart extends ChartWidget
                 $labels[] = $yearDate->format('Y');
 
                 // Ambil total amount per tahun penuh
-                $yearlyRevenue = (float) Booking::whereBetween('created_at', [
+                $yearlyRevenue = (float) Booking::paid()->whereBetween('created_at', [
                     $yearDate->copy()->startOfYear(),
                     $yearDate->copy()->endOfYear()
                 ])->sum('total_amount');

@@ -50,7 +50,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 198 test, sekitar 1 menit
+php artisan test              # 207 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -101,7 +101,7 @@ npx tsc --noEmit
 **`composer update` belum aman.** Tiga paket memakai versi `*`, dan skrip `post-update-cmd` memanggil `boost:update` yang tidak terpasang.
 
 **Lainnya**
-- Widget dasbor menghitung semua status booking, bukan hanya `paid`.
+- Angka omzet dan tiket terjual memakai `Booking::paid()`, menurut `created_at`; tidak ada kolom `paid_at` di `bookings`.
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.

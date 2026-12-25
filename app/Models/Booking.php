@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Services\PromoService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
@@ -37,6 +38,13 @@ class Booking extends Model
     {
         return $this->hasMany(PointTransaction::class);
     }
+
+    /** Hanya booking lunas; dasar semua angka omzet dan tiket terjual. */
+    public function scopePaid(Builder $query): void
+    {
+        $query->where('status', 'paid');
+    }
+
     protected static function booted()
     {
         // Event 'updated' ini otomatis jalan setiap kali data booking di-save (diubah)

@@ -422,7 +422,7 @@ Harus selesai sebelum agen bisa didemokan:
 - Data demo mencakup 28 hari ke belakang dan 14 hari ke depan. `DemoSeeder` sekarang hanya mengisi 14 hari ke belakang sampai 6 hari ke depan.
 - `APP_TIMEZONE=Asia/Jakarta` di semua lingkungan.
 - Jadwal **dan penjualan** demo di server diperbarui otomatis sampai minimal 19 Januari 2027. Tanpa penjualan baru, *baseline* terus turun dan semua jadwal akan ditandai `needs_promo`.
-- Widget dasbor hanya menghitung booking `paid`, supaya angkanya sama dengan angka agen. Sekarang semua status masih dihitung.
+- Widget dasbor hanya menghitung booking `paid`, supaya angkanya sama dengan angka agen.
 
 PERLU KONFIRMASI:
 

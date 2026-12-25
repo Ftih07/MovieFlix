@@ -113,7 +113,7 @@ test('semua tool dipakai di run uji ini', function () {
 
 test('data pelanggan tidak pernah dikirim ke LLM', function () {
     $llm = safetyRun();
-    $sent = json_encode($llm->requests, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $sent = json_encode([$llm->checks, $llm->requests], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
     // Data agregatnya memang terkirim, jadi pencarian di bawah memeriksa isi yang benar
     expect($sent)->toContain('Film Uji')->toContain('Popcorn Uji')->toContain('Promo Lama')

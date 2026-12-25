@@ -40,6 +40,12 @@ class ToolRegistry
         );
     }
 
+    /** Salinan tanpa tool ini; permintaan ke tool itu ditolak seperti tool yang tidak dikenal. */
+    public function without(string $name): self
+    {
+        return new self(...array_values(array_diff_key($this->tools, [$name => true])));
+    }
+
     /** @return array<int, array<string, mixed>> Daftar tool dalam format OpenAI */
     public function definitions(): array
     {

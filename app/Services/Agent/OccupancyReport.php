@@ -22,6 +22,12 @@ final readonly class OccupancyReport
         return $this->needsPromo()->groupBy('group')->sortKeys();
     }
 
+    /** @return Collection<int, ShowtimeOccupancy> Jadwal sepi yang tidak diusulkan karena sudah punya promo atau usulan */
+    public function alreadyTargeted(): Collection
+    {
+        return $this->showtimes->filter(fn (ShowtimeOccupancy $show) => $show->isQuiet && $show->alreadyTargeted)->values();
+    }
+
     /** @return Collection<int, ShowtimeOccupancy> Riwayat slotnya belum cukup untuk dinilai */
     public function insufficient(): Collection
     {

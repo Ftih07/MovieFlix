@@ -56,9 +56,8 @@ class OccupancyService
                 : null;
 
             $alreadyTargeted = $targeted->contains($show->id);
-            $group = $baseline !== null && $occupancy < $tiers->quietLimit() && ! $alreadyTargeted
-                ? $tiers->groupFor($baseline)
-                : null;
+            $quietGroup = $baseline !== null && $occupancy < $tiers->quietLimit() ? $tiers->groupFor($baseline) : null;
+            $group = $alreadyTargeted ? null : $quietGroup;
 
             return new ShowtimeOccupancy(
                 id: $show->id,
@@ -72,6 +71,7 @@ class OccupancyService
                 baseline: $baseline,
                 historyCount: $past->count(),
                 alreadyTargeted: $alreadyTargeted,
+                isQuiet: $quietGroup !== null,
                 needsPromo: $group !== null,
                 group: $group,
                 discountPercent: $group !== null ? $tiers->discountFor($group, $maxDiscountPercent) : null,

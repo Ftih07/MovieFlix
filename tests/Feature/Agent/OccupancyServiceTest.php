@@ -234,6 +234,26 @@ test('jadwal di usulan yang masih menunggu tidak diusulkan lagi', function (stri
     'gagal' => [AgentProposal::FAILED, '+1 day', true],
 ]);
 
+test('jadwal sepi yang sudah ditangani dilaporkan tersendiri', function () {
+    weekdayHistory(5);
+    $quiet = showAt('2026-12-28');
+    $filled = showAt('2026-12-29', sold: 90);
+    $unknown = showAt('2026-12-30', '21:00');
+    showAt('2026-12-31');
+    Promo::create([
+        'name' => 'Promo Uji',
+        'discount_type' => 'percentage',
+        'discount_value' => 20,
+        'start_date' => now()->subDay(),
+        'end_date' => now()->addWeek(),
+        'targets_showtimes' => true,
+    ])->showtimes()->attach([$quiet->id, $filled->id, $unknown->id]);
+
+    // Yang sudah ramai atau tanpa riwayat memang tidak akan diusulkan, jadi bukan karena promonya
+    expect(nextWeek()->alreadyTargeted()->pluck('id')->all())->toBe([$quiet->id])
+        ->and(nextWeek()->needsPromo())->toHaveCount(1);
+});
+
 test('jadwal yang sudah punya promo khusus tidak diusulkan lagi', function (array $values, bool $needsPromo) {
     weekdayHistory(5);
     $target = showAt('2026-12-28');

@@ -216,12 +216,39 @@ test('get_showtime_occupancy tidak memuat data pelanggan', function () {
         ->not->toContain('Rahasia')->not->toContain('RAHASIA')->not->toContain('rahasia');
 });
 
-test('get_showtime_occupancy menyuruh berhenti bila tidak ada yang sepi', function () {
+test('get_showtime_occupancy menjelaskan bila tidak ada yang sepi', function () {
     toolShow('2026-12-28', '12:00');
 
     $data = useTool('get_showtime_occupancy')->data;
 
-    expect($data['groups'])->toBe([])->and($data['note'])->toContain('Jangan mengusulkan promo');
+    expect($data['groups'])->toBe([])->and($data['note'])->toBe('Tidak ada jadwal yang perlu promo di periode ini.');
+});
+
+test('get_showtime_occupancy membedakan periode tanpa jadwal', function () {
+    // Tanpa ini LLM menulis bahwa semua jadwal sudah terisi
+    expect(useTool('get_showtime_occupancy')->data['note'])->toBe('Belum ada jadwal tayang di periode ini.');
+});
+
+test('get_showtime_occupancy menyebut jadwal sepi yang sudah punya promo atau usulan', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23'] as $date) {
+        toolShow($date, '12:00');
+    }
+    $held = [toolShow('2026-12-28', '12:00')->id, toolShow('2026-12-29', '12:00')->id];
+    $this->run->proposals()->create([
+        'type' => 'promo',
+        'payload' => ['showtime_ids' => $held],
+        'evidence' => [],
+        'reason' => 'Uji',
+        'expires_at' => now()->addDay(),
+    ]);
+
+    $data = useTool('get_showtime_occupancy')->data;
+
+    // Tanpa ini LLM mengira semua jadwal sudah ramai
+    expect($data['needs_promo'])->toBe(0)
+        ->and($data['already_targeted'])->toBe(2)
+        // Hanya fakta, karena LLM pernah menyalin perintah di sini ke ringkasan untuk admin
+        ->and($data['note'])->toBe('Tidak ada jadwal lain yang perlu promo, karena 2 jadwal sepi sudah punya promo atau usulan yang menunggu keputusan admin.');
 });
 
 test('daftar jadwal per kelompok dibatasi, tetapi jumlahnya tetap benar', function () {

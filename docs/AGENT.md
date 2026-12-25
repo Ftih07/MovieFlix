@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, `ProposalExecutor`, serta tabel dan model di bagian 8. Belum ada halaman untuk memakainya. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, `ProposalExecutor`, serta tabel dan model di bagian 8. Halaman Asisten sudah bisa menerima instruksi dan menampilkan hasilnya; kartu usulan dengan tombol Setujui dan Tolak belum ada. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -49,7 +49,7 @@ Batas ini ditegakkan oleh struktur kode, bukan oleh *prompt*:
 - Tidak ada tool yang menulis ke `promos`, `posts`, `bookings`, `showtimes`, atau `products`.
 - Hanya `ProposalExecutor` yang membuat promo dan artikel, dan kelas itu dipanggil dari tombol admin.
 
-**Data pelanggan tidak dikirim ke LLM.** Tool hanya mengembalikan agregat. Nama, email, kode booking, dan ID pengguna tidak ada di hasil tool. Instruksi admin yang memuat pola email atau nomor telepon ditolak sebelum dikirim.
+**Data pelanggan tidak dikirim ke LLM.** Tool hanya mengembalikan agregat. Nama, email, kode booking, dan ID pengguna tidak ada di hasil tool. Instruksi admin yang memuat pola email atau nomor telepon ditolak di formulir (`NoContactDetails`). Nama orang tidak bisa dikenali dengan cara ini, jadi formulirnya juga mengingatkan admin.
 
 ## 3. Aturan yang dihitung backend
 
@@ -158,11 +158,16 @@ Admin (halaman Filament) -> hitung periode -> AgentRun: queued -> job RunAgent
 
 1. Halaman `Assistant` memvalidasi instruksi, periode, dan batas diskon, membuat `agent_runs`, lalu mengirim job.
 2. `AgentRunner` menyusun pesan sistem: peran, batas, tanggal pasti, dan urutan kerja yang diharapkan.
-3. Panggilan pertama harus `set_plan`. Bila tidak, runner mengembalikan kesalahan terstruktur dan meminta rencana.
+3. `InstructionCheck` mengajukan dua pertanyaan pendek ke LLM, masing-masing dalam panggilan terpisah:
+   - Apakah instruksinya tentang jadwal sepi atau promo? Bila bukan, misalnya "Siapa Albert Einstein?", run selesai tanpa rencana, usulan, dan ringkasan, lalu halaman menampilkan "Tidak dikerjakan".
+   - Apakah admin ingin dibuatkan usulan atau hanya melihat? Bila hanya melihat, `propose_promo` tidak diberikan ke LLM dan ditolak bila tetap dipanggil.
+
+   Jawaban yang tidak terbaca ditanyakan sekali lagi. Bila tetap tidak terbaca, run berjalan seperti biasa.
+4. Panggilan pertama ke tool harus `set_plan`. Bila tidak, runner mengembalikan kesalahan terstruktur dan meminta rencana.
    Ringkasan juga belum diterima sebelum `set_plan` dan `get_showtime_occupancy` berhasil dipanggil; runner menjelaskan apa yang kurang dan LLM melanjutkan.
-4. Setiap tool call dicatat di `agent_steps` beserta argumen, ringkasan hasil, dan durasinya.
-5. Usulan yang lolos validasi ditahan di memori. Semuanya disimpan dalam satu transaksi di akhir run, jadi run yang gagal tidak meninggalkan usulan setengah jadi.
-6. Halaman admin membaca kemajuan dengan *polling*.
+5. Setiap tool call dicatat di `agent_steps` beserta argumen, ringkasan hasil, dan durasinya.
+6. Usulan yang lolos validasi ditahan di memori. Semuanya disimpan dalam satu transaksi di akhir run, jadi run yang gagal tidak meninggalkan usulan setengah jadi.
+7. Halaman admin membaca kemajuan dengan *polling*.
 
 Contoh urutan untuk instruksi di bagian 1:
 
@@ -182,7 +187,7 @@ Bila tidak ada jadwal `needs_promo`, agen harus berhenti tanpa usulan dan menjel
 Ringkasan terdiri dari dua bagian:
 
 1. **Kalimat LLM**, ditampilkan apa adanya sebagai teks biasa.
-2. **Tabel dari server**: jadwal `needs_promo` yang sudah diusulkan, yang **belum diusulkan**, dan yang datanya kurang.
+2. **Tabel dari server**: jadwal `needs_promo` yang sudah diusulkan, yang **belum diusulkan**, yang sudah punya promo atau usulan lain, dan yang datanya kurang.
 
 Bagian kedua dihitung dari basis data, bukan dari kalimat LLM. Admin tetap melihat jadwal yang terlewat walaupun LLM menulis bahwa semuanya sudah selesai.
 
@@ -315,6 +320,26 @@ Kasus ketiga menegaskan bahwa ringkasan LLM tidak boleh menjadi satu-satunya yan
 
 Tabel lain tidak berubah selama run, dan satu usulan yang disetujui menjadi satu promo. Yang masih lemah: nama dan alasan sering memuat klaim yang tidak ada di data, misalnya "Film Terbaru" atau "Penonton Malam", dan satu ringkasan memakai Markdown. Admin perlu membaca nama promo sebelum menyetujui; *prompt*-nya disetel di butir 31.
 
+**Uji pemeriksaan instruksi** (25 Desember 2026, `qwen3:8b`). "Siapa albert einstein" pernah menghasilkan tiga usulan, dan "Cek jadwal mana yang sepi, jangan buat usulan dulu" tetap mengusulkan 24 jadwal. Larangan di pesan sistem saja tidak cukup, jadi keduanya diperiksa sebelum agen bekerja.
+
+| Cara mengenali instruksi di luar tugas | Di luar tugas ditolak | Instruksi sah diterima |
+|---|---|---|
+| Tool untuk menolak, diminta lewat pesan sistem | 1 dari 8 | 6 dari 6 |
+| Kolom topik yang wajib di `set_plan` (hanya panggilan pertama) | 0 dari 11 | 9 dari 11 |
+| **Pertanyaan terpisah sebelum bekerja** | **11 dari 11** | **11 dari 11** |
+
+| Hasil kode akhir (41 instruksi, dua putaran) | Benar |
+|---|---|
+| Di luar tugas | 13 dari 13 |
+| Minta usulan | 17 dari 17 |
+| Hanya melihat | 11 dari 11 |
+
+- Tiga pilihan dalam satu pertanyaan hampir selalu gagal mengenali "hanya melihat" (1 dari 7), jadi pertanyaannya dipisah dua.
+- Nama kolom ikut menentukan. Dengan nama `answer`, model mengirim kolom `query`, sehingga hampir semua jawaban tidak terbaca; dengan `topic` dan `want` semuanya terbaca. Jangan mengganti prompt, nama tool, atau kolomnya tanpa mengulang uji ini, termasuk saat pindah ke Gemini.
+- Biayanya sekitar 1,3 detik dan 700 token per run.
+
+Dua ringkasan yang salah juga diperbaiki lewat catatan dari `get_showtime_occupancy`: "semua jadwal sudah terisi" padahal jadwalnya ditahan usulan lain, atau padahal periodenya belum punya jadwal. Catatan itu hanya berisi fakta, karena LLM pernah menyalin perintah di dalamnya ke ringkasan untuk admin.
+
 ### 6.3 Catatan Gemini
 
 Belum diuji; dijadwalkan 26 Desember. Dari dokumentasi resmi:
@@ -369,7 +394,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 | `plan` | json, null | Dari `set_plan` |
 | `status` | string | `queued`, `running`, `completed`, `failed` |
 | `summary` | text, null | Kalimat LLM |
-| `coverage` | json, null | Jadwal yang diusulkan, belum diusulkan, dan datanya kurang |
+| `coverage` | json, null | Jadwal yang diusulkan (`proposed`), belum diusulkan (`missed`), sudah punya promo atau usulan lain (`targeted`), dan datanya kurang (`insufficient`) |
 | `provider`, `model` | string, null | `provider` adalah nama host dari `LLM_BASE_URL` |
 | `prompt_tokens`, `completion_tokens` | int | |
 | `error_code` | string, null | Lihat bagian 9 |
@@ -432,7 +457,7 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 
 ## 10. Antarmuka
 
-- **Asisten (wajib):** satu halaman Filament mengikuti pola `app/Filament/Pages/ScanTicket.php`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, ringkasan, dan kartu usulan.
+- **Asisten (wajib):** `app/Filament/Pages/Assistant.php`, di `/admin/assistant`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, dan ringkasan. Yang tampil adalah run terakhir milik admin itu, diperbarui setiap 2 detik selama berjalan. Hitungan server tampil di atas ringkasan LLM. Kartu usulan menyusul di butir 25.
 - **Riwayat agen (Tahap 2):** daftar run dengan detail langkah dan keputusan; hanya bisa dibaca.
 
 Halaman React untuk penonton tidak berubah, kecuali promo bertarget hanya ditampilkan pada jadwal yang sesuai.
@@ -447,6 +472,7 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | `needs_promo` dan diskon | Hanya booking `paid` yang dihitung; nilai tepat di batas kelompok masuk kelompok yang benar; `AGENT_DISCOUNT_TIERS` bisa diubah dan format yang salah ditolak; batas admin dan 30% tidak pernah terlampaui |
 | Klien LLM | `reasoning_effort` terkirim; pesan asisten dikirim balik utuh; *timeout* menjadi kesalahan yang dikenali |
 | Privasi | Nama, email, dan kode booking dari data uji tidak muncul di pesan yang dikirim ke LLM |
+| Pemeriksaan instruksi | Instruksi di luar tugas berhenti sebelum rencana; "hanya melihat" tidak bisa menghasilkan usulan; jawaban yang tidak terbaca tetap dikerjakan |
 | Loop | Rencana wajib; urutan tool tercatat; berhenti di batas putaran; pengulangan terdeteksi |
 | Larangan | Nama tool untuk harga, lunas, hapus, dan pesan ditolak; tabel terkait tidak berubah. Satu run utuh hanya menulis ke tabel agen (`AgentSafetyTest`; tool baru harus ikut dipanggil di sana) |
 | Usulan | Kelompok ganda, kelompok kosong, dan usulan sebelum membaca data ditolak; diskon kiriman LLM diabaikan |

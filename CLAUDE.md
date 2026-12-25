@@ -2,7 +2,7 @@
 
 MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
 
-- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 agen sudah bisa berjalan dari kode, belum ada halamannya)
+- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 agen sudah bisa berjalan dari kode, halaman Asisten sudah ada, belum ada tombol Setujui dan Tolak)
 - Rencana dan pembagian kerja: `docs/PLAN.md`
 - Celah keamanan dan bug: `docs/private/SECURITY.md` (hanya lokal, tidak ada di Git)
 
@@ -34,11 +34,12 @@ Versi dari berkas lock:
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
-| `app/Filament/Pages/ScanTicket.php` | Halaman pindai; pola untuk halaman agen |
+| `app/Filament/Pages/ScanTicket.php` | Halaman pindai |
+| `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu |
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo` |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
 | `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |
@@ -52,7 +53,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 518 test, sekitar 1 menit
+php artisan test              # 612 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -104,6 +105,8 @@ npx tsc --noEmit
 **`composer update` belum aman.** Tiga paket memakai versi `*`, dan skrip `post-update-cmd` memanggil `boost:update` yang tidak terpasang.
 
 **Lainnya**
+- CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.
+- Panel hanya memeriksa peran admin saat halaman dibuka. Halaman yang punya aksi harus memeriksanya lagi di `hydrate()`; lihat `Assistant`.
 - Angka omzet dan tiket terjual memakai `Booking::paid()`, menurut `created_at`; tidak ada kolom `paid_at` di `bookings`.
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
@@ -126,5 +129,7 @@ npx tsc --noEmit
 - LLM tidak pernah menulis ke `promos`, `posts`, `bookings`, `showtimes`, atau `products`. Hanya `ProposalExecutor` yang melakukannya, setelah admin menyetujui.
 - Jangan membuat tool untuk mengubah harga, menandai lunas, menghapus data, atau mengirim pesan.
 - Semua panggilan LLM lewat `LlmClient`; test memakai `Tests\Support\FakeLlmClient`. Permintaan `Http` yang tidak dipalsukan menggagalkan test (`tests/Pest.php`).
+
+- Perilaku *prompt*, termasuk nama tool dan kolomnya, harus dicoba ke LLM sungguhan. `FakeLlmClient` hanya membuktikan alur kodenya, bukan apa yang dipilih model.
 
 **Batas lomba:** karya dikumpulkan 6 Januari 2027 pukul 23.59 WIB. Setelah itu kode tidak boleh diubah, dan situs harus hidup minimal sampai 19 Januari 2027 pukul 23.59 WIB.

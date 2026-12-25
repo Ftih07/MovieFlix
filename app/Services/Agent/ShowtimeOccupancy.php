@@ -21,6 +21,8 @@ final readonly class ShowtimeOccupancy
         public int $historyCount,
         /** Sudah ada di promo lain atau usulan yang menunggu */
         public bool $alreadyTargeted,
+        /** Cukup sepi untuk promo, terlepas dari apakah sudah ditangani */
+        public bool $isQuiet,
         public bool $needsPromo,
         /** Kelompok dan diskon hanya terisi bila perlu promo */
         public ?string $group,

@@ -53,6 +53,21 @@ function readShowtimes(): LlmResponse
     return FakeLlmClient::toolCall('get_showtime_occupancy');
 }
 
+/**
+ * Seperti runAgent(), dengan jawaban tertentu untuk pemeriksaan instruksinya.
+ *
+ * @param  array<string, LlmResponse|Throwable>  $answers
+ */
+function checkedRun(array $answers, LlmResponse ...$script): AgentRun
+{
+    test()->llm = new FakeLlmClient(...$script);
+    test()->llm->checkAnswers = $answers;
+    app()->instance(LlmClient::class, test()->llm);
+    app(AgentRunner::class)->run(test()->run);
+
+    return test()->run->fresh();
+}
+
 /** Pesan terakhir yang diterima LLM pada permintaan ke-$i. */
 function lastMessage(int $i): array
 {
@@ -175,6 +190,23 @@ test('argumen yang sangat panjang dipotong di catatan', function () {
         ->and(strlen(json_encode($run->steps[1]->arguments)))->toBeLessThan(3000);
 });
 
+test('hasil tool yang dipotong tetap memuat angka ringkasnya', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23'] as $date) {
+        quietShow($date);
+    }
+    for ($i = 0; $i < 60; $i++) {
+        $show = quietShow('2026-12-28');
+        $show->movie->update(['title' => str_repeat('Judul Panjang ', 20)]);
+    }
+
+    $result = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Selesai.'))->steps[1]->result;
+
+    expect($result['truncated'])->toBeTrue()
+        ->and($result['needs_promo'])->toBe(60)
+        ->and($result['showtimes_in_period'])->toBe(60)
+        ->and($result)->not->toHaveKey('groups');
+});
+
 test('ringkasan server memuat jadwal yang terlewat walaupun LLM menulis semuanya selesai', function () {
     foreach (['2026-12-21', '2026-12-22', '2026-12-23'] as $date) {
         quietShow($date);
@@ -184,8 +216,128 @@ test('ringkasan server memuat jadwal yang terlewat walaupun LLM menulis semuanya
 
     $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Semua jadwal sudah diusulkan.'));
 
-    expect($run->coverage)->toBe(['proposed' => [], 'missed' => [$quiet->id], 'insufficient' => [$new->id]]);
+    expect($run->coverage)->toBe(['proposed' => [], 'missed' => [$quiet->id], 'targeted' => [], 'insufficient' => [$new->id]]);
 });
+
+test('jadwal sepi yang ditahan usulan lain tercatat di hitungan server', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23'] as $date) {
+        quietShow($date);
+    }
+    $held = quietShow('2026-12-28');
+    $this->run->proposals()->create([
+        'type' => 'promo',
+        'payload' => ['showtime_ids' => [$held->id]],
+        'evidence' => [],
+        'reason' => 'Uji',
+        'expires_at' => now()->addDay(),
+    ]);
+
+    $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Semua jadwal sudah terisi.'));
+
+    expect($run->coverage)->toBe(['proposed' => [], 'missed' => [], 'targeted' => [$held->id], 'insufficient' => []]);
+});
+
+test('instruksi di luar tugas agen berhenti sebelum rencana dan usulan', function () {
+    $run = checkedRun(['classify_instruction' => FakeLlmClient::toolCall('classify_instruction', ['topic' => 'di_luar_tugas'])]);
+
+    expect($run->status)->toBe('completed')
+        ->and($run->wasDeclined())->toBeTrue()
+        ->and($run->plan)->toBeNull()
+        ->and($run->summary)->toBeNull()
+        ->and($run->coverage)->toBeNull()
+        ->and($run->error_code)->toBeNull()
+        ->and($run->finished_at)->not->toBeNull()
+        ->and($run->prompt_tokens)->toBe(100)
+        ->and($run->completion_tokens)->toBe(20)
+        ->and($run->proposals()->count())->toBe(0)
+        ->and($this->llm->requests)->toBe([])
+        ->and($this->llm->checks)->toHaveCount(1);
+});
+
+test('setiap pemeriksaan hanya mengirim instruksinya dan satu tool', function (int $i, string $tool) {
+    runAgent(plan(), readShowtimes(), FakeLlmClient::text('Selesai.'));
+
+    expect($this->llm->checks)->toHaveCount(2)
+        ->and($this->llm->checks[$i]['messages'][1])->toBe(['role' => 'user', 'content' => 'Isi jadwal sepi minggu depan, diskon maksimal 25%.'])
+        ->and($this->llm->checks[$i]['messages'])->toHaveCount(2)
+        ->and(array_column(array_column($this->llm->checks[$i]['tools'], 'function'), 'name'))->toBe([$tool])
+        ->and($this->llm->checks[$i]['maxSeconds'])->toBe(240);
+})->with([[0, 'classify_instruction'], [1, 'classify_request']]);
+
+test('jawaban pemeriksaan yang tidak jelas tidak menghalangi instruksi yang sah', function (string $tool, string $field, string $restricting, Closure $answer) {
+    $run = checkedRun([$tool => $answer($tool, $field, $restricting)], plan(), readShowtimes(), FakeLlmClient::text('Selesai.'));
+
+    expect($run->status)->toBe('completed')
+        ->and($run->steps->pluck('tool')->all())->toBe(['set_plan', 'get_showtime_occupancy'])
+        ->and($run->summary)->toBe('Selesai.')
+        ->and(json_encode($this->llm->requests[0]['tools']))->toContain('propose_promo')
+        // Ditanyakan sekali lagi, lalu dibiarkan
+        ->and($this->llm->checks)->toHaveCount(3);
+})->with([
+    'tugas agen' => ['classify_instruction', 'topic', 'di_luar_tugas'],
+    'minta usulan' => ['classify_request', 'want', 'hanya_lihat'],
+])->with([
+    'jawaban lain' => [fn ($tool, $field) => FakeLlmClient::toolCall($tool, [$field => 'entah'])],
+    'tanpa jawaban' => [fn ($tool) => FakeLlmClient::toolCall($tool)],
+    'kolom lain' => [fn ($tool, $field, $no) => FakeLlmClient::toolCall($tool, ['query' => $no])],
+    'jawaban bukan teks' => [fn ($tool, $field, $no) => FakeLlmClient::toolCall($tool, [$field => [$no]])],
+    'argumen rusak' => [fn ($tool, $field, $no) => FakeLlmClient::rawToolCall($tool, '{"'.$field.'": "'.$no)],
+    'tool lain' => [fn ($tool, $field, $no) => FakeLlmClient::toolCall('set_plan', [$field => $no])],
+    'teks biasa' => [fn ($tool, $field, $no) => FakeLlmClient::text($no)],
+    'respons tidak terbaca' => [fn () => LlmException::invalidResponse('Uji')],
+]);
+
+test('instruksi yang hanya ingin melihat tidak bisa menghasilkan usulan', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23'] as $date) {
+        quietShow($date);
+    }
+    $quiet = quietShow('2026-12-28');
+
+    $run = checkedRun(
+        ['classify_request' => FakeLlmClient::toolCall('classify_request', ['want' => 'hanya_lihat'])],
+        plan(),
+        FakeLlmClient::toolCalls(['get_showtime_occupancy'], ['get_active_promos']),
+        FakeLlmClient::toolCall('propose_promo', ['group' => 'A', 'name' => 'Senin Santai', 'reason' => 'Slot ini sepi.']),
+        FakeLlmClient::text('Satu jadwal sepi.'),
+    );
+
+    expect($run->status)->toBe('completed')
+        ->and($run->wasDeclined())->toBeFalse()
+        ->and($run->proposals()->count())->toBe(0)
+        ->and($run->coverage['missed'])->toBe([$quiet->id])
+        ->and($run->steps->map(fn ($step) => [$step->sequence, $step->tool, $step->status])->all())->toBe([
+            [1, 'classify_request', 'ok'],
+            [2, 'set_plan', 'ok'],
+            [3, 'get_showtime_occupancy', 'ok'],
+            [4, 'get_active_promos', 'ok'],
+            [5, 'propose_promo', 'rejected'],
+        ])
+        ->and($run->steps[0]->result)->toBe(['view_only' => true])
+        ->and(array_column(array_column($this->llm->requests[0]['tools'], 'function'), 'name'))->not->toContain('propose_promo')
+        ->and($this->llm->requests[0]['messages'][0]['content'])->toContain('hanya ingin melihat')->not->toContain('propose_promo');
+});
+
+test('pemeriksaan yang jawabannya tidak terbaca ditanyakan sekali lagi dengan penjelasan', function () {
+    $llm = new FakeLlmClient;
+    $llm->checkAnswers['classify_instruction'] = [
+        FakeLlmClient::toolCall('classify_instruction', ['query' => 'Siapa penemu telepon?']),
+        FakeLlmClient::toolCall('classify_instruction', ['topic' => 'di_luar_tugas']),
+    ];
+    app()->instance(LlmClient::class, $llm);
+    app(AgentRunner::class)->run($this->run);
+
+    expect($this->run->fresh()->wasDeclined())->toBeTrue()
+        ->and($llm->checks)->toHaveCount(2)
+        ->and(collect($llm->checks[1]['messages'])->last()['content'])->toContain('topic')->toContain('jadwal_sepi_atau_promo, di_luar_tugas');
+});
+
+test('LLM yang mati saat memeriksa instruksi menggagalkan run', function (string $tool, int $checks) {
+    $run = checkedRun([$tool => LlmException::unavailable('Uji')]);
+
+    expect($run->status)->toBe('failed')
+        ->and($run->error_code)->toBe('llm_unavailable')
+        ->and($this->llm->checks)->toHaveCount($checks);
+})->with([['classify_instruction', 2], ['classify_request', 3]]);
 
 test('agen berhenti setelah 12 putaran', function () {
     $run = runAgent(plan(), ...array_map(

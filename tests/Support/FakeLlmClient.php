@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Services\Agent\InstructionCheck;
 use App\Services\Agent\LlmClient;
 use App\Services\Agent\LlmResponse;
 use Closure;
@@ -18,6 +19,21 @@ class FakeLlmClient implements LlmClient
     /** @var array<int, array{messages: array<int, array<string, mixed>>, tools: array<int, array<string, mixed>>, maxSeconds: int|null}> */
     public array $requests = [];
 
+    /**
+     * Pertanyaan InstructionCheck; tidak ikut dihitung di $requests.
+     *
+     * @var array<int, array{messages: array<int, array<string, mixed>>, tools: array<int, array<string, mixed>>, maxSeconds: int|null}>
+     */
+    public array $checks = [];
+
+    /**
+     * Jawaban untuk InstructionCheck per nama tool-nya. Yang kosong tidak membatasi run,
+     * supaya naskah test cukup berisi pekerjaannya. Daftar diputar berurutan.
+     *
+     * @var array<string, LlmResponse|Throwable|array<int, LlmResponse|Throwable>>
+     */
+    public array $checkAnswers = [];
+
     /** @var array<int, LlmResponse|Throwable|Closure> */
     private array $script;
 
@@ -32,6 +48,21 @@ class FakeLlmClient implements LlmClient
 
     public function chat(array $messages, array $tools, ?int $maxSeconds = null): LlmResponse
     {
+        if (InstructionCheck::tryFrom($tools[0]['function']['name'] ?? '') !== null) {
+            $this->checks[] = ['messages' => $messages, 'tools' => $tools, 'maxSeconds' => $maxSeconds];
+
+            $check = InstructionCheck::from($tools[0]['function']['name']);
+            $answer = $this->checkAnswers[$check->value] ?? null;
+
+            if (is_array($answer)) {
+                $answer = array_shift($this->checkAnswers[$check->value]);
+            }
+
+            return $answer instanceof Throwable
+                ? throw $answer
+                : $answer ?? self::unrestricted($check);
+        }
+
         $this->requests[] = ['messages' => $messages, 'tools' => $tools, 'maxSeconds' => $maxSeconds];
 
         // Bukan LlmException, supaya kode agen tidak menganggapnya gangguan LLM biasa
@@ -47,6 +78,19 @@ class FakeLlmClient implements LlmClient
         }
 
         return $next;
+    }
+
+    /** Jawaban yang tidak membatasi run; tanpa token, supaya test cukup menghitung naskahnya. */
+    private static function unrestricted(InstructionCheck $check): LlmResponse
+    {
+        $schema = $check->definitions()[0]['function']['parameters']['properties'];
+        $arguments = json_encode([key($schema) => current($schema)['enum'][0]]);
+
+        return LlmResponse::fromJson((string) json_encode(['choices' => [['message' => [
+            'role' => 'assistant',
+            'content' => null,
+            'tool_calls' => [['id' => 'call_cek', 'type' => 'function', 'function' => ['name' => $check->value, 'arguments' => $arguments]]],
+        ]]]]));
     }
 
     /** Jumlah respons yang belum terpakai. */

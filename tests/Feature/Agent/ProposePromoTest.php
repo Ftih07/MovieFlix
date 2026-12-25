@@ -287,6 +287,7 @@ test('usulan tersimpan di akhir run tanpa membuat promo', function () {
         ->and($run->coverage)->toBe([
             'proposed' => [$this->first->id, $this->groupC->id, $this->last->id],
             'missed' => [],
+            'targeted' => [],
             'insufficient' => [],
         ])
         ->and(Promo::count())->toBe(0);
@@ -298,6 +299,7 @@ test('jadwal dari kelompok yang tidak diusulkan tercatat terlewat', function () 
     expect($run->coverage)->toBe([
         'proposed' => [$this->first->id, $this->last->id],
         'missed' => [$this->groupC->id],
+        'targeted' => [],
         'insufficient' => [],
     ]);
 });

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Agent\InstructionCheck;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -53,6 +54,18 @@ class AgentRun extends Model
         'started_at' => 'datetime',
         'finished_at' => 'datetime',
     ];
+
+    /** Masih menunggu giliran atau sedang dikerjakan. */
+    public function isActive(): bool
+    {
+        return in_array($this->status, [self::QUEUED, self::RUNNING], true);
+    }
+
+    /** AI menilai instruksinya bukan tugas agen, jadi tidak ada yang dikerjakan. */
+    public function wasDeclined(): bool
+    {
+        return $this->steps->contains('tool', InstructionCheck::Scope->value);
+    }
 
     public function user(): BelongsTo
     {

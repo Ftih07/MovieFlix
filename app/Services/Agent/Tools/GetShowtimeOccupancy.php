@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Services\Agent\Tools;
+
+use App\Services\Agent\AgentContext;
+use App\Services\Agent\ShowtimeOccupancy;
+use Illuminate\Support\Collection;
+
+class GetShowtimeOccupancy implements AgentTool
+{
+    /** LLM hanya menyebut kelompok, jadi daftar yang sangat panjang cukup diwakili sebagian. */
+    private const MAX_LISTED = 30;
+
+    public function name(): string
+    {
+        return 'get_showtime_occupancy';
+    }
+
+    public function description(): string
+    {
+        return 'Baca jadwal sepi di periode run, dikelompokkan menurut besar diskonnya (A, B, C). Periode dan diskon sudah ditentukan server.';
+    }
+
+    public function parameters(): array
+    {
+        return [];
+    }
+
+    public function rules(): array
+    {
+        return [];
+    }
+
+    public function handle(array $arguments, AgentContext $context): array
+    {
+        $report = $context->report();
+        $groups = $report->groups()->map(fn (Collection $shows, string $group) => array_filter([
+            'group' => $group,
+            'discount_percent' => $shows->first()->discountPercent,
+            'showtime_count' => $shows->count(),
+            'showtimes' => $shows->take(self::MAX_LISTED)->map($this->describe(...))->all(),
+            'showtimes_not_listed' => max(0, $shows->count() - self::MAX_LISTED),
+        ]))->values()->all();
+
+        return array_filter([
+            'showtimes_in_period' => $report->showtimes->count(),
+            'needs_promo' => $report->needsPromo()->count(),
+            'insufficient_history' => $report->insufficient()->count(),
+            'groups' => $groups,
+            'note' => $groups === [] ? 'Tidak ada jadwal yang perlu promo. Jangan mengusulkan promo; jelaskan alasannya kepada admin.' : null,
+        ], fn ($value) => $value !== null);
+    }
+
+    /** @return array<string, mixed> */
+    private function describe(ShowtimeOccupancy $show): array
+    {
+        return [
+            'id' => $show->id,
+            'movie' => $show->movie,
+            'studio' => $show->studio,
+            'starts_at' => $show->startsAt->locale('id')->isoFormat('dddd, D MMM YYYY HH:mm'),
+            'price' => $show->price,
+            'baseline_percent' => $show->baseline,
+            'occupancy_percent' => $show->occupancy,
+        ];
+    }
+}

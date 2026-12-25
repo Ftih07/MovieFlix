@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan tool `set_plan` dan `get_showtime_occupancy`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -127,6 +127,8 @@ Semua angka hanya menghitung booking berstatus `paid`. Semua argumen divalidasi 
 | `draft_article` | Tahap 2 | `title`, `excerpt`, `body_markdown`, `movie_id?`, `promo_proposal_id?` | ID usulan, atau pesan kesalahan |
 
 `get_sales_summary` dari rancangan sebelumnya dilepas; tidak dibutuhkan untuk usulan promo.
+
+Tool ada di `app/Services/Agent/Tools/` dan didaftarkan di `ToolRegistry::default()`. Registry memeriksa nama dan argumen sebelum tool berjalan. Argumen yang tidak dikenal dibuang dan dicatat; kesalahan tak terduga masuk ke log server, dan LLM hanya menerima pesan umum. `get_showtime_occupancy` menampilkan paling banyak 30 jadwal per kelompok, tetapi jumlahnya selalu lengkap.
 
 Aturan `propose_promo`:
 

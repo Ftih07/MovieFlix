@@ -15,19 +15,21 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 | Kelompok | Jam |
 |---|---|
-| Wajib, butir bernomor 1-35 | 75,5 |
+| Wajib, butir bernomor 1-35 dan 40-43 | 90,5 |
 | Wajib, tanpa commit: uji *hosting*, *deploy*, uji penerimaan, berkas lomba | 16,5 |
-| **Total wajib** | **92** |
-| Kalau masih ada waktu, butir 36-39 | 11 |
-| **Total semuanya** | **103** |
+| **Total wajib** | **107** |
+| Kalau masih ada waktu, butir 38-39 | 5 |
+| **Total semuanya** | **112** |
+
+Butir 1-28 selesai pada 25 Desember. Sisanya **46,5 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 12 | 12 | 12 | 11,5 | 11,5 | 11,5 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
-| Opsional | - | - | - | - | - | - | - | 6 | 5 | - | - | - | - |
+| Wajib | 1 | 9 | 4 | 4 | 3 | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
-- Waktu yang tersedia: 16 jam per hari, atau 192 jam dari 25 Desember sampai 5 Januari. **Rencana ini muat, jadi tidak ada yang perlu dipotong lagi.**
-- Jadwal sengaja dibatasi sekitar 12 jam per hari. Sisanya untuk perkiraan yang meleset dan istirahat; jangan diisi fitur baru.
+- Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
+- Sisa waktu setiap hari untuk perkiraan yang meleset, perbaikan, dan istirahat; jangan diisi fitur lain.
 - Bila sehari tertinggal, kejar dengan sisa waktu hari itu atau 3-4 Januari. Bila M2 atau M3 mundur lebih dari 1 hari, pakai bagian "Bila terlambat".
 
 ## Tonggak
@@ -61,6 +63,8 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [x] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
 - [x] 10. (1,5 jam) Tambah `config/agent.php`, `LlmClient`, `LlmResponse`, dan `FakeLlmClient`
 - [x] 11. (1,5 jam) Tambah migrasi dan model `agent_runs`, `agent_steps`, dan `agent_proposals`
+- [ ] 29. (3 jam) Tambah perintah harian yang mengisi jadwal dan penjualan demo fiktif tanpa menghapus data (Internal B-19)
+- [ ] 30. (2 jam) Tambah test *end-to-end*: instruksi, usulan, setujui, dan harga checkout
 
 ### Minggu 27 Desember
 
@@ -69,6 +73,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [x] 14. (3,5 jam) Tambah `PeriodResolver` dan `OccupancyService`: tanggal pasti, *baseline*, `needs_promo`, dan kelompok diskon dari config, beserta test
 - [x] 15. (2,5 jam) Tambah `ToolRegistry` dengan `set_plan` dan `get_showtime_occupancy`
 - [x] 16. (1,5 jam) Tambah tool `get_active_promos` dan `get_top_snacks`
+- [ ] 40. (4 jam) Agen mengikuti batasan film, studio, atau jenis hari di instruksi; server tetap memeriksa isinya, beserta test dan percobaan di `qwen3:8b`
 
 ### Senin 28 Desember
 
@@ -76,6 +81,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [x] 18. (2 jam) Tambah job `RunAgent` dengan batas waktu dan `retry_after` yang sesuai
 - [x] 19. (3 jam) Tambah target jadwal pada promo: migrasi, relasi, `PromoService`, pengecualian di `OccupancyService` untuk jadwal yang sudah menjadi target promo aktif, dan target di hasil `get_active_promos` (Internal B-02)
 - [x] 20. (2,5 jam) Kirim jadwal ke perhitungan promo di pratinjau dan checkout; saring promo di pilihan kode
+- [ ] 41. (4 jam) Internal S-07 dan S-08
 
 ### Selasa 29 Desember (M2)
 
@@ -83,6 +89,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [x] 22. (4 jam) Tambah `ProposalExecutor` dengan validasi ulang beserta test klik ganda dan kedaluwarsa
 - [x] 23. (1 jam) Tambah test privasi dan test larangan tool
 - [x] 24. (4 jam) Tambah halaman Asisten: formulir, rencana, dan langkah berjalan
+- [ ] 42. (3 jam) Rapikan tampilan: satu bahasa di situs penonton, nama panel, footer, dan gambar (Internal B-06, B-14, B-16, B-21)
 
 ### Rabu 30 Desember (M3)
 
@@ -90,8 +97,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 - [x] 26. (1 jam) Tampilkan jadwal `needs_promo` yang belum diusulkan di ringkasan
 - [x] 27. (1,5 jam) Tambah laporan cadangan tanpa AI dan penanganan LLM gagal
 - [x] 28. (1,5 jam) Tambah pembatasan run, batas token harian, dan penanda run macet
-- [ ] 29. (3 jam) Tambah perintah harian yang mengisi jadwal dan penjualan demo fiktif tanpa menghapus data (Internal B-19)
-- [ ] 30. (2 jam) Tambah test *end-to-end*: instruksi, usulan, setujui, dan harga checkout
+- [ ] 43. (4 jam) Tampilkan hasil promo agen: tiket terjual dan okupansi jadwal target dibanding rata-rata 28 hari; di data demo ditandai "simulasi"
 
 ### Kamis 31 Desember (M4)
 
@@ -102,12 +108,12 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 ### Jumat 1 Januari
 
 - [ ] 32. (3 jam) Perbaiki temuan uji penerimaan
-- Sisa hari: butir 36-37 bila M4 tercapai
+- Sisa hari: butir 38 bila M4 tercapai
 
 ### Sabtu 2 Januari
 
 - [ ] 33. (2 jam) Terapkan masukan tampilan dari anggota UI/UX
-- Sisa hari: butir 38-39. **Fitur baru ditutup malam ini**
+- Sisa hari: butir 39. **Fitur baru ditutup malam ini**
 
 ### Minggu 3 Januari
 
@@ -185,22 +191,17 @@ Bila tidak ada yang terjadi, tetap di *shared hosting*. Jangan pindah karena ala
 
 Hanya dimulai bila M4 tercapai tepat waktu. Kerjakan sesuai urutan; jangan mulai yang tidak bisa selesai sebelum 2 Januari malam.
 
-- [ ] 36. (4 jam) Tambah tool `get_movie_info` dan `draft_article` dengan sanitasi (Internal S-05)
-- [ ] 37. (2 jam) Tambah eksekusi artikel di `ProposalExecutor` beserta test
 - [ ] 38. (2,5 jam) Tambah halaman Riwayat agen yang hanya bisa dibaca
 - [ ] 39. (2,5 jam) Tambah tombol Ubah pada kartu usulan dengan validasi ulang
-
-Butir 36 dan 37 harus dikerjakan bersama.
 
 ## Bila terlambat
 
 Kurangi sesuai urutan ini:
 
-1. Semua butir 36-39
-2. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
-3. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
-4. Pembatasan (28): hanya batas token harian dan 1 run aktif, hemat sekitar 1 jam
-5. Langkah berjalan (24): muat ulang halaman secara manual, tanpa *polling*, hemat sekitar 1 jam
+1. Butir 38-39
+2. Hasil promo (43), hemat 4 jam
+3. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
+4. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
 
 Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, test privasi, data fiktif, serta perintah demo harian.
 
@@ -209,8 +210,9 @@ Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, te
 | Yang dilepas | Akibat |
 |---|---|
 | Kunci dan pembaruan versi paket (S-09, B-18) | Tetap di versi `composer.lock`; jangan jalankan `composer update` |
-| Internal S-07, S-08, S-15, S-16 | Ditulis umum sebagai keterbatasan di proposal |
-| Internal B-11, B-16, B-21 | Tidak memengaruhi alur agen |
+| Artikel oleh AI: `get_movie_info`, `draft_article`, dan penerbitannya (butir 36-37, Internal S-05) | Agen hanya mengusulkan promo; artikel tetap ditulis admin |
+| Internal S-15, S-16 | Ditulis umum sebagai keterbatasan di proposal |
+| Internal B-11 | Tidak memengaruhi alur agen |
 | CI menolak pelanggaran gaya (S-22) | Diperiksa manual sebelum commit |
 | Tool `get_sales_summary` | Tidak dibutuhkan untuk usulan promo |
 

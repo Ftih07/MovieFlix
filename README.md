@@ -8,7 +8,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 - Video demonstrasi: PERLU KONFIRMASI
 - Tim: PERLU KONFIRMASI (nama tim dan anggota)
 
-> **Status 25 Desember 2026:** aplikasi tiket sudah berjalan. Agen AI baru punya kode dasar dan **belum bisa dipakai**. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
+> **Status 25 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di lingkungan lokal; agennya diuji dengan `qwen3:8b` lewat Ollama. Versi ini belum di-*deploy*, dan pengujian dengan Gemini belum dilakukan. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
 
 ## Fitur utama
 
@@ -23,10 +23,12 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 - Lihat omzet, tiket, dan booking terbaru
 - Pindai tiket QR dan serahkan pesanan makanan
 
-**Agen AI (belum dibangun)**
+**Agen AI** (menu **Asisten** di `/admin`)
 - Menerima instruksi seperti "isi jadwal sepi minggu depan, diskon maksimal 30%"
-- Memecah tugas dan membaca okupansi, penjualan, makanan terlaris, serta promo lewat *tool calling*
-- Menyusun usulan promo dan draf artikel; tidak ada yang aktif sebelum admin menyetujui
+- Menyusun rencana, lalu membaca okupansi jadwal, promo aktif, dan makanan terlaris lewat *tool calling*
+- Menyusun usulan promo untuk jadwal sepi. Promo baru dibuat setelah admin menekan **Setujui**, dan server memeriksa ulang datanya saat itu
+- Jadwal sepi, besar diskon, dan kuota dihitung server, bukan AI
+- Menampilkan setiap langkah, jadwal sepi yang belum diusulkan, dan laporan tanpa AI bila AI-nya gagal
 
 ### Fitur lama dan fitur baru
 
@@ -34,7 +36,8 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 |---|---|
 | Katalog, booking, makanan, promo, poin, pembayaran, artikel, login, panel admin, pindai tiket | Proyek lama, 18-26 Maret 2026 |
 | Seeder data demo sintetis dan perintah akun demo | Baru, 11 Desember 2026 |
-| Agen AI, gerbang persetujuan, log agen, dan promo bertarget jadwal | Baru, direncanakan 25 Desember 2026 - 6 Januari 2027 |
+| Agen AI, gerbang persetujuan, log agen, dan promo bertarget jadwal | Baru, dikerjakan sejak 25 Desember 2026 |
+| Perbaikan pada checkout, pesanan makanan, login Google dan Facebook, foto profil, dan dasbor | Perbaikan fitur lama, 25 Desember 2026 |
 
 ## Teknologi
 
@@ -55,6 +58,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 - Composer 2
 - Node.js 22 dan npm
 - Akun Midtrans *sandbox*, hanya bila ingin mencoba pembayaran
+- [Ollama](https://ollama.com) dengan model `qwen3:8b`, hanya bila ingin mencoba agen AI
 
 ## Variabel lingkungan
 
@@ -71,10 +75,12 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 | `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran | `false` untuk *sandbox*. Alamat API dan Snap.js mengikuti nilai ini |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tidak | Login Google; tombolnya muncul bila keduanya terisi. `GOOGLE_REDIRECT_URI` hanya bila alamatnya bukan `/auth/google/callback` |
 | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET` | Tidak | Login Facebook; tombolnya muncul bila keduanya terisi. `FACEBOOK_REDIRECT_URI` hanya bila alamatnya bukan `/auth/facebook/callback` |
+| `LLM_BASE_URL`, `LLM_MODEL` | Untuk agen AI | Alamat dan model LLM dengan API yang kompatibel dengan OpenAI. Untuk Ollama di komputer yang sama: `http://localhost:11434/v1` dan `qwen3:8b` |
+| `LLM_API_KEY` | Untuk agen AI | Kosongkan untuk Ollama; isi bila penyedianya memakai kunci |
 
 Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`, `SESSION_SECURE_COOKIE`), lalu jalankan `php artisan config:cache`.
 
-Variabel `LLM_*` dan `AGENT_*` disiapkan untuk agen AI dan belum dipakai halaman mana pun. Penjelasannya ada di [docs/AGENT.md](docs/AGENT.md#61-konfigurasi).
+Variabel `LLM_*` lainnya dan `AGENT_*`, seperti batas diskon dan batas pemakaian, sudah punya nilai bawaan. Penjelasannya ada di [docs/AGENT.md](docs/AGENT.md#61-konfigurasi).
 
 ## Cara menjalankan
 
@@ -126,6 +132,13 @@ Test memakai SQLite di memori, jadi tidak menyentuh basis data Anda selama konfi
 5. Buka **History** untuk melihat tiket QR. Akun `penonton1` sudah punya contoh booking lunas.
 6. Masuk sebagai admin di `/admin/login`, lalu buka **Scan Ticket** untuk memindai tiket.
 
+Mencoba agen AI (membutuhkan `LLM_BASE_URL` dan antrean yang berjalan; `composer dev` sudah menjalankan antreannya):
+
+1. Masuk sebagai admin, lalu buka **Asisten**.
+2. Tulis `Isi jadwal sepi minggu depan, diskon maksimal 30%.`, pilih periode jadwalnya, lalu tekan **Jalankan asisten**.
+3. Lihat rencana dan langkahnya, lalu periksa angka di kartu usulan.
+4. Tekan **Setujui** atau **Tolak**. Bila disetujui, diskonnya hanya berlaku di jadwal yang tercantum.
+
 ## Akun demo
 
 | Peran | Email | Halaman masuk |
@@ -150,4 +163,10 @@ Lisensi: PERLU KONFIRMASI. Berkas `LICENSE` belum ada.
 - Laravel, Filament, Livewire, Inertia, React, Tailwind CSS, Radix UI, Lucide, dan pustaka lain di `composer.json` serta `package.json`
 - Pembayaran: Midtrans. Sebagian gambar latar: Unsplash
 - Film, orang, produk, dan artikel dari `DemoSeeder` seluruhnya fiktif
-- Alat bantu AI: Claude Code, dipakai untuk audit dan dokumentasi. Pemakaian lain: PERLU KONFIRMASI
+
+### Deklarasi alat bantu AI
+
+- **Claude Code (Anthropic)** dipakai untuk audit, perancangan, dokumentasi, serta menulis sebagian besar kode dan test yang ditambahkan sejak 25 Desember 2026, termasuk agen AI. Alat ini juga membantu perintah akun demo pada 11 Desember 2026.
+- **Claude (claude.ai)** dipakai untuk *brainstorming* ide, menyusun *prompt*, dan meninjau rencana serta dokumen.
+- Tim menentukan prioritas, mencoba hasilnya di browser, dan menyetujui setiap perubahan sebelum di-*commit*.
+- Commit yang dibantu memuat baris `Co-Authored-By: Claude`.

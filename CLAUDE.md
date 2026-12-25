@@ -32,6 +32,7 @@ Versi dari berkas lock:
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
+| `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
 | `app/Models/` | 17 model; `Booking`, `Promo`, `Post`, `PostComment` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
@@ -49,7 +50,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 176 test, sekitar 1 menit
+php artisan test              # 198 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

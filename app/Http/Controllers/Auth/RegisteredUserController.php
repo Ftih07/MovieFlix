@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PreviousPage;
 use App\Services\SocialLoginService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -19,8 +20,10 @@ class RegisteredUserController extends Controller
     /**
      * Show the registration page.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        PreviousPage::rememberForLogin($request);
+
         return Inertia::render('auth/register', [
             'socialProviders' => SocialLoginService::enabledProviders(),
         ]);

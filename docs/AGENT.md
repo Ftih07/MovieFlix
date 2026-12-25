@@ -192,6 +192,8 @@ Ringkasan terdiri dari dua bagian:
 
 Bagian kedua dihitung dari basis data, bukan dari kalimat LLM. Admin tetap melihat jadwal yang terlewat walaupun LLM menulis bahwa semuanya sudah selesai.
 
+Jumlahnya dicatat di `coverage` saat run selesai. Daftar jadwal yang belum diusulkan dihitung ulang setiap kali halaman dibuka, jadi jadwal yang sesudah itu sudah diusulkan, sudah terisi, atau sudah mulai tidak ditawarkan lagi. Halaman menyebut berapa yang hilang karena itu.
+
 ### 5.2 Batas run
 
 | Batas | Nilai awal |

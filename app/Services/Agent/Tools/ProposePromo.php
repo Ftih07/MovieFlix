@@ -81,7 +81,7 @@ class ProposePromo implements AgentTool
 
         $discount = $shows->first()->discountPercent;
         $this->rejectOtherDiscount($arguments['name'], $discount);
-        $evidence = $shows->map($this->evidence(...));
+        $evidence = $shows->map->toEvidence();
         $problem = PromoName::problem($arguments['name'], $evidence, $context->report()->showtimes->pluck('movie')->unique()->all());
 
         if ($problem !== null) {
@@ -132,22 +132,5 @@ class ProposePromo implements AgentTool
         if (Collection::make($matches[1])->contains(fn (string $percent) => (float) strtr($percent, ',', '.') !== (float) $discount)) {
             throw new ToolRejected("Nama promo menyebut diskon yang salah. Diskonnya {$discount}%.");
         }
-    }
-
-    /** @return array<string, mixed> Angka yang dilihat admin dan diperiksa lagi saat disetujui */
-    private function evidence(ShowtimeOccupancy $show): array
-    {
-        return [
-            'id' => $show->id,
-            'movie' => $show->movie,
-            'studio' => $show->studio,
-            'starts_at' => $show->startsAt->toDateTimeString(),
-            'price' => $show->price,
-            'capacity' => $show->capacity,
-            'sold' => $show->sold,
-            'occupancy' => $show->occupancy,
-            'baseline' => $show->baseline,
-            'history_count' => $show->historyCount,
-        ];
     }
 }

@@ -10,6 +10,12 @@ final readonly class OccupancyReport
     /** @param Collection<int, ShowtimeOccupancy> $showtimes Semua jadwal yang belum mulai, urut waktu */
     public function __construct(public Collection $showtimes) {}
 
+    /** @param array<int, int> $ids */
+    public function only(array $ids): self
+    {
+        return new self($this->showtimes->whereIn('id', $ids)->values());
+    }
+
     /** @return Collection<int, ShowtimeOccupancy> */
     public function needsPromo(): Collection
     {

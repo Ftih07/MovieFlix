@@ -3,7 +3,6 @@
 namespace App\Services\Agent;
 
 use App\Models\AgentRun;
-use Carbon\CarbonImmutable;
 
 /** Keadaan satu run yang dipakai bersama oleh semua tool-nya. */
 class AgentContext
@@ -21,10 +20,7 @@ class AgentContext
     /** Dihitung sekali per run, supaya angka yang dibaca LLM sama dengan angka di usulannya. */
     public function report(): OccupancyReport
     {
-        return $this->report ??= $this->occupancy->report(
-            new Period(CarbonImmutable::parse($this->run->date_from), CarbonImmutable::parse($this->run->date_to)),
-            $this->run->max_discount_percent,
-        );
+        return $this->report ??= $this->occupancy->reportForRun($this->run);
     }
 
     public function markCompleted(string $tool): void

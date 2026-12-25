@@ -28,4 +28,21 @@ final readonly class ShowtimeOccupancy
         public ?string $group,
         public ?int $discountPercent,
     ) {}
+
+    /** @return array<string, mixed> Angka yang dilihat admin dan diperiksa lagi saat disetujui */
+    public function toEvidence(): array
+    {
+        return [
+            'id' => $this->id,
+            'movie' => $this->movie,
+            'studio' => $this->studio,
+            'starts_at' => $this->startsAt->toDateTimeString(),
+            'price' => $this->price,
+            'capacity' => $this->capacity,
+            'sold' => $this->sold,
+            'occupancy' => $this->occupancy,
+            'baseline' => $this->baseline,
+            'history_count' => $this->historyCount,
+        ];
+    }
 }

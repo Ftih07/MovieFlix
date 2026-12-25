@@ -3,6 +3,7 @@
 namespace App\Services\Agent;
 
 use App\Models\AgentProposal;
+use App\Models\AgentRun;
 use App\Models\Showtime;
 use App\Models\Ticket;
 use Carbon\CarbonImmutable;
@@ -77,6 +78,15 @@ class OccupancyService
                 discountPercent: $group !== null ? $tiers->discountFor($group, $maxDiscountPercent) : null,
             );
         })->values());
+    }
+
+    /** @throws InvalidArgumentException bila pengaturan agen salah */
+    public function reportForRun(AgentRun $run): OccupancyReport
+    {
+        return $this->report(
+            new Period(CarbonImmutable::parse($run->date_from), CarbonImmutable::parse($run->date_to)),
+            $run->max_discount_percent,
+        );
     }
 
     /**

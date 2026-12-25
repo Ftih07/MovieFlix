@@ -23,6 +23,7 @@
         .agen-rincian dd { font-weight: 500; }
         .agen-jadwal > summary { cursor: pointer; font-size: .875rem; font-weight: 500; }
         .agen-langkah > .agen-jadwal { flex-basis: 100%; min-width: 0; }
+        .agen-kelompok { margin-top: .5rem; }
         .agen-tabel { overflow-x: auto; margin-top: .5rem; }
         .agen-tabel table { width: 100%; font-size: .8125rem; border-collapse: collapse; }
         .agen-tabel :is(th, td) { padding: .375rem .75rem .375rem 0; text-align: start; white-space: nowrap; border-bottom: 1px solid rgb(128 128 128 / .2); }
@@ -79,24 +80,7 @@
 
                             <details class="agen-jadwal" wire:ignore.self>
                                 <summary>{{ $shows->count() }} jadwal, {{ $shows->unique('movie')->count() }} film</summary>
-                                <div class="agen-tabel">
-                                    <table>
-                                        <thead><tr><th>Film</th><th>Studio</th><th>Jadwal</th><th>Harga</th><th>Kursi terjual</th><th>Rata-rata 28 hari</th></tr></thead>
-                                        <tbody>
-                                            @foreach ($shows as $show)
-                                                <tr>
-                                                    <td>{{ $show['movie'] }}</td>
-                                                    <td>{{ $show['studio'] }}</td>
-                                                    <td>{{ $this->dateTime($show['starts_at']) }}</td>
-                                                    <td>Rp{{ number_format($show['price'], 0, ',', '.') }}</td>
-                                                    <td>{{ $show['sold'] }} dari {{ $show['capacity'] }}</td>
-                                                    <td>{{ str_replace('.', ',', (string) $show['baseline']) }}%</td>
-                                                </tr>
-                                            @endforeach
-                                        </tbody>
-                                    </table>
-                                    <p class="agen-redup">Angka dari server saat diusulkan, dan diperiksa lagi saat Anda menyetujui.</p>
-                                </div>
+                                @include('filament.assistant.showtime-table', ['note' => 'Angka dari server saat diusulkan, dan diperiksa lagi saat Anda menyetujui.'])
                             </details>
 
                             <div class="agen-angka">
@@ -193,6 +177,25 @@
                             <x-filament::badge color="gray">{{ count($run->coverage['targeted'] ?? []) }} sudah punya promo atau usulan</x-filament::badge>
                             <x-filament::badge color="gray">{{ count($run->coverage['insufficient']) }} riwayatnya kurang</x-filament::badge>
                         </div>
+                    </div>
+                @endif
+
+                @if ($missedCount = count($run->coverage['missed'] ?? []))
+                    @php($groups = $this->missedGroups($run))
+                    @php($handled = $missedCount - ($groups?->flatten(1)->count() ?? 0))
+                    <div class="agen-blok">
+                        <h3 class="agen-judul">Jadwal sepi yang belum diusulkan</h3>
+                        @if ($groups === null)
+                            <p class="agen-redup">Daftarnya tidak bisa dihitung. Rinciannya ada di log server.</p>
+                        @elseif ($groups->isEmpty())
+                            <p class="agen-redup">Semuanya tidak perlu promo lagi: sudah diusulkan atau punya promo, sudah terisi, atau sudah mulai.</p>
+                        @else
+                            <p class="agen-redup">Kirim instruksi baru bila jadwal ini perlu dibuatkan promo.</p>
+                            @include('filament.assistant.quiet-groups')
+                            @if ($handled > 0)
+                                <p class="agen-redup agen-kelompok">{{ $handled }} jadwal lainnya tidak perlu promo lagi: sudah diusulkan atau punya promo, sudah terisi, atau sudah mulai.</p>
+                            @endif
+                        @endif
                     </div>
                 @endif
 

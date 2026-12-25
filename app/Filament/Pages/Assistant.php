@@ -10,10 +10,13 @@ use App\Models\User;
 use App\Rules\NoContactDetails;
 use App\Services\Agent\DiscountTiers;
 use App\Services\Agent\InstructionCheck;
+use App\Services\Agent\OccupancyReport;
+use App\Services\Agent\OccupancyService;
 use App\Services\Agent\Period;
 use App\Services\Agent\PeriodResolver;
 use App\Services\Agent\PromoName;
 use App\Services\Agent\ProposalExecutor;
+use App\Services\Agent\ShowtimeOccupancy;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -172,6 +175,29 @@ class Assistant extends Page
     public function latestRun(): ?AgentRun
     {
         return AgentRun::with('steps')->where('user_id', auth()->id())->latest('id')->first();
+    }
+
+    /**
+     * Jadwal sepi di periode run terakhir menurut keadaan sekarang, dihitung server tanpa AI.
+     *
+     * Null bila tidak bisa dihitung, supaya kartu usulan di halaman yang sama tetap bisa dipakai.
+     */
+    #[Computed]
+    public function currentReport(): ?OccupancyReport
+    {
+        try {
+            return app(OccupancyService::class)->reportForRun($this->latestRun);
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /** @return Collection<string, Collection<int, ShowtimeOccupancy>>|null Jadwal yang dilewatkan AI dan sekarang masih perlu promo */
+    public function missedGroups(AgentRun $run): ?Collection
+    {
+        return $this->currentReport?->only($run->coverage['missed'])->groups();
     }
 
     /** @return array{label: string, color: string} */

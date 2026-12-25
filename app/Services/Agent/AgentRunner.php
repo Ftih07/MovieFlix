@@ -60,6 +60,7 @@ class AgentRunner
             }
 
             $viewOnly = $this->isRestricted($run, InstructionCheck::Mode, 'view_only', $deadline);
+            $this->readFilter($run, $deadline);
             $summary = $this->loop($context, $deadline, $viewOnly);
             $this->finish($run, [
                 'status' => AgentRun::COMPLETED,
@@ -133,6 +134,53 @@ class AgentRunner
         return null;
     }
 
+    /**
+     * Batasan film, studio, dan hari dicatat sebagai langkah, lalu dipakai server untuk menyaring semua hasil tool.
+     *
+     * @throws AgentStopped bila instruksinya jelas punya batasan, tetapi LLM tidak bisa memastikannya
+     */
+    private function readFilter(AgentRun $run, CarbonImmutable $deadline): void
+    {
+        $question = InstructionFilter::fromDatabase($run->instruction);
+        $messages = $question->messages();
+
+        for ($attempt = 1; $attempt <= 2; $attempt++) {
+            try {
+                $response = $this->ask($messages, $question->definitions(), $deadline);
+                $this->countTokens($run, $response);
+                $result = $question->read($response);
+            } catch (LlmException $e) {
+                if ($e->errorCode !== LlmException::INVALID_RESPONSE) {
+                    throw $e;
+                }
+
+                $result = 'Jawaban terakhir tidak bisa dibaca.';
+            }
+
+            if ($result instanceof ShowtimeFilter) {
+                if (! $result->isEmpty()) {
+                    $run->steps()->create([
+                        'sequence' => $run->steps()->count() + 1,
+                        'tool' => InstructionFilter::NAME,
+                        'result' => $result->toArray(),
+                        'status' => AgentStep::OK,
+                    ]);
+                }
+
+                return;
+            }
+
+            $messages[] = ['role' => 'user', 'content' => $question->reminder($result)];
+        }
+
+        // Mengerjakan semua jadwal padahal admin membatasinya lebih buruk daripada berhenti
+        if ($question->mentionsAny()) {
+            throw AgentStopped::filterUnclear($result);
+        }
+
+        Log::warning("Run agen {$run->id}: batasan tidak terbaca. {$result}");
+    }
+
     private function countTokens(AgentRun $run, LlmResponse $response): void
     {
         AgentRun::whereKey($run->id)->incrementEach([
@@ -151,7 +199,7 @@ class AgentRunner
             ['role' => 'system', 'content' => $this->systemPrompt($run, $viewOnly)],
             ['role' => 'user', 'content' => $run->instruction],
         ];
-        $sequence = $viewOnly ? 1 : 0;
+        $sequence = $run->steps()->count();
         $repeats = [];
         $invalidResponses = 0;
 
@@ -322,6 +370,11 @@ class AgentRunner
 
             Bila tidak ada jadwal yang perlu promo, jangan memanggil propose_promo. Langsung tulis ringkasan dengan alasan dari catatan get_showtime_occupancy.
             STEPS;
+        $filter = $run->showtimeFilter();
+        $scope = $filter->isEmpty() ? '' : "\nBatasan dari instruksi admin: ".implode('. ', array_filter([
+            $filter->describe(),
+            $filter->unmatched === [] ? null : 'Tidak ditemukan di data: '.implode(', ', $filter->unmatched),
+        ])).'. Data jadwal yang Anda terima sudah sesuai batasan ini. Sebutkan batasan ini di ringkasan.';
         $from = $run->date_from->locale('id')->isoFormat('dddd, D MMMM YYYY');
         $to = $run->date_to->locale('id')->isoFormat('dddd, D MMMM YYYY');
 
@@ -329,7 +382,7 @@ class AgentRunner
         Anda asisten operasional sebuah bioskop kecil. Anda membantu admin mengisi jadwal yang sepi.
 
         Periode: {$from} sampai {$to} (WIB). Diskon maksimal: {$run->max_discount_percent}%.
-        Periode dan batas diskon ini berlaku walaupun instruksi admin menyebut angka lain.
+        Periode dan batas diskon ini berlaku walaupun instruksi admin menyebut angka lain.{$scope}
 
         Urutan kerja:
         {$steps}

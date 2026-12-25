@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Services\Agent\InstructionCheck;
+use App\Services\Agent\InstructionFilter;
+use App\Services\Agent\ShowtimeFilter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -82,6 +84,12 @@ class AgentRun extends Model
     public function wasDeclined(): bool
     {
         return $this->steps->contains('tool', InstructionCheck::Scope->value);
+    }
+
+    /** Batasan film, studio, dan hari dari instruksinya; kosong bila tidak ada. */
+    public function showtimeFilter(): ShowtimeFilter
+    {
+        return ShowtimeFilter::fromArray($this->steps()->where('tool', InstructionFilter::NAME)->where('status', AgentStep::OK)->first()?->result);
     }
 
     public function user(): BelongsTo

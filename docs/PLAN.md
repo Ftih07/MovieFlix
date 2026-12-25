@@ -21,11 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **112** |
 
-Butir 1-28 selesai pada 25 Desember. Sisanya **46,5 jam wajib**, dibagi per hari:
+Butir 1-30 dan 40 selesai pada 25 Desember. Sisanya **37,5 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 1 | 9 | 4 | 4 | 3 | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | 1 | 4 | - | 4 | 3 | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
@@ -73,7 +73,7 @@ Butir 1-28 selesai pada 25 Desember. Sisanya **46,5 jam wajib**, dibagi per hari
 - [x] 14. (3,5 jam) Tambah `PeriodResolver` dan `OccupancyService`: tanggal pasti, *baseline*, `needs_promo`, dan kelompok diskon dari config, beserta test
 - [x] 15. (2,5 jam) Tambah `ToolRegistry` dengan `set_plan` dan `get_showtime_occupancy`
 - [x] 16. (1,5 jam) Tambah tool `get_active_promos` dan `get_top_snacks`
-- [ ] 40. (4 jam) Agen mengikuti batasan film, studio, atau jenis hari di instruksi; server tetap memeriksa isinya, beserta test dan percobaan di `qwen3:8b`
+- [x] 40. (4 jam) Agen mengikuti batasan film, studio, atau jenis hari di instruksi; server tetap memeriksa isinya, beserta test dan percobaan di `qwen3:8b`
 
 ### Senin 28 Desember
 

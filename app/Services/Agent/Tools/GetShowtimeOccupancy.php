@@ -35,6 +35,7 @@ class GetShowtimeOccupancy implements AgentTool
     {
         $report = $context->report();
         $targeted = $report->alreadyTargeted()->count();
+        $filter = $context->run->showtimeFilter();
         $groups = $report->groups()->map(fn (Collection $shows, string $group) => array_filter([
             'group' => $group,
             'discount_percent' => $shows->first()->discountPercent,
@@ -44,6 +45,8 @@ class GetShowtimeOccupancy implements AgentTool
         ]))->values()->all();
 
         return array_filter([
+            'filter' => $filter->describe() ?: null,
+            'filter_not_found' => $filter->unmatched ?: null,
             'showtimes_in_period' => $report->showtimes->count(),
             'needs_promo' => $report->needsPromo()->count(),
             'already_targeted' => $targeted,
@@ -52,6 +55,7 @@ class GetShowtimeOccupancy implements AgentTool
             // Hanya fakta; perintah di sini bisa disalin LLM ke ringkasan untuk admin
             'note' => match (true) {
                 $groups !== [] => null,
+                $report->showtimes->isEmpty() && ! $filter->isEmpty() => 'Tidak ada jadwal di periode ini yang sesuai batasan di instruksi admin.',
                 $report->showtimes->isEmpty() => 'Belum ada jadwal tayang di periode ini.',
                 $targeted > 0 => "Tidak ada jadwal lain yang perlu promo, karena {$targeted} jadwal sepi sudah punya promo atau usulan yang menunggu keputusan admin.",
                 default => 'Tidak ada jadwal yang perlu promo di periode ini.',

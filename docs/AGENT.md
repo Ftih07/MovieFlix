@@ -27,6 +27,7 @@ Prinsipnya: **angka dan aturan dihitung backend; LLM merencanakan, memilih, dan 
 |---|---|
 | Tanggal pasti dari "minggu depan" | Backend |
 | Jadwal mana yang sepi (`needs_promo`) | Backend |
+| Batasan film, studio, dan hari di instruksi | LLM membaca kalimatnya; backend mencocokkan namanya dan menyaring jadwalnya |
 | Besar diskon, batas potongan, kuota, masa berlaku | Backend |
 | Daftar jadwal di setiap kelompok diskon | Backend |
 | Daftar jadwal yang belum diusulkan di ringkasan | Backend |
@@ -128,7 +129,7 @@ Semua angka hanya menghitung booking berstatus `paid`. Semua argumen divalidasi 
 
 `get_sales_summary` dari rancangan sebelumnya dilepas; tidak dibutuhkan untuk usulan promo.
 
-Tool ada di `app/Services/Agent/Tools/` dan didaftarkan di `ToolRegistry::default()`. Registry memeriksa nama dan argumen sebelum tool berjalan. Argumen yang tidak dikenal dibuang dan dicatat; kesalahan tak terduga masuk ke log server, dan LLM hanya menerima pesan umum. `get_showtime_occupancy` menampilkan paling banyak 30 jadwal per kelompok, tetapi jumlahnya selalu lengkap.
+Tool ada di `app/Services/Agent/Tools/` dan didaftarkan di `ToolRegistry::default()`. Registry memeriksa nama dan argumen sebelum tool berjalan. Argumen yang tidak dikenal dibuang dan dicatat; kesalahan tak terduga masuk ke log server, dan LLM hanya menerima pesan umum. `get_showtime_occupancy` menampilkan paling banyak 30 jadwal per kelompok, tetapi jumlahnya selalu lengkap. Bila instruksinya punya batasan (bagian 5), hasilnya hanya berisi jadwal yang sesuai, disertai `filter` dan `filter_not_found`.
 
 `get_active_promos` membaca tabel `promos` langsung, bukan lewat model `Promo`, karena model itu menulis `is_active` setiap kali dibaca. Status aktif dinilai dari tanggal dan kuota. `target_showtimes` berisi `all` atau jumlah jadwal targetnya.
 
@@ -164,11 +165,18 @@ Admin (halaman Filament) -> hitung periode -> AgentRun: queued -> job RunAgent
    - Apakah admin ingin dibuatkan usulan atau hanya melihat? Bila hanya melihat, `propose_promo` tidak diberikan ke LLM dan ditolak bila tetap dipanggil.
 
    Jawaban yang tidak terbaca ditanyakan sekali lagi. Bila tetap tidak terbaca, run berjalan seperti biasa.
-4. Panggilan pertama ke tool harus `set_plan`. Bila tidak, runner mengembalikan kesalahan terstruktur dan meminta rencana.
+4. `InstructionFilter` meminta LLM mencatat batasan film, studio, atau hari, misalnya "akhir pekan kecuali Studio 1", lalu server memeriksanya:
+   - Nama atau hari yang tidak ada di instruksi ditolak, dan yang disebut di instruksi tidak boleh terlewat.
+   - Nama dicocokkan ke data, termasuk salah ketik kecil. Nama yang tidak ada ditampilkan sebagai "Tidak ditemukan di data", bukan diganti dengan semua jadwal.
+   - "Hari kerja" berarti Senin-Kamis dan "akhir pekan" berarti Jumat-Minggu, sama dengan slot di 3.2.
+   - Jawaban yang ditolak ditanyakan sekali lagi. Bila tetap tidak jelas padahal instruksinya menyebut batasan, run berhenti dengan `filter_unclear`. Bila instruksinya tidak menyebut apa pun, run mengerjakan semua jadwal.
+
+   Batasannya disimpan sebagai langkah `set_filter` di `agent_steps` dan berlaku untuk hasil tool, usulan, dan ringkasan server. Halaman menampilkannya di baris "Cakupan". Batasan lain, misalnya jam tayang atau genre, belum didukung.
+5. Panggilan pertama ke tool harus `set_plan`. Bila tidak, runner mengembalikan kesalahan terstruktur dan meminta rencana.
    Ringkasan juga belum diterima sebelum `set_plan` dan `get_showtime_occupancy` berhasil dipanggil; runner menjelaskan apa yang kurang dan LLM melanjutkan.
-5. Setiap tool call dicatat di `agent_steps` beserta argumen, ringkasan hasil, dan durasinya.
-6. Usulan yang lolos validasi ditahan di memori. Semuanya disimpan dalam satu transaksi di akhir run, jadi run yang gagal tidak meninggalkan usulan setengah jadi.
-7. Halaman admin membaca kemajuan dengan *polling*.
+6. Setiap tool call dicatat di `agent_steps` beserta argumen, ringkasan hasil, dan durasinya.
+7. Usulan yang lolos validasi ditahan di memori. Semuanya disimpan dalam satu transaksi di akhir run, jadi run yang gagal tidak meninggalkan usulan setengah jadi.
+8. Halaman admin membaca kemajuan dengan *polling*.
 
 Contoh urutan untuk instruksi di bagian 1:
 
@@ -349,6 +357,13 @@ Tabel lain tidak berubah selama run, dan satu usulan yang disetujui menjadi satu
 
 Dua ringkasan yang salah juga diperbaiki lewat catatan dari `get_showtime_occupancy`: "semua jadwal sudah terisi" padahal jadwalnya ditahan usulan lain, atau padahal periodenya belum punya jadwal. Catatan itu hanya berisi fakta, karena LLM pernah menyalin perintah di dalamnya ke ringkasan untuk admin.
 
+**Uji batasan instruksi** (25 Desember 2026, `qwen3:8b`, satu putaran per kalimat). Pada percobaan pertama, 33 dari 37 kalimat dibaca benar. Yang salah diperbaiki di server: film ditulis di kolom studio, "minggu depan" dianggap hari Minggu, dan kata umum dianggap nama studio. Sesudahnya 37 dari 37 benar.
+
+Lalu 26 kalimat baru yang belum pernah dipakai menyetel kode: 24 benar. Satu kalimat dengan dua studio berhenti karena kesalahan di server, dan satu lagi hanya salah tampilan. Setelah keduanya diperbaiki, 26 dari 26 benar.
+
+- Beberapa jawaban pertama masih salah, misalnya mencatat hari yang tidak diminta. Semuanya ditolak server dan sebagian besar benar di jawaban kedua.
+- Pada run utuh, tidak ada usulan yang keluar dari batasannya. Model masih bisa melewatkan satu kelompok diskon dan menulis alasan yang keliru; hitungan server tetap menampilkan jadwalnya sebagai belum diusulkan.
+
 ### 6.3 Catatan Gemini
 
 Belum diuji; dijadwalkan 26 Desember. Dari dokumentasi resmi:
@@ -454,6 +469,7 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 | Respons LLM tidak bisa dibaca | Kesalahan dikirim balik ke LLM; setelah 2 kali berturut-turut, run `failed` | `llm_invalid_response` |
 | Tool tidak dikenal atau argumen salah | Ditolak, dicatat, dan LLM mendapat pesan kesalahan untuk diperbaiki | - |
 | Tool yang sama dipanggil dengan argumen sama 3 kali | Run `failed` | `loop_detected` |
+| Instruksi menyebut film, studio, atau hari, tetapi batasannya tidak bisa dipastikan | Setelah 2 kali bertanya, run `failed`. Admin diminta menulis ulang instruksinya; tidak ada usulan untuk semua jadwal | `filter_unclear` |
 | Batas putaran atau waktu habis | Run `failed`; usulan yang tertahan tidak disimpan | `limit_reached` |
 | Tidak ada jadwal `needs_promo` | Run `completed` tanpa usulan, dengan penjelasan | - |
 | LLM berhenti sebelum semua kelompok diusulkan | Run `completed`; jadwal yang terlewat tampil di ringkasan | - |
@@ -484,6 +500,7 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | Klien LLM | `reasoning_effort` terkirim; pesan asisten dikirim balik utuh; *timeout* menjadi kesalahan yang dikenali |
 | Privasi | Nama, email, dan kode booking dari data uji tidak muncul di pesan yang dikirim ke LLM |
 | Pemeriksaan instruksi | Instruksi di luar tugas berhenti sebelum rencana; "hanya melihat" tidak bisa menghasilkan usulan; jawaban yang tidak terbaca tetap dikerjakan |
+| Batasan instruksi (`InstructionFilterTest`) | Usulan hanya berisi jadwal yang sesuai; batasan karangan LLM dan batasan yang terlewat ditolak; nama yang tidak ada tidak diganti dengan semua jadwal |
 | Loop | Rencana wajib; urutan tool tercatat; berhenti di batas putaran; pengulangan terdeteksi |
 | Larangan | Nama tool untuk harga, lunas, hapus, dan pesan ditolak; tabel terkait tidak berubah. Satu run utuh hanya menulis ke tabel agen (`AgentSafetyTest`; tool baru harus ikut dipanggil di sana) |
 | Usulan | Kelompok ganda, kelompok kosong, dan usulan sebelum membaca data ditolak; diskon kiriman LLM diabaikan |

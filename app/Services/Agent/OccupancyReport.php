@@ -16,6 +16,11 @@ final readonly class OccupancyReport
         return new self($this->showtimes->whereIn('id', $ids)->values());
     }
 
+    public function matching(ShowtimeFilter $filter): self
+    {
+        return new self($this->showtimes->filter($filter->matches(...))->values());
+    }
+
     /** @return Collection<int, ShowtimeOccupancy> */
     public function needsPromo(): Collection
     {

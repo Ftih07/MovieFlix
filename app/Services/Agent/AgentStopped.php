@@ -24,6 +24,12 @@ class AgentStopped extends RuntimeException
         return new self('budget_exceeded', $message);
     }
 
+    /** Instruksinya menyebut film, studio, atau hari, tetapi LLM tidak bisa memastikan batasannya. */
+    public static function filterUnclear(string $message): self
+    {
+        return new self('filter_unclear', $message);
+    }
+
     /** LLM mengulang permintaan yang sama. */
     public static function loopDetected(string $message): self
     {

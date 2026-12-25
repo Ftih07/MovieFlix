@@ -3,6 +3,7 @@
 namespace Tests\Support;
 
 use App\Services\Agent\InstructionCheck;
+use App\Services\Agent\InstructionFilter;
 use App\Services\Agent\LlmClient;
 use App\Services\Agent\LlmResponse;
 use Closure;
@@ -34,6 +35,16 @@ class FakeLlmClient implements LlmClient
      */
     public array $checkAnswers = [];
 
+    /**
+     * Pertanyaan InstructionFilter; juga tidak dihitung di $requests.
+     *
+     * @var array<int, array{messages: array<int, array<string, mixed>>, tools: array<int, array<string, mixed>>, maxSeconds: int|null}>
+     */
+    public array $filters = [];
+
+    /** @var array<int, LlmResponse|Throwable> Jawaban InstructionFilter berurutan; sesudahnya berarti tanpa batasan */
+    public array $filterAnswers = [];
+
     /** @var array<int, LlmResponse|Throwable|Closure> */
     private array $script;
 
@@ -48,6 +59,13 @@ class FakeLlmClient implements LlmClient
 
     public function chat(array $messages, array $tools, ?int $maxSeconds = null): LlmResponse
     {
+        if (($tools[0]['function']['name'] ?? '') === InstructionFilter::NAME) {
+            $this->filters[] = ['messages' => $messages, 'tools' => $tools, 'maxSeconds' => $maxSeconds];
+            $answer = array_shift($this->filterAnswers) ?? self::filter();
+
+            return $answer instanceof Throwable ? throw $answer : $answer;
+        }
+
         if (InstructionCheck::tryFrom($tools[0]['function']['name'] ?? '') !== null) {
             $this->checks[] = ['messages' => $messages, 'tools' => $tools, 'maxSeconds' => $maxSeconds];
 
@@ -90,6 +108,22 @@ class FakeLlmClient implements LlmClient
             'role' => 'assistant',
             'content' => null,
             'tool_calls' => [['id' => 'call_cek', 'type' => 'function', 'function' => ['name' => $check->value, 'arguments' => $arguments]]],
+        ]]]]));
+    }
+
+    /**
+     * Jawaban InstructionFilter tanpa token, dengan kolom kosong untuk yang tidak disebut.
+     *
+     * @param  array<string, mixed>  $fields
+     */
+    public static function filter(array $fields = []): LlmResponse
+    {
+        $empty = array_fill_keys(['only_movies', 'only_studios', 'only_days', 'except_movies', 'except_studios', 'except_days'], []);
+
+        return LlmResponse::fromJson((string) json_encode(['choices' => [['message' => [
+            'role' => 'assistant',
+            'content' => null,
+            'tool_calls' => [['id' => 'call_batasan', 'type' => 'function', 'function' => ['name' => InstructionFilter::NAME, 'arguments' => json_encode($fields + $empty)]]],
         ]]]]));
     }
 

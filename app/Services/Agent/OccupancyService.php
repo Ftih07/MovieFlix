@@ -80,13 +80,17 @@ class OccupancyService
         })->values());
     }
 
-    /** @throws InvalidArgumentException bila pengaturan agen salah */
+    /**
+     * Hanya jadwal yang sesuai batasan di instruksinya.
+     *
+     * @throws InvalidArgumentException bila pengaturan agen salah
+     */
     public function reportForRun(AgentRun $run): OccupancyReport
     {
         return $this->report(
             new Period(CarbonImmutable::parse($run->date_from), CarbonImmutable::parse($run->date_to)),
             $run->max_discount_percent,
-        );
+        )->matching($run->showtimeFilter());
     }
 
     /**

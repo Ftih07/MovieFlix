@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Rules\NoContactDetails;
 use App\Services\Agent\DiscountTiers;
 use App\Services\Agent\InstructionCheck;
+use App\Services\Agent\InstructionFilter;
 use App\Services\Agent\OccupancyReport;
 use App\Services\Agent\OccupancyService;
 use App\Services\Agent\Period;
@@ -17,6 +18,7 @@ use App\Services\Agent\PromoName;
 use App\Services\Agent\ProposalExecutor;
 use App\Services\Agent\RunRefused;
 use App\Services\Agent\RunStarter;
+use App\Services\Agent\ShowtimeFilter;
 use App\Services\Agent\ShowtimeOccupancy;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -80,7 +82,7 @@ class Assistant extends Page
                     Textarea::make('instruction')
                         ->label('Apa yang perlu dikerjakan?')
                         ->placeholder('Contoh: Isi jadwal sepi minggu depan, diskon maksimal 30%.')
-                        ->helperText('Dikirim ke layanan AI. Jangan menulis data pelanggan.')
+                        ->helperText('Boleh dibatasi ke film, studio, atau hari tertentu. Dikirim ke layanan AI, jadi jangan menulis data pelanggan.')
                         ->required()
                         ->trim()
                         ->maxLength(500)
@@ -228,6 +230,7 @@ class Assistant extends Page
             'loop_detected' => 'AI mengulang langkah yang sama berulang kali, jadi pekerjaannya dihentikan. Coba lagi dengan instruksi yang lebih jelas.',
             'limit_reached' => 'Batas waktu atau batas langkah habis sebelum pekerjaannya selesai. Coba periode yang lebih pendek.',
             'budget_exceeded' => 'Batas pemakaian AI hari ini sudah habis. Bisa dipakai lagi besok, atau minta pengelola server menaikkan batasnya.',
+            'filter_unclear' => 'Batasan di instruksi (film, studio, atau hari) tidak bisa dipastikan AI. Tulis lebih sederhana, misalnya: Isi jadwal sepi Studio 2 di akhir pekan.',
             'worker_timeout' => $run->started_at === null
                 ? 'Antrean di server tidak berjalan, jadi pekerjaannya tidak sempat dimulai. Minta pengelola server menjalankannya, lalu coba lagi.'
                 : 'Pekerjaan terhenti di server sebelum selesai. Coba lagi.',
@@ -254,6 +257,7 @@ class Assistant extends Page
             'get_top_snacks' => 'Membaca snack terlaris',
             'propose_promo' => 'Mengusulkan promo',
             InstructionCheck::Scope->value, InstructionCheck::Mode->value => 'Memeriksa instruksi',
+            InstructionFilter::NAME => 'Memahami batasan',
             // AI bisa meminta tool apa saja; nama yang tidak dikenal selalu ditolak
             default => "Meminta {$step->tool}",
         };
@@ -271,6 +275,7 @@ class Assistant extends Page
         return match (true) {
             isset($result['out_of_scope']) => 'Di luar tugas asisten',
             isset($result['view_only']) => 'Hanya melihat, tanpa usulan',
+            $step->tool === InstructionFilter::NAME => $this->scopeText(ShowtimeFilter::fromArray($result)),
             isset($result['saved_steps']) => "{$result['saved_steps']} langkah",
             isset($result['needs_promo'], $result['showtimes_in_period']) => "{$result['needs_promo']} dari {$result['showtimes_in_period']} jadwal perlu promo"
                 .(empty($result['already_targeted']) ? '' : ", {$result['already_targeted']} sudah punya promo atau usulan"),
@@ -278,6 +283,17 @@ class Assistant extends Page
             isset($result['snacks']) => count($result['snacks']).' produk',
             isset($result['group'], $result['discount_percent'], $result['showtime_count']) => "Kelompok {$result['group']}: diskon {$result['discount_percent']}% untuk {$result['showtime_count']} jadwal",
             default => null,
+        };
+    }
+
+    /** Jadwal mana saja yang dikerjakan, menurut batasan di instruksinya. */
+    public function scopeText(ShowtimeFilter $filter): string
+    {
+        return match (true) {
+            // Yang diminta tidak ada di data
+            in_array([], $filter->only, true) => 'Tidak ada jadwal yang cocok',
+            $filter->describe() !== '' => ucfirst($filter->describe()),
+            default => 'Semua film, studio, dan hari',
         };
     }
 

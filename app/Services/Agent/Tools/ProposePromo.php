@@ -3,6 +3,7 @@
 namespace App\Services\Agent\Tools;
 
 use App\Models\AgentProposal;
+use App\Models\Movie;
 use App\Services\Agent\AgentContext;
 use App\Services\Agent\PromoName;
 use App\Services\Agent\ShowtimeOccupancy;
@@ -82,7 +83,7 @@ class ProposePromo implements AgentTool
         $discount = $shows->first()->discountPercent;
         $this->rejectOtherDiscount($arguments['name'], $discount);
         $evidence = $shows->map->toEvidence();
-        $problem = PromoName::problem($arguments['name'], $evidence, $context->report()->showtimes->pluck('movie')->unique()->all());
+        $problem = PromoName::problem($arguments['name'], $evidence, Movie::orderBy('id')->pluck('title')->all());
 
         if ($problem !== null) {
             throw new ToolRejected("{$problem} Pakai nama tanpa judul film dan hari, misalnya: Nonton Hemat {$discount}%.");

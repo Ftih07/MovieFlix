@@ -114,7 +114,17 @@
 
                 <div class="agen-blok">
                     <p class="agen-teks">“{{ $run->instruction }}”</p>
+                    @php($filter = $run->showtimeFilter())
+                    @if ($run->coverage || ! $filter->isEmpty())
+                        <p class="agen-redup">Cakupan: {{ $this->scopeText($filter) }}</p>
+                    @endif
                 </div>
+
+                @if ($filter->unmatched)
+                    <div class="agen-blok">
+                        <x-filament::callout color="warning" icon="heroicon-o-magnifying-glass" heading="Tidak ditemukan di data" :description="'Film atau studio ini tidak ada: '.implode(', ', $filter->unmatched).'. Periksa namanya, lalu kirim lagi instruksinya.'" />
+                    </div>
+                @endif
 
                 @if ($run->status === \App\Models\AgentRun::QUEUED)
                     <div class="agen-blok agen-redup" role="status">

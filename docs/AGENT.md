@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8. Pratinjau harga dan checkout belum mengirim jadwal ke `PromoService`, jadi promo bertarget belum berpengaruh di situs. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 

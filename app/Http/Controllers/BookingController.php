@@ -64,7 +64,10 @@ class BookingController extends Controller
             ->where(function ($query) {
                 $query->whereNull('quota')->orWhere('quota', '>', 0);
             })
-            ->get();
+            ->get()
+            // Kode yang pasti ditolak di jadwal ini tidak perlu ditawarkan
+            ->filter(fn ($promo) => $promo->appliesToShowtime($showtime))
+            ->values();
 
         return Inertia::render('Booking/SnackSelection', [
             'showtime' => $showtime,
@@ -99,7 +102,8 @@ class BookingController extends Controller
             count($request->seats),
             $request->promo_code,
             $request->use_points ?? false,
-            $user
+            $user,
+            $showtime
         );
 
         if (isset($calcResult['error'])) {
@@ -140,7 +144,8 @@ class BookingController extends Controller
             count($request->seats),
             $request->promo_code,
             $request->use_points ?? false,
-            $user
+            $user,
+            $showtime
         );
 
         if (isset($calcResult['error'])) {

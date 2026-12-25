@@ -1,14 +1,20 @@
 <?php
 
 use App\Filament\Pages\Assistant;
+use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\Booking;
 use App\Models\Movie;
+use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\Studio;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Services\Agent\LlmClient;
+use App\Services\Agent\LlmException;
+use Illuminate\Support\Sleep;
 use Livewire\Livewire;
+use Tests\Support\FakeLlmClient;
 
 beforeEach(function () {
     // Jumat; minggu depan adalah 28 Des - 3 Jan
@@ -148,4 +154,62 @@ test('kegagalan menghitung daftar tidak merusak halaman', function () {
     Livewire::test(Assistant::class)
         ->assertOk()
         ->assertSeeInOrder(['1 belum diusulkan', 'Daftarnya tidak bisa dihitung', 'Semua jadwal sudah diusulkan.']);
+});
+
+test('run yang gagal menampilkan laporan cadangan dari server', function (string $code) {
+    listedRun(['status' => 'failed', 'error_code' => $code, 'summary' => null]);
+
+    Livewire::test(Assistant::class)->assertSeeInOrder([
+        'Pekerjaan tidak selesai',
+        'Laporan cadangan tanpa AI',
+        '3 jadwal sepi perlu promo', '0 sudah punya promo atau usulan', '0 riwayatnya kurang',
+        'Diskon 30%: 2 jadwal, 2 film', 'Film Satu', 'Film Dua',
+        'Diskon 20%: 1 jadwal, 1 film', 'Film Tiga',
+    ]);
+})->with(['llm_unavailable', 'llm_invalid_response', 'loop_detected', 'limit_reached', 'worker_timeout', 'internal_error']);
+
+test('laporan cadangan memakai periode dan batas diskon dari run yang gagal', function () {
+    listedRun(['status' => 'failed', 'error_code' => 'llm_unavailable', 'date_from' => '2026-12-29', 'date_to' => '2026-12-29', 'max_discount_percent' => 15]);
+
+    Livewire::test(Assistant::class)
+        ->assertSeeInOrder(['1 jadwal sepi perlu promo', 'Diskon 15%: 1 jadwal, 1 film', 'Film Dua'])
+        ->assertDontSee('Film Satu');
+});
+
+test('laporan cadangan menjelaskan bila tidak ada yang perlu promo', function (Closure $prepare, string $text) {
+    listedRun(['status' => 'failed', 'error_code' => 'llm_unavailable']);
+    $prepare();
+
+    Livewire::test(Assistant::class)->assertSeeInOrder(['Laporan cadangan tanpa AI', $text])->assertDontSee('Diskon 30%:');
+})->with([
+    'semua terisi' => [fn () => collect([test()->first, test()->second, test()->third])->each(fn (Showtime $show) => sellListedSeats($show, 5)), 'Tidak ada jadwal lain yang perlu promo di periode ini.'],
+    'tanpa jadwal' => [fn () => Showtime::whereDate('show_date', '>=', '2026-12-28')->delete(), 'Tidak ada jadwal mendatang di periode ini.'],
+]);
+
+test('laporan cadangan hanya untuk run yang gagal', function (string $status) {
+    listedRun(['status' => $status]);
+
+    Livewire::test(Assistant::class)->assertDontSee('Laporan cadangan')->assertDontSee('Film Satu');
+})->with(['queued', 'running', 'completed']);
+
+test('kartu usulan tetap bisa dipakai saat laporan cadangan gagal dihitung', function () {
+    listedRun(['status' => 'failed', 'error_code' => 'internal_error']);
+    config(['agent.discount_tiers' => 'salah']);
+
+    Livewire::test(Assistant::class)->assertOk()->assertSee('Laporannya tidak bisa dihitung. Rinciannya ada di log server.');
+});
+
+test('LLM yang mati berakhir dengan laporan cadangan tanpa usulan', function () {
+    $this->app->instance(LlmClient::class, new FakeLlmClient(
+        LlmException::unavailable('mati'),
+        LlmException::unavailable('mati'),
+    ));
+    Sleep::fake();
+
+    Livewire::test(Assistant::class)
+        ->fillForm(['instruction' => 'Isi jadwal sepi minggu depan.'])
+        ->call('start')
+        ->assertSeeInOrder(['Layanan AI tidak bisa dihubungi', 'Tidak ada usulan yang disimpan.', 'Laporan cadangan tanpa AI', '3 jadwal sepi perlu promo', 'Film Satu']);
+
+    expect(AgentProposal::count())->toBe(0)->and(Promo::count())->toBe(0);
 });

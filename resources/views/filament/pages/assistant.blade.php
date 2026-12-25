@@ -126,6 +126,29 @@
                     <div class="agen-blok">
                         <x-filament::callout color="danger" icon="heroicon-o-exclamation-triangle" heading="Pekerjaan tidak selesai" :description="$this->failureMessage($run).' Tidak ada usulan yang disimpan.'" />
                     </div>
+
+                    @php($report = $this->currentReport)
+                    <div class="agen-blok">
+                        <h3 class="agen-judul">Laporan cadangan tanpa AI</h3>
+                        @if ($report === null)
+                            <p class="agen-redup">Laporannya tidak bisa dihitung. Rinciannya ada di log server.</p>
+                        @elseif ($report->showtimes->isEmpty())
+                            <p class="agen-redup">Tidak ada jadwal mendatang di periode ini.</p>
+                        @else
+                            @php($groups = $report->groups())
+                            <div class="agen-angka">
+                                <x-filament::badge :color="$groups->isEmpty() ? 'gray' : 'warning'">{{ $report->needsPromo()->count() }} jadwal sepi perlu promo</x-filament::badge>
+                                <x-filament::badge color="gray">{{ $report->alreadyTargeted()->count() }} sudah punya promo atau usulan</x-filament::badge>
+                                <x-filament::badge color="gray">{{ $report->insufficient()->count() }} riwayatnya kurang</x-filament::badge>
+                            </div>
+                            @if ($groups->isEmpty())
+                                <p class="agen-redup agen-kelompok">Tidak ada jadwal lain yang perlu promo di periode ini.</p>
+                            @else
+                                <p class="agen-redup agen-kelompok">Dihitung server dari riwayat penjualan, dengan diskon yang akan dipakai bila diusulkan. Belum ada promo yang dibuat; kirim lagi instruksinya bila ingin dibuatkan usulan.</p>
+                                @include('filament.assistant.quiet-groups')
+                            @endif
+                        @endif
+                    </div>
                 @endif
 
                 @if ($run->wasDeclined())

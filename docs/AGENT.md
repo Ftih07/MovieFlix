@@ -456,11 +456,13 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 | Batas token harian tercapai | Run baru ditolak sebelum memanggil LLM | `budget_exceeded` |
 | Data berubah sebelum disetujui | Usulan `failed` dengan alasan yang bisa dibaca | - |
 
+**Laporan cadangan** dihitung `OccupancyService` setiap kali halaman dibuka, dengan periode dan batas diskon dari run yang gagal. Isinya jumlah dan daftar jadwal sepi per kelompok diskon. Laporan ini hanya bisa dibaca: tidak membuat usulan dan tidak memanggil LLM. Bila hitungannya sendiri gagal, halaman dan kartu usulan tetap bisa dipakai.
+
 **Prompt injection.** Judul film dan nama produk dikirim sebagai data hasil tool, dan pesan sistem melarang agen mengikuti instruksi di dalamnya. Perlindungan utamanya tetap struktur: dalam kasus terburuk, hasilnya adalah usulan dengan diskon dari server yang masih harus disetujui admin.
 
 ## 10. Antarmuka
 
-- **Asisten (wajib):** `app/Filament/Pages/Assistant.php`, di `/admin/assistant`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, dan ringkasan. Yang tampil adalah run terakhir milik admin itu, diperbarui setiap 2 detik selama berjalan. Hitungan server tampil di atas ringkasan LLM. Di bawah formulir ada kartu usulan (bagian 7), dan paling bawah lima keputusan terakhir beserta daftar jadwalnya dan alasan gagal atau catatan penolakannya. Jadwal dari usulan yang disetujui bertautan ke halaman pilih kursi. Selama agen bekerja, langkahnya tampil di atas kartu usulan.
+- **Asisten (wajib):** `app/Filament/Pages/Assistant.php`, di `/admin/assistant`. Isinya kolom instruksi, periode, "Diskon maksimal", rencana, langkah berjalan, dan ringkasan. Yang tampil adalah run terakhir milik admin itu, diperbarui setiap 2 detik selama berjalan. Hitungan server tampil di atas ringkasan LLM. Bila run gagal, apa pun penyebabnya, tempatnya diisi laporan cadangan (bagian 9). Di bawah formulir ada kartu usulan (bagian 7), dan paling bawah lima keputusan terakhir beserta daftar jadwalnya dan alasan gagal atau catatan penolakannya. Jadwal dari usulan yang disetujui bertautan ke halaman pilih kursi. Selama agen bekerja, langkahnya tampil di atas kartu usulan.
 - **Riwayat agen (Tahap 2):** daftar run dengan detail langkah dan keputusan; hanya bisa dibaca.
 
 Halaman React untuk penonton tidak berubah, kecuali promo bertarget hanya ditampilkan pada jadwal yang sesuai.

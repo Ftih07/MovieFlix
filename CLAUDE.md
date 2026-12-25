@@ -2,7 +2,7 @@
 
 MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
 
-- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 agen sudah bisa berjalan dari kode, belum ada persetujuan usulan dan halamannya)
+- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 agen sudah bisa berjalan dari kode, belum ada halamannya)
 - Rencana dan pembagian kerja: `docs/PLAN.md`
 - Celah keamanan dan bug: `docs/private/SECURITY.md` (hanya lokal, tidak ada di Git)
 
@@ -34,7 +34,7 @@ Versi dari berkas lock:
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, serta `AgentRunner` yang menjaga urutan dan batas run; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
@@ -52,7 +52,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 471 test, sekitar 1 menit
+php artisan test              # 505 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

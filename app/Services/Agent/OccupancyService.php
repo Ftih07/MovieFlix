@@ -79,6 +79,36 @@ class OccupancyService
         })->values());
     }
 
+    /**
+     * @param  Collection<int, Showtime>  $showtimes  Beserta studio-nya
+     * @return Collection<int, float> Persentase kursi terjual saat ini per ID jadwal
+     */
+    public function currentOccupancy(Collection $showtimes): Collection
+    {
+        $sold = $this->soldTickets($showtimes->pluck('id'));
+
+        return $showtimes->toBase()->mapWithKeys(fn (Showtime $show) => [
+            $show->id => $this->percent($sold->get($show->id, 0), $show->studio->capacity),
+        ]);
+    }
+
+    /** @return Collection<int, int> ID jadwal yang menjadi target promo aktif atau mendatang */
+    public function promotedIds(): Collection
+    {
+        // Sengaja tidak memakai model Promo, yang menulis is_active setiap kali dibaca
+        return DB::table('promo_showtime')
+            ->join('promos', 'promos.id', '=', 'promo_showtime.promo_id')
+            ->where('promos.targets_showtimes', true)
+            ->where('promos.end_date', '>=', now())
+            ->where(fn ($query) => $query->whereNull('promos.quota')->orWhere('promos.quota', '>', 0))
+            ->pluck('promo_showtime.showtime_id');
+    }
+
+    public function startsAt(Showtime $show): CarbonImmutable
+    {
+        return CarbonImmutable::parse(substr($show->show_date, 0, 10).' '.$show->start_time);
+    }
+
     /** @return Collection<int, Showtime> */
     private function showtimes(CarbonImmutable $from, CarbonImmutable $to): Collection
     {
@@ -105,21 +135,13 @@ class OccupancyService
     /** @return Collection<int, int> ID jadwal yang sudah punya promo khusus atau usulan yang belum diputuskan */
     private function targetedIds(): Collection
     {
-        // Sengaja tidak memakai model Promo, yang menulis is_active setiap kali dibaca
-        $promoted = DB::table('promo_showtime')
-            ->join('promos', 'promos.id', '=', 'promo_showtime.promo_id')
-            ->where('promos.targets_showtimes', true)
-            ->where('promos.end_date', '>=', now())
-            ->where(fn ($query) => $query->whereNull('promos.quota')->orWhere('promos.quota', '>', 0))
-            ->pluck('promo_showtime.showtime_id');
-
         $proposed = AgentProposal::where('type', AgentProposal::TYPE_PROMO)
             ->whereIn('status', [AgentProposal::PENDING, AgentProposal::EXECUTING])
             ->where('expires_at', '>', now())
             ->get()
             ->flatMap(fn (AgentProposal $proposal) => $proposal->payload['showtime_ids'] ?? []);
 
-        return $promoted->concat($proposed)->unique();
+        return $this->promotedIds()->concat($proposed)->unique();
     }
 
     private function slot(Showtime $show): string
@@ -127,11 +149,6 @@ class OccupancyService
         $start = $this->startsAt($show);
 
         return implode('|', [$show->studio_id, $start->dayOfWeekIso <= 4 ? 'kerja' : 'akhir pekan', $start->format('H:i')]);
-    }
-
-    private function startsAt(Showtime $show): CarbonImmutable
-    {
-        return CarbonImmutable::parse(substr($show->show_date, 0, 10).' '.$show->start_time);
     }
 
     /** Kelompok ditentukan dari angka yang sudah dibulatkan, supaya sama dengan yang dilihat admin. */

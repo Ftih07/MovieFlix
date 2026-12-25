@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, `ProposalExecutor`, serta tabel dan model di bagian 8. Belum ada halaman untuk memakainya. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -331,14 +331,17 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 1. Memastikan pengguna masih admin.
 2. Mengubah status dari `pending` ke `executing` dengan satu `UPDATE ... WHERE status = 'pending'`. Bila tidak ada baris yang berubah, proses berhenti. Klik ganda dan dua admin sekaligus tidak menghasilkan dua promo.
 3. Memvalidasi ulang terhadap data saat itu:
-   - usulan belum kedaluwarsa;
+   - usulan belum kedaluwarsa; bila sudah, statusnya menjadi `expired`;
    - semua jadwal target masih ada dan belum mulai;
+   - waktu, harga, dan studio jadwal target belum berubah, karena diskon dan batas potongannya dihitung dari situ;
    - okupansi saat ini masih di bawah ambang;
    - belum ada promo lain yang menargetkan jadwal yang sama;
    - diskon sesuai `AGENT_DISCOUNT_TIERS` untuk *baseline* yang tercatat, dan tidak melebihi batas run maupun 30%.
 4. Membuat promo dan target jadwalnya di dalam transaksi, lalu mencatat ID hasilnya.
 5. Bila satu syarat saja gagal, seluruh usulan ditandai `failed` dengan alasan yang bisa dibaca. Server tidak diam-diam mengurangi target, karena admin menyetujui isi yang ia lihat.
 
+- Langkah 2 sampai 4 berjalan dalam satu transaksi, dan jadwal targetnya dikunci sebelum data lain dibaca. Dua usulan untuk jadwal yang sama tidak bisa disetujui bersamaan. Bila ada kesalahan tak terduga di server, semuanya batal dan usulan kembali `pending`, jadi tidak ada usulan yang tersangkut di `executing`.
+- Menolak memakai `UPDATE` bersyarat yang sama. Bila usulan sudah diputuskan lebih dulu, keputusan pertama yang berlaku.
 - Usulan kedaluwarsa 48 jam setelah dibuat, atau saat jadwal target pertama dimulai, mana yang lebih dulu.
 - **Usulan tidak pernah disimpan sebagai `Promo` atau `Post` sebelum disetujui.** Model `Promo` mengaktifkan dirinya sendiri setiap kali disimpan atau dibaca (`app/Models/Promo.php:45-70`), jadi promo berstatus draf tidak mungkin ada.
 

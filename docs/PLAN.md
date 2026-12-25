@@ -81,7 +81,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 - [x] 21. (2,5 jam) Tambah tool `propose_promo` dengan jadwal, diskon, kuota, dan masa berlaku dari server
 - [x] 22. (4 jam) Tambah `ProposalExecutor` dengan validasi ulang beserta test klik ganda dan kedaluwarsa
-- [ ] 23. (1 jam) Tambah test privasi dan test larangan tool
+- [x] 23. (1 jam) Tambah test privasi dan test larangan tool
 - [ ] 24. (4 jam) Tambah halaman Asisten: formulir, rencana, dan langkah berjalan
 
 ### Rabu 30 Desember (M3)

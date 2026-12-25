@@ -4,7 +4,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 ## Tim dan aturan
 
-- **Satu developer (fullstack)** mengerjakan seluruh kode. Anggota UI/UX masuk 2 Januari untuk tampilan dan poster. **Anggota 3 dan 4** mengerjakan proposal dan video.
+- **Satu developer (fullstack)** mengerjakan seluruh kode, kecuali butir 42. Anggota UI/UX mengerjakan butir 42 dan poster. **Anggota 3 dan 4** mengerjakan proposal dan video.
 - Tim sudah terdaftar.
 - Satu butir bernomor = satu commit. Centang butirnya di commit yang sama.
 - Setiap commit: `php artisan config:clear`, test lulus, `npm run build` berhasil, dan perubahannya dibaca ulang sendiri.
@@ -15,20 +15,20 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 
 | Kelompok | Jam |
 |---|---|
-| Wajib, butir bernomor 1-35 dan 40-43 | 90,5 |
+| Wajib, butir bernomor 1-35, 40, 41, dan 43 | 87,5 |
 | Wajib, tanpa commit: uji *hosting*, *deploy*, uji penerimaan, berkas lomba | 16,5 |
-| **Total wajib** | **107** |
+| **Total wajib** | **104** |
 | Kalau masih ada waktu, butir 38-39 | 5 |
-| **Total semuanya** | **112** |
+| **Total semuanya** | **109** |
 
-Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **33,5 jam wajib**, dibagi per hari:
+Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **30,5 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 1 | 4 | - | - | 3 | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | 1 | 4 | - | - | - | 4 | 7,5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
-- Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
+- Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Butir 42 dikerjakan anggota UI/UX, jadi jamnya tidak masuk total. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
 - Sisa waktu setiap hari untuk perkiraan yang meleset, perbaikan, dan istirahat; jangan diisi fitur lain.
 - Bila sehari tertinggal, kejar dengan sisa waktu hari itu atau 3-4 Januari. Bila M2 atau M3 mundur lebih dari 1 hari, pakai bagian "Bila terlambat".
 
@@ -89,7 +89,6 @@ Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **33,5 jam wajib**, dib
 - [x] 22. (4 jam) Tambah `ProposalExecutor` dengan validasi ulang beserta test klik ganda dan kedaluwarsa
 - [x] 23. (1 jam) Tambah test privasi dan test larangan tool
 - [x] 24. (4 jam) Tambah halaman Asisten: formulir, rencana, dan langkah berjalan
-- [ ] 42. (3 jam) Rapikan tampilan: satu bahasa di situs penonton, nama panel, footer, dan gambar (Internal B-06, B-14, B-16, B-21)
 
 ### Rabu 30 Desember (M3)
 
@@ -112,7 +111,8 @@ Butir 1-30, 40, dan 41 selesai pada 25 Desember. Sisanya **33,5 jam wajib**, dib
 
 ### Sabtu 2 Januari
 
-- [ ] 33. (2 jam) Terapkan masukan tampilan dari anggota UI/UX
+- [ ] 42. (dikerjakan anggota UI/UX, paling lambat malam ini) Rapikan tampilan: denah kursi di ponsel, satu bahasa, nama panel, footer, dan gambar (Internal B-06, B-14, B-16, B-21)
+- [ ] 33. (2 jam) Periksa dan gabungkan butir 42, lalu terapkan masukan untuk halaman Asisten
 - Sisa hari: butir 39. **Fitur baru ditutup malam ini**
 
 ### Minggu 3 Januari
@@ -144,7 +144,7 @@ Batas resmi pukul 23.59. Kode terkunci setelah itu.
 |---|---|---|
 | 28-30 Des | 3 dan 4 | Kerangka proposal: masalah, pengguna, dampak, serta deklarasi fitur lama dan baru. Tanya 1-2 operator bioskop kecil sebagai bukti masalah |
 | 31 Des - 2 Jan | 3 dan 4 | Isi proposal dari README dan `docs/AGENT.md`; tulis naskah video |
-| 2 Jan | UI/UX | Tinjau halaman Asisten dan situs, lalu beri masukan yang bisa diterapkan dalam 2 jam |
+| 26 Des - 2 Jan | UI/UX | Butir 42; daftar tugasnya dikirim langsung oleh developer. Tinjau juga halaman Asisten, lalu beri masukan yang bisa diterapkan dalam 2 jam |
 | 3 Jan | 3 dan 4 | Serahkan draf proposal ke developer untuk diperiksa |
 | 4 Jan | 3 dan 4 | Latihan video di situs yang sudah di-*deploy* |
 | 5 Jan | 3 dan 4 | Rekam video satu *take*, 90 detik - 3 menit, minimal 720p. Urutannya: instruksi, langkah tool yang terlihat, persetujuan, lalu harga checkout berubah |

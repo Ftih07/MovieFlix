@@ -52,7 +52,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 399 test, sekitar 1 menit
+php artisan test              # 428 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -83,8 +83,9 @@ npx tsc --noEmit
 - Promo tidak bisa disimpan sebagai draf atau dimatikan manual. Usulan agen harus di tabel sendiri.
 - Membaca promo bisa menulis ke basis data.
 
-**`PromoService` mengabaikan syarat yang tidak dikenal** (`app/Services/PromoService.php:110-129`). Menambah `rule_type` tanpa menambah pengecekannya membuat promo berlaku untuk semua orang.
-- `specific_movie_id`, `new_user_only`, dan `buy_x_get_y` ada di basis data tetapi tidak dihitung.
+**Promo bertarget jadwal butuh `$showtime`.** `PromoService::calculate()` tanpa jadwal tidak pernah memakai promo dengan `targets_showtimes = true`. Jangan menilai target dari ada tidaknya baris di `promo_showtime`; jadwal yang dihapus ikut menghapus barisnya.
+- `rule_type` baru harus ditambah ke `SUPPORTED_RULES` **dan** `evaluatePromo()`. Selain itu promonya tidak berlaku.
+- `specific_movie_id`, `new_user_only`, dan `buy_x_get_y` ada di basis data tetapi belum didukung.
 - `specific_day` memakai hari pembelian, bukan hari tayang.
 - Diskon persentase dihitung dari tiket dan makanan. Promo tidak digabung; diskon terbesar yang dipakai.
 

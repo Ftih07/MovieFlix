@@ -101,6 +101,7 @@ test('get_active_promos memuat promo aktif dan mendatang beserta syaratnya', fun
                 'starts_at' => '2026-12-20 00:00',
                 'ends_at' => '2027-01-20 23:59',
                 'quota_left' => 7,
+                'target_showtimes' => 'all',
                 'rules' => ['min_purchase_amount' => '100000', 'specific_day' => 'Tuesday'],
             ],
             [
@@ -114,9 +115,19 @@ test('get_active_promos memuat promo aktif dan mendatang beserta syaratnya', fun
                 'starts_at' => '2027-01-02 00:00',
                 'ends_at' => '2027-01-20 23:59',
                 'quota_left' => null,
+                'target_showtimes' => 'all',
                 'rules' => [],
             ],
         ]);
+});
+
+test('get_active_promos menyebut jumlah jadwal target', function () {
+    $promo = promoRow('Promo Sepi', ['targets_showtimes' => true]);
+    promoRow('Tanpa target tersisa', ['targets_showtimes' => true]);
+    sellSnack(snack('Popcorn'), 1);
+    DB::table('promo_showtime')->insert(['promo_id' => $promo, 'showtime_id' => Showtime::value('id')]);
+
+    expect(array_column(readTool('get_active_promos')->data['promos'], 'target_showtimes'))->toBe([1, 0]);
 });
 
 test('get_active_promos menilai dari tanggal dan kuota, bukan is_active yang bisa basi', function () {

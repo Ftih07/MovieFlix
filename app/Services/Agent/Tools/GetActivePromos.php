@@ -41,6 +41,8 @@ class GetActivePromos implements AgentTool
         $promos = $query->orderBy('start_date')->orderBy('id')->limit(self::MAX_LISTED)->get();
         $rules = DB::table('promo_rules')->whereIn('promo_id', $promos->pluck('id'))->orderBy('id')->get()->groupBy('promo_id');
 
+        $targets = DB::table('promo_showtime')->whereIn('promo_id', $promos->pluck('id'))->pluck('promo_id')->countBy();
+
         return [
             'promo_count' => $count,
             'promos' => $promos->map(fn (object $promo) => [
@@ -54,6 +56,8 @@ class GetActivePromos implements AgentTool
                 'starts_at' => Carbon::parse($promo->start_date)->format('Y-m-d H:i'),
                 'ends_at' => Carbon::parse($promo->end_date)->format('Y-m-d H:i'),
                 'quota_left' => $promo->quota,
+                // Jumlah jadwal; get_showtime_occupancy sudah mengecualikan jadwalnya
+                'target_showtimes' => $promo->targets_showtimes ? $targets->get($promo->id, 0) : 'all',
                 'rules' => $rules->get($promo->id, collect())->pluck('rule_value', 'rule_type')->all(),
             ])->all(),
         ];

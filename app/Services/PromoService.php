@@ -5,13 +5,19 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\PointTransaction;
 use App\Models\Promo;
+use App\Models\Showtime;
 
 class PromoService
 {
+    /** Setiap jenis di sini harus diperiksa di evaluatePromo(). */
+    private const SUPPORTED_RULES = ['min_purchase_amount', 'min_ticket_qty', 'specific_day'];
+
     /**
      * Kalkulasi total diskon dan poin
+     *
+     * @param  Showtime|null  $showtime  Jadwal yang dibeli. Tanpa ini, promo bertarget jadwal tidak dipakai.
      */
-    public function calculate(float $subtotal, int $ticketQty, ?string $promoCode, bool $usePoints, $user): array
+    public function calculate(float $subtotal, int $ticketQty, ?string $promoCode, bool $usePoints, $user, ?Showtime $showtime = null): array
     {
         $discountAmount = 0;
         $pointsDiscount = 0;
@@ -35,7 +41,7 @@ class PromoService
 
             if ($manualPromo) {
                 // Panggil method helper evaluatePromo
-                $check = $this->evaluatePromo($manualPromo, $subtotal, $ticketQty);
+                $check = $this->evaluatePromo($manualPromo, $subtotal, $ticketQty, $showtime);
                 if ($check['isValid']) {
                     $maxDiscountAmount = $check['discountAmount'];
                     $bestPromoId = $manualPromo->id;
@@ -62,7 +68,7 @@ class PromoService
             ->get();
 
         foreach ($autoPromos as $autoPromo) {
-            $check = $this->evaluatePromo($autoPromo, $subtotal, $ticketQty);
+            $check = $this->evaluatePromo($autoPromo, $subtotal, $ticketQty, $showtime);
 
             // Kalau promo auto ini valid dan diskonnya lebih gede dari promo manual, pakai ini.
             if ($check['isValid'] && $check['discountAmount'] > $maxDiscountAmount) {
@@ -107,10 +113,14 @@ class PromoService
      * HELPER FUNCTION: Untuk mengevaluasi rules dan menghitung nominal diskon
      * (Semua logika pengecekan rule termasuk specific_day ada di sini)
      */
-    private function evaluatePromo(Promo $promo, float $subtotal, int $ticketQty): array
+    private function evaluatePromo(Promo $promo, float $subtotal, int $ticketQty, ?Showtime $showtime): array
     {
-        $isValid = true;
+        $isValid = $promo->appliesToShowtime($showtime);
         foreach ($promo->rules as $rule) {
+            // Syarat yang belum didukung tidak boleh membuat promo berlaku untuk semua orang
+            if (! in_array($rule->rule_type, self::SUPPORTED_RULES, true)) {
+                $isValid = false;
+            }
             // Cek Minimal Belanja
             if ($rule->rule_type === 'min_purchase_amount' && $subtotal < $rule->rule_value) {
                 $isValid = false;

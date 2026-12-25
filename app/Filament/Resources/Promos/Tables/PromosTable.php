@@ -50,6 +50,13 @@ class PromosTable
                     })
                     ->sortable(),
 
+                TextColumn::make('showtimes_count')
+                    ->label('Berlaku Di')
+                    ->counts('showtimes')
+                    ->formatStateUsing(fn($state, $record) => $record->targets_showtimes ? "{$state} jadwal tertentu" : 'Semua jadwal')
+                    ->badge()
+                    ->color(fn($record) => $record->targets_showtimes ? 'info' : 'gray'),
+
                 TextColumn::make('quota')
                     ->label('Sisa Kuota')
                     ->numeric()

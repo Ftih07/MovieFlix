@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Promo extends Model
@@ -17,13 +18,15 @@ class Promo extends Model
         'start_date',
         'end_date',
         'quota',
-        'is_active'
+        'is_active',
+        'targets_showtimes',
     ];
 
     protected $casts = [
         'start_date' => 'datetime',
         'end_date' => 'datetime',
         'is_active' => 'boolean',
+        'targets_showtimes' => 'boolean',
     ];
 
     public function rules(): HasMany
@@ -34,6 +37,19 @@ class Promo extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /** Jadwal target. Hanya dipakai bila targets_showtimes bernilai true. */
+    public function showtimes(): BelongsToMany
+    {
+        return $this->belongsToMany(Showtime::class);
+    }
+
+    /** Tanpa jadwal, promo bertarget dianggap tidak berlaku. */
+    public function appliesToShowtime(?Showtime $showtime): bool
+    {
+        return ! $this->targets_showtimes
+            || ($showtime !== null && $this->showtimes()->whereKey($showtime->id)->exists());
     }
 
     /**

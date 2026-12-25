@@ -4,6 +4,7 @@ use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\Booking;
 use App\Models\Movie;
+use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\Studio;
 use App\Models\Ticket;
@@ -232,6 +233,40 @@ test('jadwal di usulan yang masih menunggu tidak diusulkan lagi', function (stri
     'ditolak' => [AgentProposal::REJECTED, '+1 day', true],
     'gagal' => [AgentProposal::FAILED, '+1 day', true],
 ]);
+
+test('jadwal yang sudah punya promo khusus tidak diusulkan lagi', function (array $values, bool $needsPromo) {
+    weekdayHistory(5);
+    $target = showAt('2026-12-28');
+    $free = showAt('2026-12-29');
+    $promo = Promo::create($values + [
+        'name' => 'Promo Uji',
+        'discount_type' => 'percentage',
+        'discount_value' => 20,
+        'start_date' => now()->subDay(),
+        'end_date' => now()->addWeek(),
+        'targets_showtimes' => true,
+    ]);
+    $promo->showtimes()->attach($target->id);
+
+    $shows = nextWeek()->showtimes->keyBy('id');
+
+    expect($shows[$target->id]->alreadyTargeted)->toBe(! $needsPromo)
+        ->and($shows[$target->id]->needsPromo)->toBe($needsPromo)
+        ->and($shows[$free->id]->needsPromo)->toBeTrue();
+})->with([
+    'aktif' => [[], false],
+    'akan datang' => [['start_date' => '2026-12-27 00:00:00'], false],
+    'sudah berakhir' => [['end_date' => '2026-12-25 11:00:00'], true],
+    'kuota habis' => [['quota' => 0], true],
+]);
+
+test('promo untuk semua jadwal tidak menghalangi usulan', function () {
+    weekdayHistory(5);
+    showAt('2026-12-28');
+    Promo::create(['name' => 'Promo Umum', 'discount_type' => 'fixed', 'discount_value' => 10000, 'start_date' => now()->subDay(), 'end_date' => now()->addWeek()]);
+
+    expect(nextWeek()->needsPromo())->toHaveCount(1);
+});
 
 test('diskon tidak pernah melebihi batas admin, batas config, maupun 30%', function (int $run, int $config, array $expected) {
     config(['agent.max_discount_percent' => $config]);

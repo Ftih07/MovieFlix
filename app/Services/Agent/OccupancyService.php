@@ -7,6 +7,7 @@ use App\Models\Showtime;
 use App\Models\Ticket;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -101,15 +102,24 @@ class OccupancyService
             ->map(fn ($count) => (int) $count);
     }
 
-    /** @return Collection<int, int> ID jadwal di usulan promo yang belum diputuskan */
+    /** @return Collection<int, int> ID jadwal yang sudah punya promo khusus atau usulan yang belum diputuskan */
     private function targetedIds(): Collection
     {
-        return AgentProposal::where('type', AgentProposal::TYPE_PROMO)
+        // Sengaja tidak memakai model Promo, yang menulis is_active setiap kali dibaca
+        $promoted = DB::table('promo_showtime')
+            ->join('promos', 'promos.id', '=', 'promo_showtime.promo_id')
+            ->where('promos.targets_showtimes', true)
+            ->where('promos.end_date', '>=', now())
+            ->where(fn ($query) => $query->whereNull('promos.quota')->orWhere('promos.quota', '>', 0))
+            ->pluck('promo_showtime.showtime_id');
+
+        $proposed = AgentProposal::where('type', AgentProposal::TYPE_PROMO)
             ->whereIn('status', [AgentProposal::PENDING, AgentProposal::EXECUTING])
             ->where('expires_at', '>', now())
             ->get()
-            ->flatMap(fn (AgentProposal $proposal) => $proposal->payload['showtime_ids'] ?? [])
-            ->unique();
+            ->flatMap(fn (AgentProposal $proposal) => $proposal->payload['showtime_ids'] ?? []);
+
+        return $promoted->concat($proposed)->unique();
     }
 
     private function slot(Showtime $show): string

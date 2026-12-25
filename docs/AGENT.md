@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), `AgentRunner`, job `RunAgent`, serta tabel dan model di bagian 8. Pratinjau harga dan checkout belum mengirim jadwal ke `PromoService`, jadi promo bertarget belum berpengaruh di situs. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -82,7 +82,7 @@ Rinciannya di kode:
 
 - Jendela 28 hari dihitung mundur dari saat ini, bukan dari awal hari. Jadwal yang belum mulai tidak pernah menjadi riwayat.
 - *Baseline* dan okupansi dibulatkan 1 desimal **sebelum** dibandingkan dengan batas, supaya kelompoknya selalu cocok dengan angka yang dilihat admin. 9,97% tampil sebagai 10,0% dan masuk kelompok B.
-- Usulan yang menunggu dikenali dari `payload.showtime_ids`. Pengecualian untuk jadwal target promo aktif menyusul bersama tabel `promo_showtime` (bagian 8).
+- Usulan yang menunggu dikenali dari `payload.showtime_ids`, dan promo lain dari tabel `promo_showtime`. Promo yang berlaku di semua jadwal tidak menghalangi usulan.
 
 Aturan ini ada di `OccupancyService`. Laporan cadangan tanpa AI memakai kelas yang sama.
 
@@ -130,7 +130,7 @@ Semua angka hanya menghitung booking berstatus `paid`. Semua argumen divalidasi 
 
 Tool ada di `app/Services/Agent/Tools/` dan didaftarkan di `ToolRegistry::default()`. Registry memeriksa nama dan argumen sebelum tool berjalan. Argumen yang tidak dikenal dibuang dan dicatat; kesalahan tak terduga masuk ke log server, dan LLM hanya menerima pesan umum. `get_showtime_occupancy` menampilkan paling banyak 30 jadwal per kelompok, tetapi jumlahnya selalu lengkap.
 
-`get_active_promos` membaca tabel `promos` langsung, bukan lewat model `Promo`, karena model itu menulis `is_active` setiap kali dibaca. Status aktif dinilai dari tanggal dan kuota. Daftar jadwal target belum ada di hasilnya sampai promo bertarget dibuat (bagian 8).
+`get_active_promos` membaca tabel `promos` langsung, bukan lewat model `Promo`, karena model itu menulis `is_active` setiap kali dibaca. Status aktif dinilai dari tanggal dan kuota. `target_showtimes` berisi `all` atau jumlah jadwal targetnya.
 
 Aturan `propose_promo`:
 
@@ -396,7 +396,7 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 | Tabel `promo_showtime` (`promo_id`, `showtime_id`, unik berpasangan) | Menyimpan jadwal target |
 | Kolom `promos.targets_showtimes` (boolean, bawaan `false`) | Bila `true`, promo hanya berlaku untuk jadwal di tabel target. Tanpa kolom ini, menghapus semua jadwal target akan membuat promonya berlaku untuk semua jadwal |
 | `PromoService::calculate()` menerima `Showtime` | Dipanggil dari pratinjau harga dan checkout; keduanya harus mengirim jadwal yang sama |
-| Jenis syarat yang tidak dikenal membuat promo **tidak** berlaku | Sekarang syarat seperti itu diabaikan |
+| Jenis syarat yang tidak dikenal membuat promo **tidak** berlaku | Dulu syarat seperti itu diabaikan, jadi promonya berlaku untuk semua orang |
 
 ## 9. Penanganan gagal
 

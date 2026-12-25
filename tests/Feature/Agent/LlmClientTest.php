@@ -154,6 +154,7 @@ test('nilai bawaan konfigurasi agen sesuai rancangan', function () {
         'discount_tiers' => '10:30,20:20,30:10',
         'max_quota' => 100,
         'max_discount_tickets' => 4,
+        'run_limit' => 5,
         'daily_token_limit' => 500000,
     ]);
 });
@@ -162,6 +163,7 @@ test('konfigurasi agen membaca .env, dan baris kosong tidak mematikan batas wakt
     $config = agentConfig([
         'AGENT_ENABLED' => 'false',
         'AGENT_MAX_DISCOUNT_PERCENT' => '15',
+        'AGENT_RUN_LIMIT' => '',
         'AGENT_DAILY_TOKEN_LIMIT' => '0',
         'LLM_BASE_URL' => 'https://llm.test/v1/',
         'LLM_API_KEY' => '',
@@ -170,6 +172,7 @@ test('konfigurasi agen membaca .env, dan baris kosong tidak mematikan batas wakt
 
     expect($config['enabled'])->toBeFalse()
         ->and($config['max_discount_percent'])->toBe(15)
+        ->and($config['run_limit'])->toBe(5)
         ->and($config['daily_token_limit'])->toBe(0)
         ->and($config['llm']['base_url'])->toBe('https://llm.test/v1')
         ->and($config['llm']['api_key'])->toBeNull()

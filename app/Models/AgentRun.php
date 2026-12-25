@@ -55,6 +55,23 @@ class AgentRun extends Model
         'finished_at' => 'datetime',
     ];
 
+    /** Batas waktu job 4,5 menit; lebih lama dari ini berarti worker-nya mati. */
+    private const STUCK_MINUTES = 6;
+
+    /** Worker yang mati tidak sempat menandai run-nya, jadi yang terlalu lama dianggap gagal saat dilihat. */
+    public function failIfStuck(): void
+    {
+        // finished_at dibiarkan kosong, karena waktu berhentinya tidak diketahui
+        $failed = static::whereKey($this->id)
+            ->whereIn('status', [self::QUEUED, self::RUNNING])
+            ->whereRaw('coalesce(started_at, created_at) < ?', [now()->subMinutes(self::STUCK_MINUTES)->toDateTimeString()])
+            ->update(['status' => self::FAILED, 'error_code' => 'worker_timeout']);
+
+        if ($failed > 0) {
+            $this->refresh();
+        }
+    }
+
     /** Masih menunggu giliran atau sedang dikerjakan. */
     public function isActive(): bool
     {

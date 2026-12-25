@@ -34,7 +34,7 @@ Versi dari berkas lock:
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui, dan `PromoName` yang menolak nama promo menyesatkan; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui, dan `PromoName` yang menolak nama promo menyesatkan; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
@@ -53,7 +53,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 666 test, sekitar 1 menit
+php artisan test              # 681 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -111,7 +111,7 @@ npx tsc --noEmit
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
-- Satu-satunya job adalah `RunAgent` (270 detik); belum ada jadwal. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued`.
+- Satu-satunya job adalah `RunAgent` (270 detik); belum ada jadwal. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
 - `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan.
 
 ## Aturan kerja

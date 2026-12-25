@@ -35,7 +35,10 @@ return [
     // Batas potongan setara sekian tiket termahal
     'max_discount_tickets' => (int) env('AGENT_MAX_DISCOUNT_TICKETS', 4),
 
-    // Nol menghentikan semua run baru
+    // Instruksi per admin dalam 10 menit; nol atau kosong memakai bawaan
+    'run_limit' => max(1, (int) env('AGENT_RUN_LIMIT') ?: 5),
+
+    // Semua admin, dihitung per hari. Nol menghentikan semua run baru
     'daily_token_limit' => (int) env('AGENT_DAILY_TOKEN_LIMIT', 500000),
 
 ];

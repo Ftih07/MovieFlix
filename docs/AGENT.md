@@ -203,8 +203,13 @@ Jumlahnya dicatat di `coverage` saat run selesai. Daftar jadwal yang belum diusu
 | Percobaan ulang | Satu kali per panggilan LLM, setelah jeda 2 detik, hanya bila sisa waktu run minimal 30 detik |
 | Waktu per run | 240 detik |
 | Run aktif per admin | 1 |
-| Run per admin | 5 per 10 menit |
-| Token per hari | `AGENT_DAILY_TOKEN_LIMIT` |
+| Run per admin | `AGENT_RUN_LIMIT` (5) per 10 menit |
+| Token per hari, semua admin | `AGENT_DAILY_TOKEN_LIMIT` |
+| Umur run yang belum selesai | 6 menit sejak dimulai, atau sejak dikirim bila belum dimulai |
+
+- `RunStarter` memeriksa batas per admin sambil mengunci baris admin itu, jadi dua tab yang menekan bersamaan tidak lolos bersama. Sudah diuji dengan 6 proses bersamaan di MySQL; tanpa kunci, keenamnya diterima.
+- Batas token diperiksa `AgentRunner` sebelum memanggil LLM. Run yang sudah berjalan tidak dihentikan, jadi pemakaian sehari bisa lewat dari batas sebesar run yang sedang berjalan.
+- Run macet ditandai saat halaman Asisten dibuka atau memperbarui diri, dan saat admin mengirim instruksi baru. Tidak ada cron untuk ini. Bila worker hidup lagi, run yang sudah ditandai gagal tidak dikerjakan.
 
 - Urutan batas waktu: run 240 detik, job `RunAgent` 270 detik, `queue:listen` lokal 300 detik, lalu `retry_after` antrean 330 detik (`config/queue.php`). Bila `retry_after` lebih pendek dari batas job, run yang masih berjalan bisa diambil worker lain. `AgentRunner` juga hanya mau menjalankan run berstatus `queued`. Job tidak pernah diulang otomatis (`tries` 1).
 - Batas waktu job di Laravel memakai ekstensi `pcntl`, yang belum tentu ada di *shared hosting*. Karena itu `AgentRunner` menghitung sendiri sisa waktunya sebelum setiap panggilan LLM.
@@ -261,6 +266,7 @@ Dibaca dari `config/agent.php`:
 | `AGENT_DISCOUNT_TIERS` | `10:30,20:20,30:10` |
 | `AGENT_MAX_QUOTA` | `100` |
 | `AGENT_MAX_DISCOUNT_TICKETS` | `4` |
+| `AGENT_RUN_LIMIT` | `5`; instruksi per admin dalam 10 menit |
 | `AGENT_DAILY_TOKEN_LIMIT` | `500000`, sekitar 17 run dengan 3 usulan; PERLU KONFIRMASI sesuai anggaran |
 
 Alamat jaringan lokal dan kunci API hanya ditulis di `.env`, tidak di berkas yang masuk Git.
@@ -451,9 +457,9 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
 | Batas putaran atau waktu habis | Run `failed`; usulan yang tertahan tidak disimpan | `limit_reached` |
 | Tidak ada jadwal `needs_promo` | Run `completed` tanpa usulan, dengan penjelasan | - |
 | LLM berhenti sebelum semua kelompok diusulkan | Run `completed`; jadwal yang terlewat tampil di ringkasan | - |
-| Worker antrean mati | Run `queued` atau `running` lebih dari 6 menit ditandai gagal, dan admin melihat laporan cadangan | `worker_timeout` |
+| Worker antrean mati | Run yang belum selesai setelah 6 menit ditandai gagal (5.2), dan admin melihat laporan cadangan | `worker_timeout` |
 | Kesalahan tak terduga di server | Run `failed`; rinciannya hanya di log server | `internal_error` |
-| Batas token harian tercapai | Run baru ditolak sebelum memanggil LLM | `budget_exceeded` |
+| Batas token harian tercapai | Run `failed` sebelum memanggil LLM, dan admin melihat laporan cadangan | `budget_exceeded` |
 | Data berubah sebelum disetujui | Usulan `failed` dengan alasan yang bisa dibaca | - |
 
 **Laporan cadangan** dihitung `OccupancyService` setiap kali halaman dibuka, dengan periode dan batas diskon dari run yang gagal. Isinya jumlah dan daftar jadwal sepi per kelompok diskon. Laporan ini hanya bisa dibaca: tidak membuat usulan dan tidak memanggil LLM. Bila hitungannya sendiri gagal, halaman dan kartu usulan tetap bisa dipakai.
@@ -486,6 +492,7 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | Validasi ulang | Usulan kedaluwarsa, jadwal terhapus, jadwal sudah mulai, dan jadwal yang sudah punya promo ditolak |
 | Hak akses | Tamu dan penonton tidak bisa membuka halaman atau menyetujui |
 | Promo bertarget | Berlaku di jadwal target; tidak berlaku di jadwal lain, termasuk setelah target dihapus |
+| Batas | Run ke-6 dalam 10 menit ditolak; token yang habis menghentikan run sebelum memanggil LLM; run macet ditandai gagal dan tidak dikerjakan lagi |
 | Gagal | LLM mati memunculkan laporan cadangan dan tidak meninggalkan usulan |
 | Artikel (Tahap 2) | Skrip dan HTML mentah dari LLM tidak tersimpan |
 

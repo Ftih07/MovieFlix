@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Jobs\RunAgent;
 use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\AgentStep;
@@ -16,6 +15,8 @@ use App\Services\Agent\Period;
 use App\Services\Agent\PeriodResolver;
 use App\Services\Agent\PromoName;
 use App\Services\Agent\ProposalExecutor;
+use App\Services\Agent\RunRefused;
+use App\Services\Agent\RunStarter;
 use App\Services\Agent\ShowtimeOccupancy;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -141,12 +142,6 @@ class Assistant extends Page
             return;
         }
 
-        if ($this->latestRun?->isActive()) {
-            $this->warn('Asisten masih bekerja', 'Tunggu sampai instruksi sebelumnya selesai.');
-
-            return;
-        }
-
         $data = $this->form->getState();
 
         try {
@@ -159,14 +154,18 @@ class Assistant extends Page
         }
 
         $period = $this->period($data);
-        $run = AgentRun::create([
-            'user_id' => auth()->id(),
-            'instruction' => $data['instruction'],
-            'date_from' => $period->from->toDateString(),
-            'date_to' => $period->to->toDateString(),
-            'max_discount_percent' => $data['max_discount_percent'],
-        ]);
-        RunAgent::dispatch($run);
+
+        try {
+            app(RunStarter::class)->start(auth()->user(), [
+                'instruction' => $data['instruction'],
+                'date_from' => $period->from->toDateString(),
+                'date_to' => $period->to->toDateString(),
+                'max_discount_percent' => $data['max_discount_percent'],
+            ]);
+        } catch (RunRefused $e) {
+            $this->warn($e->title, $e->getMessage());
+        }
+
         unset($this->latestRun);
     }
 
@@ -174,7 +173,13 @@ class Assistant extends Page
     #[Computed]
     public function latestRun(): ?AgentRun
     {
-        return AgentRun::with('steps')->where('user_id', auth()->id())->latest('id')->first();
+        $run = AgentRun::with('steps')->where('user_id', auth()->id())->latest('id')->first();
+
+        if ($run?->isActive()) {
+            $run->failIfStuck();
+        }
+
+        return $run;
     }
 
     /**
@@ -222,7 +227,10 @@ class Assistant extends Page
             'llm_invalid_response' => 'Jawaban AI tidak bisa dibaca. Coba lagi, atau tulis instruksinya dengan lebih sederhana.',
             'loop_detected' => 'AI mengulang langkah yang sama berulang kali, jadi pekerjaannya dihentikan. Coba lagi dengan instruksi yang lebih jelas.',
             'limit_reached' => 'Batas waktu atau batas langkah habis sebelum pekerjaannya selesai. Coba periode yang lebih pendek.',
-            'worker_timeout' => 'Pekerjaan terhenti di server sebelum selesai. Coba lagi.',
+            'budget_exceeded' => 'Batas pemakaian AI hari ini sudah habis. Bisa dipakai lagi besok, atau minta pengelola server menaikkan batasnya.',
+            'worker_timeout' => $run->started_at === null
+                ? 'Antrean di server tidak berjalan, jadi pekerjaannya tidak sempat dimulai. Minta pengelola server menjalankannya, lalu coba lagi.'
+                : 'Pekerjaan terhenti di server sebelum selesai. Coba lagi.',
             default => 'Terjadi kesalahan di server. Rinciannya ada di log.',
         };
     }

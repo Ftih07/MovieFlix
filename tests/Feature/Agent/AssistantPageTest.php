@@ -255,7 +255,7 @@ test('teks dari LLM tidak dibaca sebagai HTML', function () {
 });
 
 test('penyebab kegagalan dijelaskan dengan kalimat biasa', function (string $code, string $text) {
-    assistantRun(['status' => 'failed', 'error_code' => $code]);
+    assistantRun(['status' => 'failed', 'error_code' => $code, 'started_at' => now()]);
 
     Livewire::test(Assistant::class)->assertSee($text)->assertDontSee($code);
 })->with([
@@ -264,6 +264,7 @@ test('penyebab kegagalan dijelaskan dengan kalimat biasa', function (string $cod
     ['loop_detected', 'berulang kali'],
     ['limit_reached', 'Batas waktu atau batas langkah'],
     ['worker_timeout', 'terhenti'],
+    ['budget_exceeded', 'Batas pemakaian AI hari ini sudah habis'],
     ['internal_error', 'Terjadi kesalahan di server'],
     ['kode_baru', 'Terjadi kesalahan di server'],
 ]);

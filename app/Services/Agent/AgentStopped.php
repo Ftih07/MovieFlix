@@ -18,6 +18,12 @@ class AgentStopped extends RuntimeException
         return new self('limit_reached', $message);
     }
 
+    /** Token hari ini sudah habis sebelum run dimulai. */
+    public static function budgetExceeded(string $message): self
+    {
+        return new self('budget_exceeded', $message);
+    }
+
     /** LLM mengulang permintaan yang sama. */
     public static function loopDetected(string $message): self
     {

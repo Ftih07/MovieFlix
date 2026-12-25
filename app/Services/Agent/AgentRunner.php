@@ -50,6 +50,8 @@ class AgentRunner
         $deadline = CarbonImmutable::now()->addSeconds(self::MAX_SECONDS);
 
         try {
+            $this->stopIfBudgetSpent();
+
             // Instruksi seperti "Siapa penemu telepon?" berhenti tanpa rencana dan tanpa usulan
             if ($this->isRestricted($run, InstructionCheck::Scope, 'out_of_scope', $deadline)) {
                 $this->finish($run, ['status' => AgentRun::COMPLETED]);
@@ -70,6 +72,17 @@ class AgentRunner
         } catch (Throwable $e) {
             report($e);
             $this->finish($run, ['status' => AgentRun::FAILED, 'error_code' => 'internal_error']);
+        }
+    }
+
+    /** Dari semua admin. Run yang sudah berjalan tidak dihentikan, jadi pemakaiannya bisa lewat sedikit dari batas. */
+    private function stopIfBudgetSpent(): void
+    {
+        $limit = config('agent.daily_token_limit');
+        $used = (int) AgentRun::where('created_at', '>=', now()->startOfDay())->sum(DB::raw('prompt_tokens + completion_tokens'));
+
+        if ($used >= $limit) {
+            throw AgentStopped::budgetExceeded("{$used} dari {$limit} token hari ini sudah terpakai.");
         }
     }
 

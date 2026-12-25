@@ -1,6 +1,6 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan tool `set_plan` dan `get_showtime_occupancy`, serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan empat tool (semua yang wajib kecuali `propose_promo`), serta tabel dan model di bagian 8, kecuali perubahan pada promo. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
 
 Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
 
@@ -129,6 +129,8 @@ Semua angka hanya menghitung booking berstatus `paid`. Semua argumen divalidasi 
 `get_sales_summary` dari rancangan sebelumnya dilepas; tidak dibutuhkan untuk usulan promo.
 
 Tool ada di `app/Services/Agent/Tools/` dan didaftarkan di `ToolRegistry::default()`. Registry memeriksa nama dan argumen sebelum tool berjalan. Argumen yang tidak dikenal dibuang dan dicatat; kesalahan tak terduga masuk ke log server, dan LLM hanya menerima pesan umum. `get_showtime_occupancy` menampilkan paling banyak 30 jadwal per kelompok, tetapi jumlahnya selalu lengkap.
+
+`get_active_promos` membaca tabel `promos` langsung, bukan lewat model `Promo`, karena model itu menulis `is_active` setiap kali dibaca. Status aktif dinilai dari tanggal dan kuota. Daftar jadwal target belum ada di hasilnya sampai promo bertarget dibuat (bagian 8).
 
 Aturan `propose_promo`:
 
@@ -288,6 +290,8 @@ Yang dipelajari dan akibatnya di rancangan:
 Ukuran konteks Ollama diatur di server Ollama, bukan lewat permintaan `/v1`. Komputer uji memakai 16.384 token. Periksa dengan `ollama ps` bila hasil tool tampak terpotong.
 
 **Uji `OpenAiCompatibleClient`** (25 Desember 2026, satu percobaan, dua tool, data fiktif): tool call, pengiriman balik pesan asisten, dan jawaban akhir berjalan dengan `qwen3:8b`. Model yang tidak ada, port yang mati, dan batas waktu 1 detik semuanya menjadi `llm_unavailable`. Model **melewati `set_plan`** walaupun pesan sistem memintanya lebih dulu, jadi urutan memang harus dijaga `AgentRunner` (bagian 5).
+
+**Uji empat tool** (25 Desember 2026, satu percobaan dengan data `DemoSeeder` di MySQL): `qwen3:8b` memanggil keempatnya sesuai urutan yang diminta, dan jumlah jadwal per kelompok di ringkasannya cocok dengan hitungan server. Model juga mengirim argumen yang tidak ada di skema (`period`, `discount_levels`); registry membuangnya.
 
 ### 6.3 Catatan Gemini
 

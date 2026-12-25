@@ -3,7 +3,9 @@
 namespace App\Services\Agent;
 
 use App\Services\Agent\Tools\AgentTool;
+use App\Services\Agent\Tools\GetActivePromos;
 use App\Services\Agent\Tools\GetShowtimeOccupancy;
+use App\Services\Agent\Tools\GetTopSnacks;
 use App\Services\Agent\Tools\SetPlan;
 use App\Services\Agent\Tools\ToolRejected;
 use Illuminate\Support\Facades\Validator;
@@ -31,6 +33,8 @@ class ToolRegistry
         return new self(
             app(SetPlan::class),
             app(GetShowtimeOccupancy::class),
+            app(GetActivePromos::class),
+            app(GetTopSnacks::class),
         );
     }
 

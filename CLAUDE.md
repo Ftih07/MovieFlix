@@ -2,7 +2,7 @@
 
 MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
 
-- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 baru ada klien LLM, tabel, perhitungan jadwal sepi, dan sebagian tool)
+- Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 baru ada klien LLM, tabel, perhitungan jadwal sepi, dan empat tool)
 - Rencana dan pembagian kerja: `docs/PLAN.md`
 - Celah keamanan dan bug: `docs/private/SECURITY.md` (hanya lokal, tidak ada di Git)
 
@@ -51,7 +51,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 355 test, sekitar 1 menit
+php artisan test              # 368 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

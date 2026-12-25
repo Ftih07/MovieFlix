@@ -73,7 +73,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 ### Senin 28 Desember
 
 - [x] 17. (4 jam) Tambah `AgentRunner`: loop, pencatatan langkah, urutan wajib, serta batas putaran dan waktu
-- [ ] 18. (2 jam) Tambah job `RunAgent` dengan batas waktu dan `retry_after` yang sesuai
+- [x] 18. (2 jam) Tambah job `RunAgent` dengan batas waktu dan `retry_after` yang sesuai
 - [ ] 19. (3 jam) Tambah target jadwal pada promo: migrasi, relasi, `PromoService`, pengecualian di `OccupancyService` untuk jadwal yang sudah menjadi target promo aktif, dan target di hasil `get_active_promos` (Internal B-02)
 - [ ] 20. (2,5 jam) Kirim jadwal ke perhitungan promo di pratinjau dan checkout; saring promo di pilihan kode
 
@@ -151,7 +151,7 @@ Batas resmi pukul 23.59. Kode terkunci setelah itu.
 
 - Pakai subdomain uji yang diberi kata sandi dan basis data baru berisi data fiktif. Hapus situs uji setelah selesai.
 - Pakai kode setelah butir 6. Bila butir itu belum selesai, uji tetap bisa dijalankan dengan kode yang ada.
-- Set `DB_QUEUE_RETRY_AFTER=330` di `.env` server. Dengan nilai bawaan 90 detik, job panjang di H5 akan diambil lagi oleh cron berikutnya dan terlihat gagal.
+- Pastikan `.env` server tidak mengisi `DB_QUEUE_RETRY_AFTER` dengan angka di bawah 330 (bawaan sejak butir 18). Dengan nilai lama 90 detik, job panjang di H5 akan diambil lagi oleh cron berikutnya dan terlihat gagal.
 - Bila tidak ada SSH, jalankan perintahnya lewat cron sekali jalan. `vendor/` dan `public/build/` diunggah dari komputer sendiri.
 
 | # | Yang diuji | Cara | Lulus bila |

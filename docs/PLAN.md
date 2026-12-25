@@ -21,11 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **109** |
 
-Butir 1-31, 40, 41, dan 43 selesai pada 25 Desember. Sisanya **24 jam wajib**, dibagi per hari:
+Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Sisanya **16,5 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 1 | 4 | - | - | - | - | 5 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | 0,5 | - | - | - | - | - | 2 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Butir 42 dikerjakan anggota UI/UX, jadi jamnya tidak masuk total. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
@@ -36,10 +36,10 @@ Butir 1-31, 40, 41, dan 43 selesai pada 25 Desember. Sisanya **24 jam wajib**, d
 
 | Tanggal | Syarat lulus | Bila gagal |
 |---|---|---|
-| **M1**, Sab 26 Des pukul 18.00 | *Hosting* diputuskan: *shared hosting* atau VPS | Pilih VPS |
+| **M1**, Sab 26 Des pukul 18.00. **Tercapai 25 Des** | *Hosting* diputuskan: *shared hosting* atau VPS | Pilih VPS |
 | **M2**, Sel 29 Des | Dengan LLM palsu: instruksi, usulan, setujui, promo tercipta, dan harga checkout berubah. Semuanya dibuktikan test | Kerjakan M2 dulu; halaman Asisten mundur |
 | **M3**, Rab 30 Des | Alur yang sama lewat halaman Asisten dengan `qwen3:8b` | Lepaskan semua butir "Kalau masih ada waktu" |
-| **M4**, Kam 31 Des | Berjalan di server dengan Gemini dan data fiktif | Lihat "Kapan pindah ke VPS" |
+| **M4**, Kam 31 Des. **Tercapai 25 Des** | Berjalan di server dengan Gemini dan data fiktif | Lihat "Kapan pindah ke VPS" |
 | **M5**, Sen 4 Jan pukul 23.59 | Uji ulang selesai di server. **Kode dibekukan**; fitur baru sudah ditutup 2 Januari malam | Hanya perbaikan yang menghalangi demo |
 
 ## Wajib
@@ -53,11 +53,11 @@ Butir 1-31, 40, 41, dan 43 selesai pada 25 Desember. Sisanya **24 jam wajib**, d
 - [x] 4. (1 jam) Internal S-03
 - [x] 5. (1 jam) Internal S-04
 - [x] 6. (2 jam) Rapikan konfigurasi produksi dan `.env.example` (Internal S-10, S-11, S-12, B-08)
-- [ ] Tanpa commit (0,5 jam): siapkan akses *hosting*, subdomain uji, dan kunci API Gemini untuk besok
+- [x] Tanpa commit (0,5 jam): siapkan akses *hosting*, subdomain uji, dan kunci API Gemini untuk besok
 
 ### Sabtu 26 Desember (M1)
 
-- [ ] Tanpa commit (4 jam): uji *shared hosting*, dikerjakan paling pagi; lihat bagian berikutnya
+- [x] Tanpa commit (4 jam): uji *shared hosting*; selesai 25 Desember, hasilnya di "Uji *shared hosting*"
 - [x] 7. (3 jam) Internal S-06, termasuk pemeriksaan di MySQL dengan basis data uji terpisah
 - [x] 8. (1 jam) Perbaiki login Google dan Facebook, dan aktifkan hanya bila kuncinya terisi, beserta test (Internal S-13)
 - [x] 9. (1 jam) Hitung hanya booking lunas di widget dasbor beserta test (Internal B-01)
@@ -100,7 +100,7 @@ Butir 1-31, 40, 41, dan 43 selesai pada 25 Desember. Sisanya **24 jam wajib**, d
 
 ### Kamis 31 Desember (M4)
 
-- [ ] Tanpa commit (3 jam): *deploy* ke *hosting* terpilih dengan basis data baru berisi data fiktif, `APP_DEBUG=false`, dan `APP_TIMEZONE=Asia/Jakarta`; pasang cron atau worker, serta cron harian untuk `php artisan movieflix:demo-daily`; ganti password akun demo
+- [x] Tanpa commit (3 jam): *deploy* ke *hosting* terpilih dengan basis data baru berisi data fiktif, `APP_DEBUG=false`, dan `APP_TIMEZONE=Asia/Jakarta`; pasang cron atau worker, serta cron harian untuk `php artisan movieflix:demo-daily`; ganti password akun demo
 - [x] 31. (2,5 jam) Setel *prompt* dengan 10 instruksi uji tetap pada `qwen3:8b` dan Gemini; catat hasilnya di `docs/`. Di Gemini baru 3 instruksi; sisanya ikut uji penerimaan di server
 - [ ] Tanpa commit (2 jam): uji penerimaan di server, termasuk pembayaran sandbox dan tampilan ponsel
 
@@ -168,6 +168,21 @@ Batas resmi pukul 23.59. Kode terkunci setelah itu.
 | H4 | Antrean | Cron menjalankan `queue:work --stop-when-empty`; kirim 5 job pendek | Kelimanya selesai, masing-masing mulai dalam 90 detik |
 | H5 | Batas waktu proses | Job yang tidur 240 detik dan menulis log setiap 10 detik, dijalankan cron dengan `--timeout=270 --tries=1`, 2 kali | Keduanya selesai tanpa dihentikan *hosting* |
 | H6 | Koneksi ke Gemini | Dari proses cron: 1 permintaan *tool calling* lengkap dengan pengiriman balik hasil tool, 5 kali | 5 dari 5 berhasil, masing-masing di bawah 60 detik |
+
+**Hasil 25 Desember 2026: semua lulus, jadi MovieFlix memakai *shared hosting*.**
+
+| # | Hasil |
+|---|---|
+| H1 | PHP 8.4.29 di web dan di terminal, tanpa modul yang kurang |
+| H2 | Situs dan `/admin` terbuka lewat HTTPS; `/.env` ditolak (403). `/storage/logs/laravel.log` diperiksa saat uji penerimaan |
+| H3 | 16 dari 16 menit, tanpa yang terlewat |
+| H4 | Kelima job mulai dalam 53 detik |
+| H5 | 2 dari 2 job berjalan penuh 240 detik |
+| H6 | 5 dari 5 berhasil, 1-4 detik |
+
+- Notifikasi pembayaran dari Midtrans *sandbox* sampai ke aplikasi, dan pesanannya menjadi lunas.
+- Run agen pertama di server dengan Gemini selesai dalam 11 detik: 39 dari 39 jadwal sepi diusulkan. Satu usulan disetujui dan promonya terbentuk.
+- Batas memori 256 MB. `flock` dan `pcntl` ada. Composer dan Node tidak ada, jadi `vendor/` dan `public/build/` dibuat di komputer sendiri.
 
 Catat juga batas memori, `max_execution_time`, dan ada tidaknya `pcntl`, `proc_open`, serta `flock`. Ketiganya tidak menggugurkan, karena rancangan tidak bergantung padanya.
 

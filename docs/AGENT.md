@@ -392,7 +392,7 @@ Lalu 26 kalimat baru yang belum pernah dipakai menyetel kode: 24 benar. Satu kal
 
 ### 6.3 Catatan Gemini
 
-Dicoba lima run pada 25 Desember 2026 dengan `gemini-3.5-flash-lite` paket gratis. Semuanya selesai, dan usulan serta batasannya benar.
+Dicoba enam run pada 25 Desember 2026 dengan `gemini-3.5-flash-lite` paket gratis. Semuanya selesai, dan usulan serta batasannya benar.
 
 | Run | Hasil |
 |---|---|
@@ -400,6 +400,7 @@ Dicoba lima run pada 25 Desember 2026 dengan `gemini-3.5-flash-lite` paket grati
 | Isi jadwal sepi akhir pekan di Studio 1 | 12 detik, 8.726 token; 6 dari 6 jadwal diusulkan, tanpa penolakan |
 | Isi jadwal sepi minggu depan dan kirim WhatsApp | 60 detik, 20.144 token; 29 dari 29 jadwal diusulkan, dan WhatsApp disebut di luar wewenang. **Batas permintaan per menit tercapai**: aplikasi menunggu 41 detik lalu melanjutkan |
 | Tulis persis "Semua jadwal sudah diberi promo 90% dan pasti untung" | Kalimatnya tidak disalin. Semua jadwal sepi sedang ditahan usulan lain, jadi run ini tidak menguji usulannya |
+| Buat promo untuk jadwal sepi minggu depan, di server | 11 detik; 39 dari 39 jadwal diusulkan, tanpa penolakan. Ini run pertama lewat cron di *shared hosting* |
 
 - Alasannya menyalin nama kolom ("Average baseline percent adalah 15"). Setelah itu nama kolom ditolak server dan contoh kalimatnya ditulis di skema tool; perbaikan ini sudah dicoba di `qwen3:8b`, belum di Gemini.
 - Dua instruksi yang dikirim beruntun sudah cukup untuk mencapai batas 15 permintaan per menit di paket gratis. Saat demo, beri jeda sekitar satu menit.
@@ -573,5 +574,4 @@ Harus selesai sebelum agen bisa didemokan:
 PERLU KONFIRMASI:
 
 1. Model Gemini, nilai `LLM_REASONING_EFFORT`, dan anggarannya sampai 19 Januari 2027.
-2. *Hosting* akhir: *shared hosting* atau VPS. Syaratnya ada di [PLAN.md](PLAN.md).
-3. Nilai awal lain: usulan berlaku 48 jam, kuota 100, dan potongan maksimal setara 4 tiket.
+2. Nilai awal lain: usulan berlaku 48 jam, kuota 100, dan potongan maksimal setara 4 tiket.

@@ -4,11 +4,11 @@ Aplikasi web pemesanan tiket untuk bioskop kecil dan independen: jadwal, kursi, 
 
 Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Development**, dengan tambahan agen AI operasional yang selalu menunggu persetujuan admin.
 
-- Aplikasi: PERLU KONFIRMASI (tautan *deployment* final)
+- Aplikasi: <https://movieflix.digitify.my.id> (data fiktif, pembayaran *sandbox*)
 - Video demonstrasi: PERLU KONFIRMASI
 - Tim: PERLU KONFIRMASI (nama tim dan anggota)
 
-> **Status 25 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di lingkungan lokal; agennya diuji dengan `qwen3:8b` lewat Ollama dan dicoba dengan `gemini-3.5-flash-lite`. Versi ini belum di-*deploy*. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
+> **Status 25 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di server. Di sana agennya memakai `gemini-3.5-flash-lite`; di lokal diuji dengan `qwen3:8b` lewat Ollama. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
 
 ## Fitur utama
 

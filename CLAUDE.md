@@ -118,6 +118,7 @@ npx tsc --noEmit
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
+- Situs berjalan di *shared hosting* tanpa Composer dan Node, dan fungsi PHP `symlink` serta `exec` dimatikan. `storage:link` gagal di sana; pakai `ln -s`. Jangan membuat kode yang bergantung pada fungsi itu.
 - Satu-satunya job adalah `RunAgent` (270 detik). Jadwal Laravel (`schedule:run`) belum dipakai; `movieflix:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
 - `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan. `movieflix:demo-daily` melanjutkannya dan menolak basis data tanpa pelanggan, film, dan studio demo. Pembeli fiktifnya sengaja tidak memakai promo dan tidak bertambah karena promo, supaya halaman Asisten tidak menampilkan dampak karangan. Target kursinya harus tetap bila dihitung ulang dan tidak boleh turun saat hari tayang mendekat; selain itu penjualannya bertambah setiap kali dijalankan.
 

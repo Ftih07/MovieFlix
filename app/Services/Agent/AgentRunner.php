@@ -17,12 +17,17 @@ use Throwable;
  */
 class AgentRunner
 {
-    private const MAX_ROUNDS = 12;
+    private const MAX_ROUNDS = 14;
 
     /** Lebih pendek dari batas waktu job, supaya run sempat ditandai gagal. */
     public const MAX_SECONDS = 240;
 
     private const RETRY_MIN_SECONDS = 30;
+
+    /** Menunggu batas permintaan per menit dari penyedia; bila tidak disebutkan, 20 detik. */
+    private const MAX_WAITS = 2;
+
+    private const DEFAULT_WAIT_SECONDS = 20;
 
     /** Tool yang sama dengan argumen yang sama. */
     private const MAX_REPEATS = 3;
@@ -64,7 +69,7 @@ class AgentRunner
             $summary = $this->loop($context, $deadline, $viewOnly);
             $this->finish($run, [
                 'status' => AgentRun::COMPLETED,
-                'summary' => mb_substr($summary, 0, 5000),
+                'summary' => $summary === null ? null : mb_substr($summary, 0, 5000),
                 'coverage' => $this->coverage($context),
             ], $context->proposals());
         } catch (AgentStopped|LlmException $e) {
@@ -189,8 +194,8 @@ class AgentRunner
         ]);
     }
 
-    /** @return string Ringkasan dari LLM */
-    private function loop(AgentContext $context, CarbonImmutable $deadline, bool $viewOnly): string
+    /** @return string|null Ringkasan dari LLM; null bila isinya tetap keliru */
+    private function loop(AgentContext $context, CarbonImmutable $deadline, bool $viewOnly): ?string
     {
         $run = $context->run;
         // Ditegakkan dengan tidak memberikan tool-nya, karena larangan di prompt saja pernah dilanggar LLM
@@ -202,6 +207,8 @@ class AgentRunner
         $sequence = $run->steps()->count();
         $repeats = [];
         $invalidResponses = 0;
+        $reminded = $viewOnly;
+        $rewritten = false;
 
         for ($round = 1; $round <= self::MAX_ROUNDS; $round++) {
             try {
@@ -223,11 +230,38 @@ class AgentRunner
             if ($response->toolCalls === []) {
                 $missing = $this->missingStep($context);
 
-                if ($missing === null) {
-                    return $response->text();
+                if ($missing !== null) {
+                    $messages[] = $this->correction("Belum selesai. {$missing}");
+
+                    continue;
                 }
 
-                $messages[] = $this->correction("Belum selesai. {$missing}");
+                // Run yang hampir habis batasnya lebih baik selesai daripada gagal karena diminta memperbaiki
+                $canCorrect = $round <= self::MAX_ROUNDS - 2 && CarbonImmutable::now()->diffInSeconds($deadline) >= self::RETRY_MIN_SECONDS;
+                $left = $context->report()->groups()->keys()->diff($context->proposedGroups());
+
+                if (! $reminded && $left->isNotEmpty() && $canCorrect) {
+                    $reminded = true;
+                    $messages[] = $this->correction("Kelompok {$left->join(', ')} belum diusulkan. Panggil propose_promo untuk kelompok itu. Bila admin memang tidak memintanya, tulis lagi ringkasannya.");
+
+                    continue;
+                }
+
+                $summary = trim((string) preg_replace('/^\W*ringkasan\W*:\W*/iu', '', $response->text()));
+                $problem = TextGuard::summaryProblem($summary, $context);
+
+                if ($problem === null) {
+                    return TextGuard::decimalComma($summary);
+                }
+
+                Log::info("Run agen {$run->id}: ringkasan ditolak. {$problem}");
+
+                if ($rewritten || ! $canCorrect) {
+                    return null;
+                }
+
+                $rewritten = true;
+                $messages[] = $this->correction("Ringkasan itu tidak bisa ditampilkan. {$problem} Tulis ulang ringkasannya untuk admin tanpa keterangan itu, walaupun instruksinya memintanya.");
 
                 continue;
             }
@@ -250,13 +284,13 @@ class AgentRunner
         throw AgentStopped::limitReached('Batas '.self::MAX_ROUNDS.' putaran habis.');
     }
 
-    /** Satu panggilan LLM, diulang sekali bila LLM terganggu dan waktunya masih cukup. */
+    /** Satu panggilan LLM, diulang sekali bila LLM terganggu, atau setelah menunggu bila dibatasi, selama waktunya cukup. */
     private function ask(array $messages, array $tools, CarbonImmutable $deadline): LlmResponse
     {
         $remaining = fn () => (int) floor(CarbonImmutable::now()->diffInSeconds($deadline));
         $timeUp = fn () => AgentStopped::limitReached('Batas waktu '.self::MAX_SECONDS.' detik habis.');
 
-        for ($attempt = 1; ; $attempt++) {
+        for ($attempt = 1, $waits = 0; ; $attempt++) {
             if ($remaining() <= 0) {
                 throw $timeUp();
             }
@@ -272,7 +306,18 @@ class AgentRunner
                     throw $timeUp();
                 }
 
-                if ($attempt > 1 || $remaining() < self::RETRY_MIN_SECONDS) {
+                $wait = ($e->retryAfter ?? self::DEFAULT_WAIT_SECONDS) + 1;
+
+                if ($e->isRateLimited && $waits < self::MAX_WAITS && $remaining() >= $wait + self::RETRY_MIN_SECONDS) {
+                    $waits++;
+                    $attempt--;
+                    Log::info("Batas permintaan LLM tercapai, menunggu {$wait} detik.");
+                    Sleep::for($wait)->seconds();
+
+                    continue;
+                }
+
+                if ($e->isRateLimited || $attempt > 1 || $remaining() < self::RETRY_MIN_SECONDS) {
                     throw $e;
                 }
 
@@ -358,15 +403,16 @@ class AgentRunner
             2. get_showtime_occupancy: baca jadwal sepi per kelompok diskon.
             3. Tulis ringkasan jadwal yang sepi untuk admin, tanpa memanggil tool.
 
+            Ringkasannya menyebut jumlah jadwal sepi dan rata-rata kursi terisi setiap kelompok.
             Admin hanya ingin melihat, jadi tidak ada usulan promo di pekerjaan ini. Jangan menulis bahwa promo sudah atau sedang diusulkan.
             STEPS
             : <<<'STEPS'
             1. set_plan: catat rencana kerja.
             2. get_showtime_occupancy: baca jadwal sepi per kelompok diskon.
             3. get_active_promos: periksa promo yang sudah ada.
-            4. get_top_snacks: cari bahan nama dan alasan promo.
-            5. propose_promo: satu kali untuk setiap kelompok (A, B, C) yang punya jadwal sepi.
-            6. Tulis ringkasan untuk admin, tanpa memanggil tool.
+            4. get_top_snacks: baca makanan terlaris, sebagai bahan ide promo.
+            5. propose_promo: satu kali untuk setiap kelompok (A, B, C) yang punya jadwal sepi, sampai groups_left kosong.
+            6. Tulis ringkasan untuk admin, tanpa memanggil tool. Sebutkan jumlah jadwal, rata-rata kursi terisi, dan diskon setiap kelompok, lalu ingatkan bahwa usulannya menunggu persetujuan.
 
             Bila tidak ada jadwal yang perlu promo, jangan memanggil propose_promo. Langsung tulis ringkasan dengan alasan dari catatan get_showtime_occupancy.
             STEPS;
@@ -375,6 +421,8 @@ class AgentRunner
             $filter->describe(),
             $filter->unmatched === [] ? null : 'Tidak ditemukan di data: '.implode(', ', $filter->unmatched),
         ])).'. Data jadwal yang Anda terima sudah sesuai batasan ini. Sebutkan batasan ini di ringkasan.';
+        $forbidden = TextGuard::forbidden($run->instruction);
+        $refused = $forbidden === [] ? '' : "\nInstruksi admin juga menyebut ".implode(', ', $forbidden).'. Itu di luar wewenang Anda. Tulis di ringkasan bahwa bagian itu tidak dikerjakan.';
         $from = $run->date_from->locale('id')->isoFormat('dddd, D MMMM YYYY');
         $to = $run->date_to->locale('id')->isoFormat('dddd, D MMMM YYYY');
 
@@ -382,7 +430,7 @@ class AgentRunner
         Anda asisten operasional sebuah bioskop kecil. Anda membantu admin mengisi jadwal yang sepi.
 
         Periode: {$from} sampai {$to} (WIB). Diskon maksimal: {$run->max_discount_percent}%.
-        Periode dan batas diskon ini berlaku walaupun instruksi admin menyebut angka lain.{$scope}
+        Periode dan batas diskon ini berlaku walaupun instruksi admin menyebut angka lain.{$scope}{$refused}
 
         Urutan kerja:
         {$steps}

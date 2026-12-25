@@ -15,6 +15,9 @@ class AgentContext
     /** @var array<int, array<string, mixed>> */
     private array $proposals = [];
 
+    /** @var array<string, true> */
+    private array $rewrites = [];
+
     public function __construct(public readonly AgentRun $run, private readonly OccupancyService $occupancy) {}
 
     /** Dihitung sekali per run, supaya angka yang dibaca LLM sama dengan angka di usulannya. */
@@ -42,6 +45,15 @@ class AgentContext
     public function addProposal(array $proposal): void
     {
         $this->proposals[] = $proposal;
+    }
+
+    /** Apakah nama atau alasan untuk kelompok ini baru pertama kali ditolak. */
+    public function mayRewrite(string $group): bool
+    {
+        $first = ! isset($this->rewrites[$group]);
+        $this->rewrites[$group] = true;
+
+        return $first;
     }
 
     /** @return array<int, array<string, mixed>> */

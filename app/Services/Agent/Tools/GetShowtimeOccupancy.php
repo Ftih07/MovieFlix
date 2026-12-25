@@ -3,13 +3,15 @@
 namespace App\Services\Agent\Tools;
 
 use App\Services\Agent\AgentContext;
+use App\Services\Agent\PromoName;
 use App\Services\Agent\ShowtimeOccupancy;
+use App\Services\Agent\TextGuard;
 use Illuminate\Support\Collection;
 
 class GetShowtimeOccupancy implements AgentTool
 {
-    /** LLM hanya menyebut kelompok, jadi daftar yang sangat panjang cukup diwakili sebagian. */
-    private const MAX_LISTED = 30;
+    /** LLM hanya menyebut kelompok, jadi beberapa contoh cukup. Daftarnya dikirim ulang di setiap putaran, jadi panjangnya menentukan pemakaian token. */
+    private const MAX_LISTED = 12;
 
     public function name(): string
     {
@@ -40,15 +42,20 @@ class GetShowtimeOccupancy implements AgentTool
             'group' => $group,
             'discount_percent' => $shows->first()->discountPercent,
             'showtime_count' => $shows->count(),
+            // Ringkasnya dihitung server, supaya LLM tidak menghitung sendiri
+            'average_baseline_percent' => TextGuard::averageBaseline($shows),
+            'start_times' => $shows->map(fn (ShowtimeOccupancy $show) => $show->startsAt->format('H:i'))->unique()->sort()->values()->all(),
+            'time_of_day' => PromoName::timeOfDay($shows->map(fn (ShowtimeOccupancy $show) => $show->startsAt->format('H:i'))),
             'showtimes' => $shows->take(self::MAX_LISTED)->map($this->describe(...))->all(),
             'showtimes_not_listed' => max(0, $shows->count() - self::MAX_LISTED),
-        ]))->values()->all();
+        ], fn ($value) => $value !== 0))->values()->all();
 
         return array_filter([
             'filter' => $filter->describe() ?: null,
             'filter_not_found' => $filter->unmatched ?: null,
             'showtimes_in_period' => $report->showtimes->count(),
             'needs_promo' => $report->needsPromo()->count(),
+            'average_baseline_percent' => $groups === [] ? null : TextGuard::averageBaseline($report->needsPromo()),
             'already_targeted' => $targeted,
             'insufficient_history' => $report->insufficient()->count(),
             'groups' => $groups,
@@ -67,11 +74,9 @@ class GetShowtimeOccupancy implements AgentTool
     private function describe(ShowtimeOccupancy $show): array
     {
         return [
-            'id' => $show->id,
             'movie' => $show->movie,
             'studio' => $show->studio,
             'starts_at' => $show->startsAt->locale('id')->isoFormat('dddd, D MMM YYYY HH:mm'),
-            'price' => $show->price,
             'baseline_percent' => $show->baseline,
             'occupancy_percent' => $show->occupancy,
         ];

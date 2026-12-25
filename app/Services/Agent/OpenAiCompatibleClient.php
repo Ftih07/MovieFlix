@@ -58,7 +58,7 @@ class OpenAiCompatibleClient implements LlmClient
         }
 
         if (! $response->successful()) {
-            throw LlmException::unavailable($this->failureMessage($response));
+            throw $this->failure($response);
         }
 
         return LlmResponse::fromJson($response->body());
@@ -79,6 +79,23 @@ class OpenAiCompatibleClient implements LlmClient
 
         return json_encode($body, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
             | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRESERVE_ZERO_FRACTION);
+    }
+
+    private function failure(Response $response): LlmException
+    {
+        // Gemini membungkus kesalahannya dalam daftar
+        $details = $response->json('error.details') ?? $response->json('0.error.details') ?? [];
+        $message = $this->failureMessage($response);
+
+        // Jatah harian tidak kembali dengan menunggu sebentar
+        if ($response->status() !== 429 || str_contains((string) json_encode($details), 'PerDay')) {
+            return LlmException::unavailable($message);
+        }
+
+        $delay = collect(is_array($details) ? $details : [])->map(fn ($detail) => is_array($detail) ? ($detail['retryDelay'] ?? null) : null)->first(fn ($value) => is_string($value));
+        $seconds = $delay !== null ? rtrim($delay, 's') : $response->header('Retry-After');
+
+        return LlmException::rateLimited($message, is_numeric($seconds) ? (int) ceil((float) $seconds) : null);
     }
 
     private function failureMessage(Response $response): string

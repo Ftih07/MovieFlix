@@ -4,6 +4,8 @@ use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\Booking;
 use App\Models\Movie;
+use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\Studio;
@@ -175,6 +177,7 @@ test('LLM diberi tahu isi usulannya dan kelompok yang tersisa', function () {
     expect($data)->toBe([
         'status' => 'menunggu persetujuan admin',
         'group' => 'A',
+        'name' => 'Nonton Santai',
         'discount_percent' => 25,
         'showtime_count' => 2,
         'quota' => 38,
@@ -205,7 +208,7 @@ test('satu kelompok hanya boleh diusulkan sekali', function () {
     expect($second->status)->toBe('rejected')
         ->and($second->data['error'])->toContain('sudah diusulkan')
         ->and($context->proposals())->toHaveCount(1)
-        ->and(propose($context, ['group' => 'C'])->status)->toBe('ok')
+        ->and(propose($context, ['group' => 'C', 'name' => 'Nonton Bareng'])->status)->toBe('ok')
         ->and($context->proposals())->toHaveCount(2);
 });
 
@@ -275,6 +278,93 @@ test('nama promo tidak boleh menyebut film atau hari yang tidak mencakup semua j
     'tanpa film dan hari' => ['Hemat Nonton Siang', 'ok'],
 ]);
 
+test('nama promo tidak boleh memuat klaim yang tidak cocok dengan jadwalnya', function (string $group, string $name, string $status) {
+    // Kelompok A tayang jam 12.00 hari Senin dan Rabu; kelompok C jam 15.00
+    $category = ProductCategory::create(['name' => 'Camilan']);
+    foreach (['Nachos Keju', 'Paket Berdua', 'Nonton Hemat Combo'] as $product) {
+        Product::create(['product_category_id' => $category->id, 'name' => $product, 'price' => 30000]);
+    }
+
+    expect(propose(readyContext(), ['group' => $group, 'name' => $name])->status)->toBe($status);
+})->with([
+    'produk' => ['A', 'Nonton Nachos Keju 25%', 'rejected'],
+    'sebagian nama produk' => ['A', 'Nonton Sambil Nachos', 'rejected'],
+    'nama paket' => ['A', 'Nonton Paket Berdua', 'rejected'],
+    'camilan secara umum' => ['A', 'Nonton dan Ngemil Lebih Hemat', 'ok'],
+    'kata umum di nama produk' => ['A', 'Nonton Hemat 25%', 'ok'],
+    'malam' => ['A', 'Malam Hemat', 'rejected'],
+    'siang' => ['A', 'Siang Hemat', 'ok'],
+    'sore untuk jam 12' => ['A', 'Sore Santai', 'rejected'],
+    'sore' => ['C', 'Sore Santai', 'ok'],
+    'siang untuk jam 15' => ['C', 'Siang Santai', 'rejected'],
+    'siang dan sore untuk jam 12' => ['A', 'Siang dan Sore Hemat', 'rejected'],
+    'akhir pekan' => ['A', 'Hemat Akhir Pekan', 'rejected'],
+    'hari kerja' => ['A', 'Hemat Hari Kerja', 'ok'],
+    'gratis' => ['A', 'Nonton Gratis', 'rejected'],
+    'favorit' => ['A', 'Jadwal Favorit', 'rejected'],
+    'film terbaru' => ['A', 'Hemat Film Terbaru', 'rejected'],
+]);
+
+test('jam 14.45 boleh disebut siang atau sore', function (string $name, string $status) {
+    Showtime::whereIn('id', [$this->first->id, $this->last->id])->delete();
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-29'] as $date) {
+        targetShow($date, '14:45');
+    }
+
+    expect(propose(readyContext(), ['name' => $name])->status)->toBe($status);
+})->with([['Siang Hemat', 'ok'], ['Sore Hemat', 'ok'], ['Malam Hemat', 'rejected']]);
+
+test('dua kata waktu boleh dipakai bila keduanya memang mencakup semua jadwalnya', function (string $name, string $status) {
+    // Kelompok A: jam 12.00 dan 16.00
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-29'] as $date) {
+        targetShow($date, '16:00');
+    }
+
+    expect(propose(readyContext(), ['name' => $name])->status)->toBe($status);
+})->with([['Hemat Siang dan Sore', 'ok'], ['Siang Hemat', 'rejected'], ['Hemat Siang, Sore, dan Malam', 'rejected']]);
+
+test('nama yang ditolak dua kali diganti server, supaya run tidak habis untuk nama', function () {
+    $context = readyContext();
+
+    expect(propose($context, ['name' => 'Malam Hemat'])->status)->toBe('rejected')
+        ->and($context->proposals())->toBe([])
+        ->and($result = propose($context, ['name' => 'Diskon 90%', 'reason' => 'Rata-rata hanya 70%.']))->status->toBe('ok')
+        ->and($result->data['name'])->toBe('Nonton Hemat 25%')
+        ->and($context->proposals()[0]['payload']['name'])->toBe('Nonton Hemat 25%')
+        ->and($context->proposals()[0]['reason'])->toBe('Rata-rata kursi terisi 0% pada jam 12:00.');
+
+    // Kelompok lain tetap mendapat kesempatan memperbaiki
+    expect(propose($context, ['group' => 'C', 'name' => 'Malam Hemat'])->status)->toBe('rejected');
+});
+
+test('dua kelompok tidak boleh memakai nama yang sama', function () {
+    $context = readyContext();
+    propose($context, ['name' => 'Nonton Santai']);
+
+    expect(propose($context, ['group' => 'C', 'name' => 'nonton santai '])->status)->toBe('rejected')
+        ->and(propose($context, ['group' => 'C', 'name' => 'nonton santai '])->data['name'])->toBe('Nonton Hemat 10%');
+});
+
+test('angka desimal di alasan memakai koma', function () {
+    propose($context = readyContext(), ['group' => 'C', 'reason' => 'Rata-rata 25.0% atau 25.0 pada jam 15.00, harga Rp40.000.']);
+
+    expect($context->proposals()[0]['reason'])->toBe('Rata-rata 25,0% atau 25,0 pada jam 15.00, harga Rp40.000.');
+});
+
+test('alasan hanya boleh memakai angka dari kelompoknya', function (string $reason, string $status) {
+    expect(propose(readyContext(), ['group' => 'C', 'reason' => $reason])->status)->toBe($status);
+})->with([
+    'rata-rata yang benar' => ['Rata-rata kursi terisi 25%, jadi diberi diskon 10%.', 'ok'],
+    'dibulatkan' => ['Rata-rata sekitar 25,4%.', 'ok'],
+    'dibulatkan ke bawah' => ['Rata-rata sekitar 24,1%.', 'ok'],
+    'selisih satu' => ['Rata-rata sekitar 24%.', 'rejected'],
+    'angka karangan' => ['Rata-rata hanya 3%.', 'rejected'],
+    'pasti untung' => ['Promo ini pasti untung.', 'rejected'],
+    'nama kolom yang disalin Gemini' => ['Average baseline percent adalah 25 dan start times adalah 15:00.', 'rejected'],
+    'nama kolom asli' => ['Nilai average_baseline_percent 25%.', 'rejected'],
+    'tanpa angka' => ['Slot ini biasanya sepi.', 'ok'],
+]);
+
 test('nama film boleh dipakai bila semua jadwalnya memutar film itu', function () {
     expect(propose(readyContext(), ['name' => 'Hemat Nonton Film Uji'])->status)->toBe('ok');
 });
@@ -315,7 +405,7 @@ test('usulan tersimpan di akhir run tanpa membuat promo', function () {
 });
 
 test('jadwal dari kelompok yang tidak diusulkan tercatat terlewat', function () {
-    $run = runWithProposals(proposeCall('A'), FakeLlmClient::text('Semua jadwal sudah diusulkan.'));
+    $run = runWithProposals(proposeCall('A'), FakeLlmClient::text('Semua jadwal sudah diusulkan.'), FakeLlmClient::text('Semua jadwal sudah diusulkan.'));
 
     expect($run->coverage)->toBe([
         'proposed' => [$this->first->id, $this->last->id],
@@ -354,7 +444,7 @@ test('usulan yang gagal disimpan menggagalkan seluruh run', function () {
 });
 
 test('jadwal yang baru diusulkan tidak diusulkan lagi oleh run berikutnya', function () {
-    runWithProposals(proposeCall('A'), FakeLlmClient::text('Selesai.'));
+    runWithProposals(proposeCall('A'), FakeLlmClient::text('Selesai.'), FakeLlmClient::text('Selesai.'));
 
     $this->run = AgentRun::create($this->run->only(['instruction', 'date_from', 'date_to', 'max_discount_percent']));
 

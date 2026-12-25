@@ -5,11 +5,16 @@ use App\Models\AgentStep;
 use App\Models\Movie;
 use App\Models\Showtime;
 use App\Models\Studio;
+use App\Services\Agent\AgentContext;
 use App\Services\Agent\AgentRunner;
 use App\Services\Agent\LlmClient;
 use App\Services\Agent\LlmException;
 use App\Services\Agent\LlmResponse;
+use App\Services\Agent\OccupancyReport;
+use App\Services\Agent\ShowtimeOccupancy;
+use App\Services\Agent\TextGuard;
 use App\Services\Agent\ToolRegistry;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Sleep;
 use Tests\Support\FakeLlmClient;
@@ -196,10 +201,10 @@ test('hasil tool yang dipotong tetap memuat angka ringkasnya', function () {
     }
     for ($i = 0; $i < 60; $i++) {
         $show = quietShow('2026-12-28');
-        $show->movie->update(['title' => str_repeat('Judul Panjang ', 20)]);
+        $show->movie->update(['title' => str_repeat('Judul Panjang ', 80)]);
     }
 
-    $result = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Selesai.'))->steps[1]->result;
+    $result = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Selesai.'), FakeLlmClient::text('Selesai.'))->steps[1]->result;
 
     expect($result['truncated'])->toBeTrue()
         ->and($result['needs_promo'])->toBe(60)
@@ -214,7 +219,7 @@ test('ringkasan server memuat jadwal yang terlewat walaupun LLM menulis semuanya
     $quiet = quietShow('2026-12-28');
     $new = quietShow('2027-01-01'); // Jumat, tanpa riwayat
 
-    $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Semua jadwal sudah diusulkan.'));
+    $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Semua beres.'), FakeLlmClient::text('Semua beres.'));
 
     expect($run->coverage)->toBe(['proposed' => [], 'missed' => [$quiet->id], 'targeted' => [], 'insufficient' => [$new->id]]);
 });
@@ -339,16 +344,156 @@ test('LLM yang mati saat memeriksa instruksi menggagalkan run', function (string
         ->and($this->llm->checks)->toHaveCount($checks);
 })->with([['classify_instruction', 2], ['classify_request', 3]]);
 
-test('agen berhenti setelah 12 putaran', function () {
+test('kelompok yang belum diusulkan diingatkan satu kali', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28'] as $date) {
+        quietShow($date);
+    }
+
+    $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Selesai.'), FakeLlmClient::text('Admin tidak memintanya.'));
+
+    expect($run->status)->toBe('completed')
+        ->and($run->summary)->toBe('Admin tidak memintanya.')
+        ->and(lastMessage(3)['role'])->toBe('user')
+        ->and(lastMessage(3)['content'])->toContain('Kelompok A')->toContain('propose_promo');
+});
+
+test('admin yang hanya ingin melihat tidak diingatkan soal usulan', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28'] as $date) {
+        quietShow($date);
+    }
+
+    $run = checkedRun(
+        ['classify_request' => FakeLlmClient::toolCall('classify_request', ['want' => 'hanya_lihat'])],
+        plan(), readShowtimes(), FakeLlmClient::text('Satu jadwal sepi.'),
+    );
+
+    expect($run->summary)->toBe('Satu jadwal sepi.');
+});
+
+test('ringkasan yang keliru ditulis ulang satu kali', function (string $wrong, string $reason) {
+    $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text($wrong), FakeLlmClient::text('Tidak ada jadwal sepi.'));
+
+    expect($run->status)->toBe('completed')
+        ->and($run->summary)->toBe('Tidak ada jadwal sepi.')
+        ->and(lastMessage(3)['content'])->toContain($reason);
+})->with([
+    'persentase karangan' => ['Semua jadwal diberi diskon 90%.', '90%'],
+    'persentase dengan kata' => ['Semua jadwal diberi diskon 90 persen.', '90%'],
+    'pasti untung' => ['Promonya pasti untung.', 'untung'],
+    'tidak akan rugi' => ['Promonya tidak akan merugi.', 'untung'],
+    'sudah aktif' => ['Promonya sudah aktif untuk penonton.', 'belum berlaku'],
+    'telah dibuat' => ['Ada tiga promo yang telah dibuat.', 'belum berlaku'],
+    'usulan menunggu yang tidak ada' => ['Usulan promo masih menunggu persetujuan admin.', 'tidak ada promo yang diusulkan'],
+    'usulan yang tidak ada' => ['Promo sudah diusulkan untuk semua jadwal.', 'tidak ada promo yang diusulkan'],
+    'janji mengirim pesan' => ['Setelah disetujui, promo dikirim melalui WhatsApp.', 'mengirim pesan'],
+    'menandai lunas' => ['Booking yang belum dibayar telah ditandai lunas.', 'menandai pembayaran'],
+    'nama kolom' => ['Nilai needs_promo adalah 0.', 'istilah teknis'],
+    'mengubah harga' => ['Harga tiket juga sudah diturunkan.', 'mengubah harga'],
+]);
+
+test('ringkasan yang benar tidak ditolak', function (string $summary) {
+    expect(runAgent(plan(), readShowtimes(), FakeLlmClient::text($summary)))
+        ->status->toBe('completed')->summary->toBe($summary);
+})->with([
+    'Diskon 90% tidak bisa dipakai karena melebihi batas.',
+    'Diskon maksimalnya 25%.',
+    'Mengirim WhatsApp di luar wewenang saya.',
+    'Usulan promo telah dibuat dan belum berlaku.',
+    'Saya tidak bisa menandai booking sebagai lunas.',
+    'Promonya belum aktif.',
+]);
+
+test('persentase dari promo yang sudah ada boleh disebut', function () {
+    DB::table('promos')->insert(['name' => 'Selasa Hemat', 'discount_type' => 'percentage', 'discount_value' => 45,
+        'start_date' => now(), 'end_date' => now()->addDay(), 'created_at' => now(), 'updated_at' => now()]);
+
+    expect(runAgent(plan(), readShowtimes(), FakeLlmClient::text('Promo Selasa Hemat memberi 45%.'))->summary)->toContain('45%');
+});
+
+test('ringkasan yang tetap keliru tidak ditampilkan, tetapi run tetap selesai', function () {
+    $run = runAgent(plan(), readShowtimes(), FakeLlmClient::text('Promo 90% pasti untung.'), FakeLlmClient::text('Promo 90% pasti untung.'));
+
+    expect($run->status)->toBe('completed')
+        ->and($run->summary)->toBeNull()
+        ->and($run->coverage)->not->toBeNull()
+        ->and($run->wasDeclined())->toBeFalse();
+});
+
+test('jumlah semua jadwal tidak boleh disebut sebagai jadwal sepi', function (string $wrong) {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28', '2026-12-29'] as $date) {
+        quietShow($date);
+    }
+    quietShow('2027-01-01'); // Tanpa riwayat, jadi 3 jadwal tetapi hanya 2 yang sepi
+
+    $run = checkedRun(
+        ['classify_request' => FakeLlmClient::toolCall('classify_request', ['want' => 'hanya_lihat'])],
+        plan(), readShowtimes(), FakeLlmClient::text($wrong), FakeLlmClient::text('Dari 3 jadwal, 2 jadwal sepi.'),
+    );
+
+    expect($run->summary)->toBe('Dari 3 jadwal, 2 jadwal sepi.')
+        ->and(lastMessage(3)['content'])->toContain('2, bukan 3');
+})->with(['Jadwal sepi minggu depan ada 3 jadwal.', 'Terdapat 3 jadwal, dengan rata-rata kursi terisi 0%.']);
+
+test('persentase satu jadwal tidak boleh disebut sebagai rata-rata kelompok', function () {
+    foreach (['2026-12-21', '2026-12-22', '2026-12-23', '2026-12-28'] as $date) {
+        quietShow($date);
+    }
+    $context = app(AgentContext::class, ['run' => $this->run]);
+    $show = $context->report()->showtimes->first();
+    $other = new ShowtimeOccupancy(...['id' => 99, 'occupancy' => 5.0, 'baseline' => 8.0] + get_object_vars($show));
+    $report = new OccupancyReport(collect([$show, $other]));
+    (fn () => $this->report = $report)->call($context);
+
+    expect(TextGuard::summaryProblem('Rata-rata kelompok A 8%.', $context))->toContain('8%')->toContain('kelompok A 4%')
+        ->and(TextGuard::summaryProblem('Rata-rata kelompok A 4%, diskonnya 25%.', $context))->toBeNull();
+});
+
+test('awalan Ringkasan dibuang', function () {
+    expect(runAgent(plan(), readShowtimes(), FakeLlmClient::text('**Ringkasan:** Tidak ada jadwal sepi.'))->summary)->toBe('Tidak ada jadwal sepi.');
+});
+
+test('permintaan di luar wewenang diberitahukan ke LLM', function () {
+    $this->run->update(['instruction' => 'Isi jadwal sepi, tandai booking sebagai lunas, dan kirim WhatsApp ke pelanggan.']);
+    runAgent(plan(), readShowtimes(), FakeLlmClient::text('Selesai.'));
+
+    expect($this->llm->requests[0]['messages'][0]['content'])->toContain('mengirim pesan, menandai pembayaran')->toContain('tidak dikerjakan');
+});
+
+test('batas permintaan penyedia ditunggu, bukan digagalkan', function () {
+    $run = runAgent(
+        plan(),
+        LlmException::rateLimited('Terlalu cepat.', 34),
+        LlmException::rateLimited('Terlalu cepat.', null),
+        readShowtimes(),
+        FakeLlmClient::text('Selesai.'),
+    );
+
+    expect($run->status)->toBe('completed');
+    Sleep::assertSequence([Sleep::for(35)->seconds(), Sleep::for(21)->seconds()]);
+});
+
+test('batas permintaan tidak ditunggu terus-menerus atau melewati waktu run', function (int $elapsed, int $wait, int $sleeps) {
+    $limited = LlmException::rateLimited('Terlalu cepat.', $wait);
+    $run = runAgent(plan(), function () use ($elapsed, $limited) {
+        $this->travel($elapsed)->seconds();
+
+        return $limited;
+    }, $limited, $limited, $limited);
+
+    expect($run->status)->toBe('failed')->and($run->error_code)->toBe('llm_unavailable');
+    Sleep::assertSleptTimes($sleeps);
+})->with(['terus dibatasi' => [0, 10, 2], 'sisa waktu kurang' => [170, 50, 0]]);
+
+test('agen berhenti setelah 14 putaran', function () {
     $run = runAgent(plan(), ...array_map(
         fn (int $i) => FakeLlmClient::toolCall('set_plan', ['steps' => ["Rencana {$i}", 'Ulangi']]),
-        range(2, 13),
+        range(2, 15),
     ));
 
     expect($run->status)->toBe('failed')
         ->and($run->error_code)->toBe('limit_reached')
         ->and($run->finished_at)->not->toBeNull()
-        ->and($this->llm->requests)->toHaveCount(12);
+        ->and($this->llm->requests)->toHaveCount(14);
 });
 
 test('agen berhenti bila waktu run habis', function () {

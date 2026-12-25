@@ -4,6 +4,8 @@ use App\Filament\Pages\Assistant;
 use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\Movie;
+use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\Studio;
@@ -70,6 +72,13 @@ function cardProposal(array $payload = [], array $values = []): AgentProposal
         'expires_at' => now()->addHours(48),
     ]);
 }
+
+test('usulan lama dengan nama produk diberi peringatan', function () {
+    Product::create(['product_category_id' => ProductCategory::create(['name' => 'Camilan'])->id, 'name' => 'Nachos Keju', 'price' => 30000]);
+    cardProposal(['name' => 'Nonton Nachos Keju 30%']);
+
+    Livewire::test(Assistant::class)->assertSee('Periksa nama promonya')->assertSee('Nachos');
+});
 
 function pressCard(string $action, AgentProposal $proposal, array $data = [])
 {

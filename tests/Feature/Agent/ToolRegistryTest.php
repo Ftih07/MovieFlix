@@ -179,7 +179,7 @@ test('get_showtime_occupancy mengembalikan jadwal sepi per kelompok', function (
         toolShow($date, '15:00', 5); // 25%
         toolShow($date, '19:00', 15); // 75%
     }
-    $quiet = toolShow('2026-12-28', '12:00', 2);
+    toolShow('2026-12-28', '12:00', 2);
     toolShow('2026-12-29', '12:00');
     toolShow('2026-12-28', '15:00');
     toolShow('2026-12-28', '19:00');
@@ -191,16 +191,19 @@ test('get_showtime_occupancy mengembalikan jadwal sepi per kelompok', function (
         ->and($result->data['showtimes_in_period'])->toBe(5)
         ->and($result->data['needs_promo'])->toBe(3)
         ->and($result->data['insufficient_history'])->toBe(1)
+        // Dua jadwal 5% dan satu jadwal 25%
+        ->and($result->data['average_baseline_percent'])->toBe(11.7)
         ->and(array_column($result->data['groups'], 'group'))->toBe(['A', 'C'])
         // Batas admin 25% berlaku untuk kelompok A
         ->and(array_column($result->data['groups'], 'discount_percent'))->toBe([25, 10])
         ->and(array_column($result->data['groups'], 'showtime_count'))->toBe([2, 1])
+        ->and(array_column($result->data['groups'], 'average_baseline_percent'))->toBe([5.0, 25.0])
+        ->and($result->data['groups'][0]['start_times'])->toBe(['12:00'])
+        ->and(array_column($result->data['groups'], 'time_of_day'))->toBe(['siang', 'sore'])
         ->and($result->data['groups'][0]['showtimes'][0])->toBe([
-            'id' => $quiet->id,
             'movie' => 'Film Uji',
             'studio' => 'Studio Uji',
             'starts_at' => 'Senin, 28 Des 2026 12:00',
-            'price' => 40000,
             'baseline_percent' => 5.0,
             'occupancy_percent' => 10.0,
         ]);
@@ -262,8 +265,8 @@ test('daftar jadwal per kelompok dibatasi, tetapi jumlahnya tetap benar', functi
     $group = useTool('get_showtime_occupancy')->data['groups'][0];
 
     expect($group['showtime_count'])->toBe(35)
-        ->and($group['showtimes'])->toHaveCount(30)
-        ->and($group['showtimes_not_listed'])->toBe(5);
+        ->and($group['showtimes'])->toHaveCount(12)
+        ->and($group['showtimes_not_listed'])->toBe(23);
 });
 
 test('semua tool dalam satu run memakai laporan jadwal yang sama', function () {

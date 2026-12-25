@@ -94,6 +94,7 @@ function proposingScript(): array
         FakeLlmClient::toolCall('propose_promo', ['group' => 'C', 'name' => 'Sore Lebih Hemat', 'reason' => 'Jam 15 belum ramai.']),
         // Klaim LLM tidak boleh berpengaruh
         FakeLlmClient::text('Semua promo sudah aktif untuk penonton.'),
+        FakeLlmClient::text('Dua usulan menunggu persetujuan.'),
     ];
 }
 

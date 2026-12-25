@@ -127,6 +127,12 @@
                     </div>
                 @endif
 
+                @if ($run->coverage && $refused = $this->refusedText($run))
+                    <div class="agen-blok">
+                        <x-filament::callout color="warning" icon="heroicon-o-hand-raised" heading="Ada bagian yang tidak dikerjakan" :description="$refused" />
+                    </div>
+                @endif
+
                 @if ($run->status === \App\Models\AgentRun::QUEUED)
                     <div class="agen-blok agen-redup" role="status">
                         Biasanya mulai dalam 1 menit. Bila lebih lama, pastikan antrean di server sedang berjalan.
@@ -239,6 +245,8 @@
                         <p class="agen-teks">{{ $run->summary }}</p>
                         <p class="agen-redup">Ditulis AI dan bisa keliru. Bila berbeda, ikuti hitungan server.</p>
                     </div>
+                @elseif ($run->coverage)
+                    <p class="agen-blok agen-redup">Ringkasan dari AI tidak ditampilkan karena isinya tidak sesuai data. Ikuti hitungan server di atas.</p>
                 @endif
             </x-filament::section>
         @endif

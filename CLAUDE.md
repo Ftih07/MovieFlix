@@ -36,7 +36,7 @@ Versi dari berkas lock:
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui, `PromoName` yang menolak nama promo menyesatkan, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui, `PromoName` yang menolak nama promo menyesatkan, `TextGuard` yang menolak angka dan klaim keliru di alasan dan ringkasan AI, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
@@ -55,7 +55,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 801 test, sekitar 1 menit
+php artisan test              # 874 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

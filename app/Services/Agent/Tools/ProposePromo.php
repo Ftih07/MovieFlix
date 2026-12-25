@@ -4,9 +4,11 @@ namespace App\Services\Agent\Tools;
 
 use App\Models\AgentProposal;
 use App\Models\Movie;
+use App\Models\Product;
 use App\Services\Agent\AgentContext;
 use App\Services\Agent\PromoName;
 use App\Services\Agent\ShowtimeOccupancy;
+use App\Services\Agent\TextGuard;
 use Illuminate\Support\Collection;
 
 /**
@@ -38,12 +40,12 @@ class ProposePromo implements AgentTool
             ],
             'name' => [
                 'type' => 'string',
-                'description' => 'Nama promo yang dibaca penonton, Bahasa Indonesia, maksimal 100 karakter. Promonya berlaku untuk semua jadwal di kelompok itu, jadi jangan menyebut judul film, hari, atau nama makanan. Contoh: Nonton Hemat 20%.',
+                'description' => 'Nama promo yang dibaca penonton, Bahasa Indonesia, 2 sampai 5 kata. Buat menarik, berbeda untuk setiap kelompok, dan sesuai tema dari admin bila ada. Kata waktu hanya boleh dipakai bila time_of_day kelompok itu cuma berisi kata tersebut. Jangan menyebut judul film, hari, atau nama produk, karena promonya berlaku untuk semua jadwal di kelompok itu.',
                 'maxLength' => 100,
             ],
             'reason' => [
                 'type' => 'string',
-                'description' => 'Alasan untuk admin berdasarkan data yang sudah dibaca, maksimal 500 karakter.',
+                'description' => 'Alasan untuk admin, 1 atau 2 kalimat. Tulis dengan kalimat biasa, misalnya: Rata-rata kursi terisi hanya X% pada jam Y. X dari average_baseline_percent dan Y dari start_times kelompok ini; jangan menulis nama kolomnya. Jangan mengarang angka lain.',
                 'maxLength' => 500,
             ],
         ];
@@ -81,13 +83,25 @@ class ProposePromo implements AgentTool
         }
 
         $discount = $shows->first()->discountPercent;
-        $this->rejectOtherDiscount($arguments['name'], $discount);
         $evidence = $shows->map->toEvidence();
-        $problem = PromoName::problem($arguments['name'], $evidence, Movie::orderBy('id')->pluck('title')->all());
+        $average = TextGuard::averageBaseline($shows);
+        $name = trim($arguments['name']);
+        $reason = trim($arguments['reason']);
 
-        if ($problem !== null) {
-            throw new ToolRejected("{$problem} Pakai nama tanpa judul film dan hari, misalnya: Nonton Hemat {$discount}%.");
+        $nameProblem = $this->nameProblem($name, $discount, $evidence, $context);
+        $reasonProblem = TextGuard::reasonProblem($reason, [$discount, $average]);
+
+        if (($nameProblem !== null || $reasonProblem !== null) && $context->mayRewrite($group)) {
+            throw new ToolRejected(implode(' ', array_filter([
+                $nameProblem !== null ? "{$nameProblem} Pakai nama lain tanpa judul film, hari, jam, dan produk, dengan diskon {$discount}%." : null,
+                $reasonProblem !== null ? "Alasannya keliru. {$reasonProblem} Rata-rata kursi terisi kelompok {$group} adalah {$average}%." : null,
+            ])));
         }
+
+        // Ditolak dua kali: pakai teks dari server, supaya putaran run tidak habis hanya untuk nama dan alasan
+        $name = $nameProblem === null ? $name : "Nonton Hemat {$discount}%";
+        $times = $shows->map(fn (ShowtimeOccupancy $show) => $show->startsAt->format('H:i'))->unique()->sort()->join(', ', ' dan ');
+        $reason = $reasonProblem === null ? $reason : "Rata-rata kursi terisi {$average}% pada jam {$times}.";
 
         $maxDiscount = intdiv($discount * $shows->max('price') * config('agent.max_discount_tickets'), 100);
         $quota = min($shows->sum(fn (ShowtimeOccupancy $show) => $show->capacity - $show->sold), config('agent.max_quota'));
@@ -101,7 +115,7 @@ class ProposePromo implements AgentTool
             'type' => AgentProposal::TYPE_PROMO,
             'payload' => [
                 'group' => $group,
-                'name' => trim($arguments['name']),
+                'name' => $name,
                 'code' => null,
                 'discount_type' => 'percentage',
                 'discount_value' => $discount,
@@ -111,13 +125,14 @@ class ProposePromo implements AgentTool
                 'showtime_ids' => $shows->pluck('id')->all(),
             ],
             'evidence' => ['showtimes' => $evidence->all()],
-            'reason' => trim($arguments['reason']),
+            'reason' => TextGuard::decimalComma($reason),
             'expires_at' => now()->addHours(self::VALID_HOURS)->min($shows->min('startsAt')),
         ]);
 
         return [
             'status' => 'menunggu persetujuan admin',
             'group' => $group,
+            'name' => $name,
             'discount_percent' => $discount,
             'showtime_count' => $shows->count(),
             'quota' => $quota,
@@ -125,13 +140,19 @@ class ProposePromo implements AgentTool
         ];
     }
 
-    /** Nama promo dibaca penonton, jadi tidak boleh menjanjikan diskon lain. */
-    private function rejectOtherDiscount(string $name, int $discount): void
+    /** Nama promo dibaca penonton, jadi tidak boleh menjanjikan yang tidak sesuai. */
+    private function nameProblem(string $name, int $discount, Collection $evidence, AgentContext $context): ?string
     {
-        preg_match_all('/(\d+(?:[.,]\d+)?)\s*(?:%|persen)/iu', $name, $matches);
-
-        if (Collection::make($matches[1])->contains(fn (string $percent) => (float) strtr($percent, ',', '.') !== (float) $discount)) {
-            throw new ToolRejected("Nama promo menyebut diskon yang salah. Diskonnya {$discount}%.");
+        if (Collection::make(TextGuard::percents($name))->contains(fn (float $percent) => $percent !== (float) $discount)) {
+            return "Nama promo menyebut diskon yang salah. Diskonnya {$discount}%.";
         }
+
+        $used = array_column(array_column($context->proposals(), 'payload'), 'name');
+
+        if (in_array(mb_strtolower($name), array_map(mb_strtolower(...), $used), true)) {
+            return 'Nama itu sudah dipakai untuk kelompok lain.';
+        }
+
+        return PromoName::problem($name, $evidence, Movie::orderBy('id')->pluck('title')->all(), Product::orderBy('id')->pluck('name')->all());
     }
 }

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Models\AgentProposal;
 use App\Models\AgentRun;
 use App\Models\AgentStep;
+use App\Models\Product;
 use App\Models\User;
 use App\Rules\NoContactDetails;
 use App\Services\Agent\DiscountTiers;
@@ -22,6 +23,7 @@ use App\Services\Agent\RunRefused;
 use App\Services\Agent\RunStarter;
 use App\Services\Agent\ShowtimeFilter;
 use App\Services\Agent\ShowtimeOccupancy;
+use App\Services\Agent\TextGuard;
 use App\Services\DemoSales;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -400,7 +402,15 @@ class Assistant extends Page
 
     public function nameWarning(AgentProposal $proposal): ?string
     {
-        return PromoName::problem($proposal->payload['name'], collect($proposal->evidence['showtimes']));
+        return PromoName::problem($proposal->payload['name'], collect($proposal->evidence['showtimes']), products: once(fn () => Product::pluck('name')->all()));
+    }
+
+    /** Bagian instruksi yang tidak punya tool, dikenali server dari kata-katanya. */
+    public function refusedText(AgentRun $run): ?string
+    {
+        $forbidden = TextGuard::forbidden($run->instruction);
+
+        return $forbidden === [] ? null : 'Asisten tidak punya wewenang untuk '.implode(', ', $forbidden).'. Bila Anda memintanya, bagian itu tidak dikerjakan.';
     }
 
     public function dateTime(string|CarbonInterface $value): string

@@ -8,7 +8,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 - Video demonstrasi: PERLU KONFIRMASI
 - Tim: PERLU KONFIRMASI (nama tim dan anggota)
 
-> **Status 25 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di lingkungan lokal; agennya diuji dengan `qwen3:8b` lewat Ollama. Versi ini belum di-*deploy*, dan pengujian dengan Gemini belum dilakukan. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
+> **Status 25 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di lingkungan lokal; agennya diuji dengan `qwen3:8b` lewat Ollama dan dicoba dengan `gemini-3.5-flash-lite`. Versi ini belum di-*deploy*. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
 
 ## Fitur utama
 

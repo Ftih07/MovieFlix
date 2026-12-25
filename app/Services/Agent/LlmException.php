@@ -12,7 +12,7 @@ class LlmException extends RuntimeException
 
     public const INVALID_RESPONSE = 'llm_invalid_response';
 
-    private function __construct(public readonly string $errorCode, string $message, ?Throwable $previous = null)
+    private function __construct(public readonly string $errorCode, string $message, ?Throwable $previous = null, public readonly bool $isRateLimited = false, public readonly ?int $retryAfter = null)
     {
         parent::__construct($message, previous: $previous);
     }
@@ -21,6 +21,16 @@ class LlmException extends RuntimeException
     public static function unavailable(string $message, ?Throwable $previous = null): self
     {
         return new self(self::UNAVAILABLE, $message, $previous);
+    }
+
+    /**
+     * Terlalu banyak permintaan dalam waktu singkat; bisa dicoba lagi setelah menunggu.
+     *
+     * @param  int|null  $retryAfter  Detik; null bila penyedianya tidak menyebutkan
+     */
+    public static function rateLimited(string $message, ?int $retryAfter): self
+    {
+        return new self(self::UNAVAILABLE, $message, isRateLimited: true, retryAfter: $retryAfter);
     }
 
     /** LLM menjawab, tetapi isinya tidak bisa dibaca. */

@@ -245,6 +245,22 @@ test('instruksi yang hanya ingin melihat diberi keterangan', function () {
         ->assertDontSee('Instruksi ini tidak dikerjakan');
 });
 
+test('bagian di luar wewenang ditulis server walaupun ringkasan AI tidak menyebutnya', function () {
+    $coverage = ['proposed' => [1], 'missed' => [], 'targeted' => [], 'insufficient' => []];
+    $run = assistantRun(['instruction' => 'Isi jadwal sepi dan kirim WhatsApp ke pelanggan.', 'status' => 'completed', 'summary' => 'Selesai.', 'coverage' => $coverage]);
+
+    Livewire::test(Assistant::class)->assertSee('Ada bagian yang tidak dikerjakan')->assertSee('wewenang untuk mengirim pesan');
+
+    $run->update(['instruction' => 'Isi jadwal sepi.']);
+    Livewire::test(Assistant::class)->assertDontSee('Ada bagian yang tidak dikerjakan');
+});
+
+test('ringkasan yang ditolak server diberi keterangan', function () {
+    assistantRun(['status' => 'completed', 'summary' => null, 'coverage' => ['proposed' => [], 'missed' => [1], 'targeted' => [], 'insufficient' => []]]);
+
+    Livewire::test(Assistant::class)->assertSee('Ringkasan dari AI tidak ditampilkan')->assertDontSee('Ditulis AI dan bisa keliru');
+});
+
 test('teks dari LLM tidak dibaca sebagai HTML', function () {
     $run = assistantRun(['status' => 'completed', 'plan' => ['<b>rencana</b>'], 'summary' => '<script>alert(1)</script>']);
     assistantStep($run, '<i>tool</i>', ['error' => '<u>alasan</u>'], AgentStep::REJECTED);

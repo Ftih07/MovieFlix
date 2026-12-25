@@ -145,6 +145,26 @@ test('kode kesalahan penyedia ikut disebut', function (int $status, mixed $body,
     'halaman kesalahan proxy' => [502, '<html>Bad Gateway</html>', ''],
 ]);
 
+test('batas permintaan membawa waktu tunggunya', function (array $body, array $headers, bool $limited, ?int $seconds) {
+    Http::fake(['llm.test/*' => Http::response($body, 429, $headers)]);
+
+    expect(llmFailure())->isRateLimited->toBe($limited)->retryAfter->toBe($seconds);
+})->with([
+    'Gemini per menit' => [[['error' => ['code' => 429, 'message' => 'Quota', 'details' => [
+        ['violations' => [['quotaId' => 'GenerateRequestsPerMinutePerProjectPerModel-FreeTier']]],
+        ['@type' => 'type.googleapis.com/google.rpc.RetryInfo', 'retryDelay' => '34.4s'],
+    ]]]], [], true, 35],
+    // Menunggu tidak ada gunanya sebelum hari berganti
+    'Gemini per hari' => [[['error' => ['code' => 429, 'message' => 'Quota', 'details' => [
+        ['violations' => [['quotaId' => 'GenerateRequestsPerDayPerProjectPerModel-FreeTier']]],
+        ['retryDelay' => '20s'],
+    ]]]], [], false, null],
+    'header' => [['error' => ['message' => 'Quota']], ['Retry-After' => '7'], true, 7],
+    'header tanggal' => [['error' => ['message' => 'Quota']], ['Retry-After' => 'Fri, 25 Dec 2026 12:00:00 GMT'], true, null],
+    'tanpa keterangan' => [['error' => 'Quota'], [], true, null],
+    'keterangan rusak' => [['error' => ['details' => ['x', ['retryDelay' => ['x']]]]], [], true, null],
+]);
+
 test('kunci API tidak pernah muncul di pesan kesalahan', function () {
     Http::fake(['llm.test/*' => Http::response(['error' => ['message' => 'Incorrect API key provided: '.LLM_KEY.str_repeat(' x', 1000)]], 401)]);
 

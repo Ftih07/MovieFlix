@@ -3,6 +3,7 @@
 namespace App\Services\Agent\Tools;
 
 use App\Services\Agent\AgentContext;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -30,12 +31,18 @@ class GetActivePromos implements AgentTool
         return [];
     }
 
-    public function handle(array $arguments, AgentContext $context): array
+    /** Promo aktif dan mendatang yang kuotanya masih ada. */
+    public static function query(): Builder
     {
         // Sengaja tidak memakai model Promo: event retrieved-nya menulis is_active setiap kali dibaca
-        $query = DB::table('promos')
+        return DB::table('promos')
             ->where('end_date', '>=', now())
             ->where(fn ($query) => $query->whereNull('quota')->orWhere('quota', '>', 0));
+    }
+
+    public function handle(array $arguments, AgentContext $context): array
+    {
+        $query = self::query();
 
         $count = $query->count();
         $promos = $query->orderBy('start_date')->orderBy('id')->limit(self::MAX_LISTED)->get();

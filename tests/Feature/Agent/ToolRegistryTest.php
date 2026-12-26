@@ -47,7 +47,7 @@ function toolShow(string $date, string $time, int $sold = 0): Showtime
         $booking = Booking::create([
             'user_id' => User::factory()->create(['name' => 'Nama Rahasia', 'email' => fake()->unique()->userName().'@rahasia.test'])->id,
             'showtime_id' => $showtime->id,
-            'booking_code' => 'MVX-RAHASIA-'.fake()->unique()->numerify('######'),
+            'booking_code' => 'CNP-RAHASIA-'.fake()->unique()->numerify('######'),
             'total_amount' => 0,
             'status' => 'paid',
         ]);

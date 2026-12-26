@@ -60,7 +60,7 @@ function sellListedSeats(Showtime $show, int $count): void
     $booking = Booking::create([
         'user_id' => test()->admin->id,
         'showtime_id' => $show->id,
-        'booking_code' => "MVX-UJI-{$show->id}",
+        'booking_code' => "CNP-UJI-{$show->id}",
         'subtotal_amount' => 0,
         'total_amount' => 0,
         'status' => 'paid',

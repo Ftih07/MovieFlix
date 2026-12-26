@@ -236,7 +236,7 @@ test('keputusan dan hasil promo menampilkan isi yang berlaku beserta perubahanny
 
 test('jadwal yang dilepas tidak dihitung sebagai penjualan promo', function () {
     pressEdit();
-    $booking = Booking::create(['user_id' => $this->admin->id, 'showtime_id' => $this->ids[2], 'booking_code' => 'MVX-UJI', 'total_amount' => 60000, 'status' => 'paid']);
+    $booking = Booking::create(['user_id' => $this->admin->id, 'showtime_id' => $this->ids[2], 'booking_code' => 'CNP-UJI', 'total_amount' => 60000, 'status' => 'paid']);
     $booking->tickets()->create(['seat_code' => 'A1', 'ticket_code' => 'TKT-UJI']);
 
     expect(app(PromoResults::class)->latest()->sole()->sold())->toBe(0);

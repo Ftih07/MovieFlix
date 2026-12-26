@@ -20,7 +20,7 @@ class PostFactory extends Factory
             '5 Fakta Menarik di Balik Pembuatan Film Godzilla x Kong',
             'Cara Mendapatkan Diskon Tiket Bioskop Pakai Saldo E-Wallet',
             'Rekomendasi Film Horor Indonesia Terbaik Bulan Ini',
-            'Harga Tiket Promo Spesial Liburan Lebaran di Movieflix',
+            'Harga Tiket Promo Spesial Liburan Lebaran di Cinaptic',
             'Daftar Film Action yang Wajib Ditonton Ulang',
             'Review Exhuma: Misteri Kuburan yang Bikin Merinding',
             'Promo Flash Sale Tiket Nonton Midnight Show',

@@ -39,7 +39,7 @@ function paidBooking(User $user, Showtime $showtime): Booking
     return Booking::create([
         'user_id' => $user->id,
         'showtime_id' => $showtime->id,
-        'booking_code' => 'MVX-UJI-1',
+        'booking_code' => 'CNP-UJI-1',
         'subtotal_amount' => 40000,
         'total_amount' => 40000,
         'status' => 'paid',

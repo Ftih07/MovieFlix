@@ -150,7 +150,7 @@ class BookingController extends Controller
 
         $subtotal = $seatsTotal + $snacksTotal;
 
-        $bookingCode = 'MVX-' . date('Ymd') . '-' . strtoupper(Str::random(5));
+        $bookingCode = 'CNP-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
         // Kursi, poin, dan kuota promo yang tidak jadi dibayar dilepas dulu, sebelum jadwalnya dikunci
         $bookingPayment->expireStale();

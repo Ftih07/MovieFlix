@@ -89,7 +89,7 @@ function sellSeats(Showtime $showtime, int $count, string $status = 'paid'): voi
     $booking = Booking::create([
         'user_id' => User::factory()->create()->id,
         'showtime_id' => $showtime->id,
-        'booking_code' => 'MVX-UJI-'.fake()->unique()->numerify('######'),
+        'booking_code' => 'CNP-UJI-'.fake()->unique()->numerify('######'),
         'total_amount' => 0,
         'status' => $status,
     ]);

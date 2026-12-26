@@ -150,24 +150,26 @@ Batas resmi pukul 23.59. Kode terkunci setelah itu.
 
 ## Ganti nama proyek (butir 45)
 
-Nama "MovieFlix" terlalu dekat dengan Netflix. Nama baru: **belum diputuskan**; calon terkuat "Cineural" (*cinema* + *neural*).
+Nama "MovieFlix" terlalu dekat dengan Netflix. Sejak 26 Desember 2026 namanya **Cinaptic**. Rencana alamatnya `cinaptic.digitify.my.id`.
 
 **Kode, satu commit**
-- [ ] `APP_NAME`, `VITE_APP_NAME`, judul halaman, layout, footer, tiket yang diunduh, halaman error, dan nama panel admin
-- [ ] Nama perintah `movieflix:*`. Cron `movieflix:demo-daily` di server harus diganti pada saat yang sama; bila tidak, jadwal demo berhenti bertambah tanpa pesan kesalahan
-- [ ] Email akun demo `@movieflix.test`. Alamat ini dipakai `movieflix:demo-daily` untuk mengenali basis data demo, jadi akun yang sudah ada di server dan di lokal harus ikut diubah lewat migrasi
-- [ ] Awalan kode booking `MVX-`. Booking lama tetap memakai kode lamanya
-- [ ] Job `deploy`, `package.json`, `package-lock.json`, dan test
+- [x] `APP_NAME`, `VITE_APP_NAME`, judul halaman, layout, footer, tiket yang diunduh, halaman error, dan nama panel admin
+- [x] Nama perintah `cinaptic:*`. `movieflix:demo-daily` tetap dikenali, jadi cron di server tidak berhenti walaupun belum diganti
+- [x] Email akun demo `@cinaptic.test`. Akun, teks, dan gambar demo yang sudah ada diubah oleh migrasi
+- [x] Awalan kode booking `CNP-`. Booking lama tetap memakai `MVX-`
+- [x] Job `deploy` dan test
 
 **Dokumen dan aset**
-- [ ] README, CLAUDE.md, `docs/AGENT.md`, PLAN.md, dan berkas lokal di `docs/private/`. README menyebut nama lamanya satu kali, supaya riwayat commit tetap jelas
-- [ ] Logo, `favicon.png`, `logo.svg`, dan `movieflix-og.png`: dibuat anggota UI/UX, sumbernya dicatat di README
+- [x] README, CLAUDE.md, `docs/AGENT.md`, PLAN.md, dan berkas lokal di `docs/private/`
+- [ ] Logo, `favicon.png`, `logo.svg`, dan `cinaptic-og.png`: dibuat anggota UI/UX, sumbernya dicatat di README
 
-**GitHub dan server**
-- [ ] Ganti nama repositori; GitHub mengalihkan alamat lamanya. Perbarui `git remote` di laptop dan server
-- [ ] Subdomain baru dengan HTTPS, diarahkan ke folder `public` yang sama. Alamat lama dialihkan ke yang baru
+**GitHub dan server**, berurutan
+- [ ] *Deploy* commit ini. Setelah itu login admin demo memakai `admin@cinaptic.test`
+- [ ] Subdomain baru dengan HTTPS, diarahkan ke folder `public` yang sama
 - [ ] `APP_NAME`, `APP_URL`, dan nama pengirim email di `.env` server, lalu `php artisan optimize`
-- [ ] Alamat notifikasi di Midtrans
+- [ ] Alamat notifikasi di Midtrans, serta alamat balik login di Google dan Facebook
+- [ ] Nama repositori di GitHub; GitHub mengalihkan alamat lamanya. Perbarui `git remote` di laptop dan server
+- [ ] Commit kedua: alamat baru di README, dan alamat lama dialihkan lewat `public/.htaccess`. Jangan memakai menu Redirects di cPanel, karena menu itu mengubah `.htaccess` di server dan `deploy.sh` akan berhenti
 - [ ] Uji ulang: daftar akun, email, pembayaran, pindai tiket, Asisten, dan cron harian
 
 **Tidak diganti:** riwayat commit, nama folder di laptop dan server, container, serta basis data lokal. Penonton dan juri tidak melihatnya, dan menggantinya hanya menambah risiko.
@@ -203,7 +205,7 @@ Nama "MovieFlix" terlalu dekat dengan Netflix. Nama baru: **belum diputuskan**; 
 | H5 | Batas waktu proses | Job yang tidur 240 detik dan menulis log setiap 10 detik, dijalankan cron dengan `--timeout=270 --tries=1`, 2 kali | Keduanya selesai tanpa dihentikan *hosting* |
 | H6 | Koneksi ke Gemini | Dari proses cron: 1 permintaan *tool calling* lengkap dengan pengiriman balik hasil tool, 5 kali | 5 dari 5 berhasil, masing-masing di bawah 60 detik |
 
-**Hasil 25 Desember 2026: semua lulus, jadi MovieFlix memakai *shared hosting*.**
+**Hasil 25 Desember 2026: semua lulus, jadi Cinaptic memakai *shared hosting*.**
 
 | # | Hasil |
 |---|---|
@@ -273,4 +275,4 @@ Setelah 6 Januari, kode dan fitur tidak boleh diubah. Yang masih boleh: memulai 
 ## PERLU KONFIRMASI
 
 1. Karya ini belum pernah memenangkan kompetisi apa pun (syarat guidebook).
-2. Nama baru proyek. Judul "MovieFlix" belum didaftarkan ke panitia, jadi masih bebas diganti.
+2. Judul "Cinaptic" sudah didaftarkan ke panitia.

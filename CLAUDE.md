@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-MovieFlix: aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
+Cinaptic (sampai 26 Des 2026 bernama MovieFlix): aplikasi tiket untuk satu bioskop kecil. Sedang dikembangkan untuk GDGoC IPB Tech League 2026 dengan tambahan agen AI operasional. **Repositori ini publik.**
 
 - Rancangan agen: `docs/AGENT.md` (per 25 Des 2026 agen sudah bisa berjalan dari kode, halaman Asisten sudah bisa menerima instruksi serta menyetujui dan menolak usulan)
 - Rencana dan pembagian kerja: `docs/PLAN.md`
@@ -31,7 +31,7 @@ Versi dari berkas lock:
 | `app/Services/PromoService.php` | Hitung promo dan poin, termasuk yang ditahan pesanan belum dibayar; mutasi poin |
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SeatService.php` | Denah kursi, kursi terisi, sisa kursi per jadwal, dan `reserve()` untuk menyimpan booking beserta tiketnya |
-| `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `movieflix:demo-daily` |
+| `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `cinaptic:demo-daily` |
 | `app/Services/BookingPaymentService.php` | Satu-satunya tempat status pembayaran tiket berubah: hasil dari Midtrans, tombol lunas di panel, booking yang kedaluwarsa, dan pesanan di jadwal yang dibatalkan. Juga yang mengabari pembeli saat booking menjadi lunas atau batal |
 | `app/Services/ShowtimeService.php` | Mengubah dan membatalkan jadwal di panel, lalu mengabari pembeli yang sudah lunas |
 | `app/Mail/` | `TicketPaid` (e-tiket dengan QR berisi `booking_code`, juga saat jadwalnya diubah) dan `BookingCanceled`. Dikirim lewat `app/Services/BuyerMail.php`; tampilannya di `resources/views/mail/` |
@@ -48,7 +48,7 @@ Versi dari berkas lock:
 | `app/Filament/Concerns/DescribesAgentRuns.php` | Kalimat status run, langkah, dan usulan; dipakai halaman Asisten dan Riwayat Asisten. Tampilan bersamanya di `resources/views/filament/assistant/` |
 | `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, kartu semua usulan yang menunggu dengan tombol Setujui, Ubah, dan Tolak, serta hasil lima promo terakhir dari agen (ditandai "Simulasi" di basis data demo) |
 | `deploy.sh` | Memperbarui situs di server dari branch `deploy`, yang dirakit job `deploy` di `.github/workflows/tests.yml` setelah test di `main` lulus. Jangan mengubah branch itu langsung |
-| `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo`, dan `movieflix:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
+| `app/Console/Commands/` | `cinaptic:demo-accounts`, `cinaptic:reset-demo`, dan `cinaptic:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
 | `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |
 | `resources/js/components/ShowtimeList.tsx` | Daftar jadwal di halaman film, dengan saringan tipe dan nama studio serta sisa kursi |
@@ -62,7 +62,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1175 test, sekitar 1,5 menit
+php artisan test              # 1180 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -136,6 +136,8 @@ npx tsc --noEmit
 
 **Isi artikel adalah HTML mentah.** `PostController::show()` menyaringnya dengan `Str::sanitizeHtml()` saat ditampilkan; yang tersimpan di basis data belum tersaring. Tempat baru yang menampilkannya sebagai HTML harus menyaringnya juga.
 
+**Nama lama yang sengaja tersisa.** `movieflix:demo-daily` tetap dikenali sebagai alias karena cron server mungkin masih memakainya. Folder di laptop dan server, container, dan basis data lokal juga tetap bernama `movieflix`. Booking lama berawalan `MVX-`, yang baru `CNP-`.
+
 **Lainnya**
 - CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.
 - Panel hanya memeriksa peran admin saat halaman dibuka. Halaman yang punya aksi harus memeriksanya lagi di `hydrate()`; lihat `Assistant` dan `ScanTicket`.
@@ -147,14 +149,14 @@ npx tsc --noEmit
 - Pustaka pemindai QR disimpan di `public/js/` dengan versi di nama berkasnya. Jangan memuat skrip dari CDN.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
 - Situs berjalan di *shared hosting* tanpa Composer dan Node, dan fungsi PHP `symlink` serta `exec` dimatikan. `storage:link` gagal di sana; pakai `ln -s`. Jangan membuat kode yang bergantung pada fungsi itu.
-- Yang lewat antrean hanya job `RunAgent` (270 detik) dan email di `app/Mail/`. E-tiket sengaja tidak dikirim dari event model `Booking`, karena penjualan demo juga lunas lewat model; di produksi alamat berakhiran `.test` dilewati. QR-nya memakai `chillerlan/php-qrcode` bawaan Filament dan ekstensi `gd`; tanpa `gd`, email hanya memuat kode booking. Jadwal Laravel (`schedule:run`) belum dipakai; `movieflix:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
-- `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan. `movieflix:demo-daily` melanjutkannya dan menolak basis data tanpa pelanggan, film, dan studio demo. Pembeli fiktifnya sengaja tidak memakai promo dan tidak bertambah karena promo, supaya halaman Asisten tidak menampilkan dampak karangan. Target kursinya harus tetap bila dihitung ulang dan tidak boleh turun saat hari tayang mendekat; selain itu penjualannya bertambah setiap kali dijalankan.
+- Yang lewat antrean hanya job `RunAgent` (270 detik) dan email di `app/Mail/`. E-tiket sengaja tidak dikirim dari event model `Booking`, karena penjualan demo juga lunas lewat model; di produksi alamat berakhiran `.test` dilewati. QR-nya memakai `chillerlan/php-qrcode` bawaan Filament dan ekstensi `gd`; tanpa `gd`, email hanya memuat kode booking. Jadwal Laravel (`schedule:run`) belum dipakai; `cinaptic:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
+- `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan. `cinaptic:demo-daily` melanjutkannya dan menolak basis data tanpa pelanggan, film, dan studio demo. Pembeli fiktifnya sengaja tidak memakai promo dan tidak bertambah karena promo, supaya halaman Asisten tidak menampilkan dampak karangan. Target kursinya harus tetap bila dihitung ulang dan tidak boleh turun saat hari tayang mendekat; selain itu penjualannya bertambah setiap kali dijalankan.
 
 ## Aturan kerja
 
 1. **Jangan tulis password, API key, atau isi `.env`** di berkas mana pun, termasuk dokumentasi dan test.
 2. **Rincian celah keamanan hanya di `docs/private/`.** Di commit, PR, dan berkas publik cukup tulis ID, misalnya "S-01".
-3. **Jangan jalankan `movieflix:reset-demo`, `migrate:fresh`, atau `db:wipe`** sebelum memastikan nama basis datanya dan mendapat izin. Semuanya menghapus data.
+3. **Jangan jalankan `cinaptic:reset-demo`, `migrate:fresh`, atau `db:wipe`** sebelum memastikan nama basis datanya dan mendapat izin. Semuanya menghapus data.
 4. Pakai basis data lokal saja. Jangan menyentuh server produksi tanpa diminta.
 5. Data demo, tangkapan layar, dan video harus fiktif. Jangan kirim data pelanggan ke LLM.
 6. Satu butir di `docs/PLAN.md` = satu commit. Commit dan push hanya bila diminta.

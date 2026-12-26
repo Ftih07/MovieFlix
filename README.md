@@ -1,9 +1,10 @@
-# MovieFlix
+# Cinaptic
 
 Aplikasi web pemesanan tiket untuk bioskop kecil dan independen: jadwal, kursi, makanan dan minuman, promo, poin, pembayaran, tiket QR, dan panel admin.
 
 Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Development**, dengan tambahan agen AI operasional yang selalu menunggu persetujuan admin.
 
+- Nama: Cinaptic; sampai 26 Desember 2026 bernama MovieFlix
 - Aplikasi: <https://movieflix.digitify.my.id> (data fiktif, pembayaran *sandbox*)
 - Video demonstrasi: PERLU KONFIRMASI
 - Tim: Pecut Pecut AI
@@ -106,10 +107,10 @@ Siapkan basis data dan data demo:
 touch database/database.sqlite
 php artisan migrate
 php artisan storage:link
-php artisan movieflix:reset-demo
+php artisan cinaptic:reset-demo
 ```
 
-> **Perhatian:** `movieflix:reset-demo` **menghapus seluruh isi basis data**, lalu mengisinya dengan data fiktif. Perintah ini meminta Anda mengetik nama basis data dan menolak berjalan di *production*. Jangan jalankan pada basis data yang masih dibutuhkan.
+> **Perhatian:** `cinaptic:reset-demo` **menghapus seluruh isi basis data**, lalu mengisinya dengan data fiktif. Perintah ini meminta Anda mengetik nama basis data dan menolak berjalan di *production*. Jangan jalankan pada basis data yang masih dibutuhkan.
 
 Jalankan server, antrean, dan Vite sekaligus:
 
@@ -160,7 +161,7 @@ Mencoba agen AI (membutuhkan `LLM_BASE_URL` dan antrean yang berjalan; `composer
 `DemoSeeder` mengisi jadwal sampai 14 hari ke depan. Supaya situs demo tidak kehabisan jadwal, jalankan perintah ini sekali sehari, misalnya lewat cron:
 
 ```bash
-php artisan movieflix:demo-daily
+php artisan cinaptic:demo-daily
 ```
 
 Perintah ini menambah jadwal dan penjualan fiktif tanpa menghapus data, dan mengejar hari yang terlewat. Basis data yang tidak berisi data demo ditolak.
@@ -169,21 +170,21 @@ Perintah ini menambah jadwal dan penjualan fiktif tanpa menghapus data, dan meng
 
 | Peran | Email | Halaman masuk |
 |---|---|---|
-| Admin | `admin@movieflix.test` | `/admin/login` |
-| Penonton | `penonton1@movieflix.test` | `/login` |
-| Penonton | `penonton2@movieflix.test` | `/login` |
+| Admin | `admin@cinaptic.test` | `/admin/login` |
+| Penonton | `penonton1@cinaptic.test` | `/login` |
+| Penonton | `penonton2@cinaptic.test` | `/login` |
 
-Password sengaja tidak ditulis di repositori publik ini. Di komputer sendiri, password acak tampil **satu kali** di terminal setelah `movieflix:reset-demo`. Untuk mengganti password akun demo tanpa mengubah data lain:
+Password sengaja tidak ditulis di repositori publik ini. Di komputer sendiri, password acak tampil **satu kali** di terminal setelah `cinaptic:reset-demo`. Untuk mengganti password akun demo tanpa mengubah data lain:
 
 ```bash
-php artisan movieflix:demo-accounts
+php artisan cinaptic:demo-accounts
 ```
 
 Password untuk juri ditulis di proposal yang dikirim ke panitia.
 
 ## Lisensi dan penghargaan
 
-Kode MovieFlix memakai lisensi [MIT](LICENSE). Proyek ini dibangun di atas [Laravel React Starter Kit](https://github.com/laravel/react-starter-kit) (MIT).
+Kode Cinaptic memakai lisensi [MIT](LICENSE). Proyek ini dibangun di atas [Laravel React Starter Kit](https://github.com/laravel/react-starter-kit) (MIT).
 
 **Pustaka utama**
 

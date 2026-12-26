@@ -91,7 +91,7 @@ jobs:
       - name: Build Assets
         run: npm run build
         env:
-          VITE_APP_NAME: MovieFlix
+          VITE_APP_NAME: Cinaptic
 
       - name: Publish Deploy Branch
         run: |

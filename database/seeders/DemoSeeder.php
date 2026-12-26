@@ -28,7 +28,7 @@ use Illuminate\Support\Str;
  * oleh seeder ini sendiri (tanpa aset berhak cipta). Password akun demo dibuat acak setiap
  * kali seeder dijalankan dan hanya ditampilkan sekali di terminal; tidak ada password di repo.
  *
- * Jalankan lewat: php artisan movieflix:reset-demo
+ * Jalankan lewat: php artisan cinaptic:reset-demo
  */
 class DemoSeeder extends Seeder
 {
@@ -78,9 +78,9 @@ class DemoSeeder extends Seeder
             return $user;
         };
 
-        $admin = $make('Admin Demo', 'admin@movieflix.test', 'admin', true);
-        $penonton1 = $make('Penonton Satu', 'penonton1@movieflix.test', 'customer', true);
-        $penonton2 = $make('Penonton Dua', 'penonton2@movieflix.test', 'customer', true);
+        $admin = $make('Admin Demo', 'admin@cinaptic.test', 'admin', true);
+        $penonton1 = $make('Penonton Satu', 'penonton1@cinaptic.test', 'customer', true);
+        $penonton2 = $make('Penonton Dua', 'penonton2@cinaptic.test', 'customer', true);
 
         // Pelanggan sintetis untuk riwayat penjualan (password acak, tidak ditampilkan).
         for ($i = 1; $i <= DemoSales::CUSTOMER_COUNT; $i++) {
@@ -134,7 +134,7 @@ class DemoSeeder extends Seeder
                 'title' => $title,
                 'slug' => $slug,
                 'duration' => $dur,
-                'description' => $desc.' (Film fiktif untuk data demo MovieFlix.)',
+                'description' => $desc.' (Film fiktif untuk data demo Cinaptic.)',
                 'poster' => $poster,
                 'trailer_url' => null,
                 'age' => $age,
@@ -271,7 +271,7 @@ class DemoSeeder extends Seeder
 
         $a1 = $make(['type' => 'article', 'title' => 'Di Balik Layar Senja di Pelabuhan Lama', 'movie_id' => $movies[0]->id,
             'excerpt' => 'Cerita tentang keluarga nelayan yang mempertahankan perahu terakhirnya. Sekarang tayang di Studio 1.',
-            'content' => '<p><strong>Senja di Pelabuhan Lama</strong> adalah film fiktif untuk data demo MovieFlix. Film ini bercerita tentang seorang nelayan tua dan cucunya.</p><p>Jadwal tayang tersedia setiap hari. Gunakan kode <strong>HEMAT20</strong> untuk diskon 20% bila belanja minimal Rp100.000.</p>',
+            'content' => '<p><strong>Senja di Pelabuhan Lama</strong> adalah film fiktif untuk data demo Cinaptic. Film ini bercerita tentang seorang nelayan tua dan cucunya.</p><p>Jadwal tayang tersedia setiap hari. Gunakan kode <strong>HEMAT20</strong> untuk diskon 20% bila belanja minimal Rp100.000.</p>',
             'status' => 'published', 'is_featured' => true, 'published_at' => now()->subDays(5)]);
         $a2 = $make(['type' => 'promo', 'title' => 'Promo HEMAT20: Diskon 20 Persen untuk Belanja Rp100.000', 'movie_id' => null,
             'excerpt' => 'Diskon 20% (maksimal Rp25.000) dengan kode HEMAT20. Kuota 50 transaksi.',
@@ -318,7 +318,7 @@ class DemoSeeder extends Seeder
             .'<text x="200" y="470" font-size="18" text-anchor="middle" fill="#fff" opacity="0.85" font-family="sans-serif">'.e(implode(' · ', $genres)).'</text>'
             .'<rect x="170" y="490" width="60" height="28" rx="6" fill="none" stroke="#fff" stroke-width="2" opacity="0.85"/>'
             .'<text x="200" y="510" font-size="16" font-weight="700" text-anchor="middle" fill="#fff" font-family="sans-serif">'.e($age).'</text>'
-            .'<text x="200" y="575" font-size="13" text-anchor="middle" fill="#fff" opacity="0.7" font-family="sans-serif">FILM FIKTIF · DATA DEMO MOVIEFLIX</text>'
+            .'<text x="200" y="575" font-size="13" text-anchor="middle" fill="#fff" opacity="0.7" font-family="sans-serif">FILM FIKTIF · DATA DEMO CINAPTIC</text>'
             .'</svg>';
     }
 
@@ -347,7 +347,7 @@ class DemoSeeder extends Seeder
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">'
             .'<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#450A0A"/><stop offset="1" stop-color="#DC2626"/></linearGradient></defs>'
             .'<rect width="1200" height="630" fill="url(#g)"/>'
-            .'<text x="80" y="150" font-size="28" letter-spacing="4" fill="#FECACA" font-family="sans-serif">'.($type === 'promo' ? 'PROMO' : 'ARTIKEL').' · MOVIEFLIX DEMO</text>'
+            .'<text x="80" y="150" font-size="28" letter-spacing="4" fill="#FECACA" font-family="sans-serif">'.($type === 'promo' ? 'PROMO' : 'ARTIKEL').' · CINAPTIC DEMO</text>'
             .$text.'</svg>';
     }
 

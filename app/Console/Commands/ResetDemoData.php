@@ -11,26 +11,26 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Mengosongkan SELURUH basis data lalu mengisinya dengan data demo sintetis (DemoSeeder).
  * Hanya untuk lingkungan lokal/uji: perintah ini MENOLAK berjalan bila APP_ENV=production,
- * termasuk dengan --force. Untuk produksi pakai movieflix:demo-accounts (hanya akun demo).
+ * termasuk dengan --force. Untuk produksi pakai cinaptic:demo-accounts (hanya akun demo).
  *
- *   php artisan movieflix:reset-demo                   # konfirmasi dengan mengetik nama database
- *   php artisan movieflix:reset-demo --purge-uploads   # sekaligus hapus poster/gambar unggahan lama
+ *   php artisan cinaptic:reset-demo                   # konfirmasi dengan mengetik nama database
+ *   php artisan cinaptic:reset-demo --purge-uploads   # sekaligus hapus poster/gambar unggahan lama
  */
 class ResetDemoData extends Command
 {
-    protected $signature = 'movieflix:reset-demo
+    protected $signature = 'cinaptic:reset-demo
         {--purge-uploads : Hapus juga berkas unggahan lama (movie-posters, products, post-thumbnails) di disk public}
         {--force : Lewati konfirmasi (hanya untuk otomasi; hati-hati)}';
 
-    protected $description = 'HAPUS semua data (migrate:fresh) lalu isi ulang dengan data demo sintetis MovieFlix (khusus lokal, ditolak di production)';
+    protected $description = 'HAPUS semua data (migrate:fresh) lalu isi ulang dengan data demo sintetis Cinaptic (khusus lokal, ditolak di production)';
 
     private const UPLOAD_DIRS = ['movie-posters', 'products', 'post-thumbnails'];
 
     public function handle(): int
     {
         if (app()->isProduction()) {
-            $this->error('Ditolak: movieflix:reset-demo tidak boleh dijalankan di production karena menghapus semua data.');
-            $this->line('Untuk membuat atau mereset akun demo saja, jalankan: php artisan movieflix:demo-accounts');
+            $this->error('Ditolak: cinaptic:reset-demo tidak boleh dijalankan di production karena menghapus semua data.');
+            $this->line('Untuk membuat atau mereset akun demo saja, jalankan: php artisan cinaptic:demo-accounts');
 
             return self::FAILURE;
         }

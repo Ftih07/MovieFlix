@@ -46,7 +46,7 @@ test('daily command adds the missing day and new sales without deleting anything
     $soldBefore = demoDailySold();
     $this->travelTo(now()->addDay()->setTime(0, 10));
 
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     $new = Showtime::whereNotIn('id', array_keys($showtimes))->get();
     expect($new)->toHaveCount(11)
@@ -71,11 +71,11 @@ test('daily command adds the missing day and new sales without deleting anything
 test('running the daily command again on the same day changes nothing', function () {
     seedDemo();
     $this->travelTo(now()->addDay()->setTime(0, 10));
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
     $counts = demoDailyCounts();
     $points = User::pluck('point_balance', 'id')->all();
 
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     expect(demoDailyCounts())->toBe($counts)
         ->and(User::pluck('point_balance', 'id')->all())->toBe($points);
@@ -85,7 +85,7 @@ test('running it right after the seeder adds nothing', function () {
     seedDemo();
     $counts = demoDailyCounts();
 
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     expect(demoDailyCounts())->toBe($counts);
 });
@@ -94,7 +94,7 @@ test('missed days are filled in one run and the agent still finds quiet slots', 
     seedDemo();
     $this->travelTo(now()->addDays($days)->setTime(0, 10));
 
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     $perDay = Showtime::pluck('show_date')->map(fn ($date) => substr($date, 0, 10))->countBy();
     expect($perDay)->toHaveCount(43 + $days)
@@ -112,7 +112,7 @@ test('no seat is sold twice and points stay consistent after several daily runs'
 
     foreach (range(1, 3) as $day) {
         $this->travelTo(now()->addDay()->setTime(0, 10));
-        $this->artisan('movieflix:demo-daily')->assertSuccessful();
+        $this->artisan('cinaptic:demo-daily')->assertSuccessful();
     }
 
     $duplicates = DB::table('tickets')->join('bookings', 'bookings.id', '=', 'tickets.booking_id')
@@ -122,7 +122,7 @@ test('no seat is sold twice and points stay consistent after several daily runs'
         ->having('n', '>', 1)->count();
     expect($duplicates)->toBe(0);
 
-    $customer = User::where('email', 'pelanggan01@movieflix.test')->first();
+    $customer = User::where('email', 'pelanggan01@cinaptic.test')->first();
     expect((int) $customer->point_balance)
         ->toBe((int) PointTransaction::where('user_id', $customer->id)->where('type', 'earned')->sum('amount'));
 });
@@ -147,7 +147,7 @@ test('bookings and tickets of real visitors are never touched', function () {
 
     // Dua hari kemudian jadwalnya sudah lewat
     $this->travelTo(now()->addDays(2)->setTime(0, 10));
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     expect($paid->fresh()->status)->toBe('paid')
         ->and($pending->fresh()->status)->toBe('pending')
@@ -159,12 +159,12 @@ test('bookings and tickets of real visitors are never touched', function () {
 test('tickets of synthetic customers are marked used once the film has started', function () {
     seedDemo();
     $synthetic = fn () => Ticket::where('status', 'valid')->whereHas('booking', fn ($query) => $query->paid()
-        ->whereHas('user', fn ($user) => $user->where('email', 'like', 'pelanggan%@movieflix.test'))
+        ->whereHas('user', fn ($user) => $user->where('email', 'like', 'pelanggan%@cinaptic.test'))
         ->whereHas('showtime', fn ($show) => $show->whereDate('show_date', '<=', '2026-12-25')));
     expect($synthetic()->count())->toBeGreaterThan(0);
 
     $this->travelTo(now()->addDay()->setTime(0, 10));
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     expect($synthetic()->count())->toBe(0);
 });
@@ -184,7 +184,7 @@ test('schedules made or changed by the admin are kept', function () {
     $soldBefore = $canceled->bookings()->count();
 
     $this->travelTo(now()->addDay()->setTime(0, 10));
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     expect(Showtime::whereDate('show_date', '2027-01-09')->where('studio_id', $studio->id)->pluck('id')->all())->toBe([$own->id])
         ->and(Showtime::whereDate('show_date', '2027-01-09')->count())->toBe(8)
@@ -198,7 +198,7 @@ test('a database without the demo data is refused and left unchanged', function 
     $prepare();
     $counts = demoDailyCounts();
 
-    $this->artisan('movieflix:demo-daily')
+    $this->artisan('cinaptic:demo-daily')
         ->expectsOutputToContain('bukan basis data demo')
         ->assertFailed();
 
@@ -211,7 +211,7 @@ test('a database without the demo data is refused and left unchanged', function 
         Movie::create(['title' => 'Film Uji', 'slug' => 'film-uji', 'duration' => 90]);
     }],
     'akun demo tanpa pelanggan sintetis' => [function () {
-        test()->artisan('movieflix:demo-accounts', ['--force' => true]);
+        test()->artisan('cinaptic:demo-accounts', ['--force' => true]);
         Studio::create(['name' => 'Studio 1', 'capacity' => 60]);
         Movie::create(['title' => 'Kurir Terakhir', 'slug' => 'kurir-terakhir', 'duration' => 107]);
     }],
@@ -222,7 +222,7 @@ test('the daily command works in production without a question', function () {
     app()->detectEnvironment(fn () => 'production');
     $this->travelTo(now()->addDay()->setTime(0, 10));
 
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 
     expect(Showtime::whereDate('show_date', '2027-01-09')->count())->toBe(11);
 });
@@ -231,12 +231,12 @@ test('two daily commands cannot run at the same time', function () {
     seedDemo();
     $counts = demoDailyCounts();
     $this->travelTo(now()->addDay()->setTime(0, 10));
-    $lock = Cache::lock('movieflix:demo-daily', 600);
+    $lock = Cache::lock('cinaptic:demo-daily', 600);
     $lock->get();
 
-    $this->artisan('movieflix:demo-daily')->expectsOutputToContain('masih berjalan')->assertFailed();
+    $this->artisan('cinaptic:demo-daily')->expectsOutputToContain('masih berjalan')->assertFailed();
     expect(demoDailyCounts())->toBe($counts);
 
     $lock->release();
-    $this->artisan('movieflix:demo-daily')->assertSuccessful();
+    $this->artisan('cinaptic:demo-daily')->assertSuccessful();
 });

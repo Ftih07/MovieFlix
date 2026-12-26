@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>@yield('title') - MovieFlix</title>
+    <title>@yield('title') - Cinaptic</title>
 
     <script>
         if (localStorage.getItem('theme') === 'light') {

@@ -21,7 +21,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     return (
         <MainLayout>
             <div className="mx-auto max-w-5xl px-4 py-8 lg:px-8">
-                {/* Heading Elegan MovieFlix */}
+                {/* Heading Elegan Cinaptic */}
                 <div className="mb-8 border-b border-gray-200 pb-6 dark:border-zinc-800">
                     <h2 className="text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white">
                         {activeItem?.title || 'Account'} <span className="text-red-600">Settings</span>

@@ -9,7 +9,7 @@ interface Props {
 export default function Favorites({ movies }: Props) {
     return (
         <MainLayout>
-            <Head title="My Favorites | MovieFlix" />
+            <Head title="My Favorites | Cinaptic" />
 
             <div className="mx-auto max-w-7xl px-4 pt-12 pb-20 lg:px-8">
                 {/* Header Section */}

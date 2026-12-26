@@ -22,7 +22,7 @@ export default function Index({ movies, selectedDate }: Props) {
 
     // 3. Buat Clean URL untuk menghindari Duplicate Content SEO
     const cleanUrl = `${props.appUrl}${url.split('?')[0]}`;
-    const ogImageUrl = `${props.appUrl}/images/movieflix-og.png`;
+    const ogImageUrl = `${props.appUrl}/images/cinaptic-og.png`;
 
     // Fungsi otomatis generate tanggal 14 hari ke depan
     const generateDates = (days = 14) => {
@@ -58,17 +58,17 @@ export default function Index({ movies, selectedDate }: Props) {
     return (
         <MainLayout>
             <Head>
-                <title>Daftar Film Bioskop Terlengkap | MovieFlix</title>
+                <title>Daftar Film Bioskop Terlengkap | Cinaptic</title>
                 <meta
                     name="description"
-                    content="Cari dan temukan daftar lengkap film yang sedang tayang dan akan segera tayang di bioskop. Pesan tiket bioskop online dengan mudah di MovieFlix."
+                    content="Cari dan temukan daftar lengkap film yang sedang tayang dan akan segera tayang di bioskop. Pesan tiket bioskop online dengan mudah di Cinaptic."
                 />
 
                 {/* Canonical URL: Sangat penting untuk halaman ber-filter */}
                 <link rel="canonical" href={cleanUrl} />
 
                 {/* Open Graph */}
-                <meta property="og:title" content="Daftar Film Bioskop Terlengkap | MovieFlix" />
+                <meta property="og:title" content="Daftar Film Bioskop Terlengkap | Cinaptic" />
                 <meta
                     property="og:description"
                     content="Cari dan temukan daftar lengkap film yang sedang tayang dan akan segera tayang di bioskop."
@@ -79,7 +79,7 @@ export default function Index({ movies, selectedDate }: Props) {
 
                 {/* Twitter Card */}
                 <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:title" content="Daftar Film Bioskop Terlengkap | MovieFlix" />
+                <meta name="twitter:title" content="Daftar Film Bioskop Terlengkap | Cinaptic" />
                 <meta
                     name="twitter:description"
                     content="Cari dan temukan daftar lengkap film yang sedang tayang dan akan segera tayang di bioskop."
@@ -91,7 +91,7 @@ export default function Index({ movies, selectedDate }: Props) {
                 {/* Header Halaman */}
                 <div className="mb-8">
                     <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 md:text-4xl dark:text-white">All Movies</h1>
-                    <p className="mt-2 text-sm text-gray-500 dark:text-zinc-400">Discover what's playing in MovieFlix today.</p>
+                    <p className="mt-2 text-sm text-gray-500 dark:text-zinc-400">Discover what's playing in Cinaptic today.</p>
                 </div>
 
                 {/* DATE STRIP FILTER (Horizontal Scroll) */}

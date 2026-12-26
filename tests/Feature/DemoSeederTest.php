@@ -22,7 +22,7 @@ beforeEach(function () {
 test('demo seeder creates synthetic accounts, catalog, and schedules', function () {
     seedDemo(fresh: true);
 
-    $admin = User::where('email', 'admin@movieflix.test')->first();
+    $admin = User::where('email', 'admin@cinaptic.test')->first();
     expect($admin->role)->toBe('admin')
         ->and($admin->email_verified_at)->not->toBeNull()
         ->and(DemoSeeder::$credentials)->toHaveCount(3);
@@ -52,7 +52,7 @@ test('demo seeder never sells the same seat twice in one showtime', function () 
 test('demo seeder keeps point balances consistent with point transactions', function () {
     seedDemo();
 
-    $penonton = User::where('email', 'penonton1@movieflix.test')->first();
+    $penonton = User::where('email', 'penonton1@cinaptic.test')->first();
     expect((int) $penonton->point_balance)->toBe((int) PointTransaction::where('user_id', $penonton->id)->where('type', 'earned')->sum('amount'))
         ->and(Booking::where('user_id', $penonton->id)->where('status', 'paid')->count())->toBe(2);
 });
@@ -120,7 +120,7 @@ test('demo seeder marks expired and empty-quota promos inactive', function () {
 test('reset command aborts without changes when the database name is wrong', function () {
     $user = User::factory()->create();
 
-    $this->artisan('movieflix:reset-demo')
+    $this->artisan('cinaptic:reset-demo')
         ->expectsQuestion('Ketik nama database ('.config('database.connections.sqlite.database').') untuk melanjutkan', 'salah')
         ->assertFailed();
 
@@ -131,7 +131,7 @@ test('reset command refuses to run in production, even with --force', function (
     $user = User::factory()->create();
     app()->detectEnvironment(fn () => 'production');
 
-    $this->artisan('movieflix:reset-demo', ['--force' => true])->assertFailed();
+    $this->artisan('cinaptic:reset-demo', ['--force' => true])->assertFailed();
 
     expect(User::find($user->id))->not->toBeNull();
 });

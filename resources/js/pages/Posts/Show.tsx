@@ -157,7 +157,7 @@ export default function Show({ post, relatedPosts, isLiked, isSaved }: Props) {
                 <meta name="description" content={post.excerpt || undefined} head-key="description" />
 
                 {/* Open Graph (Facebook, WhatsApp) */}
-                <meta property="og:title" content={`${post.title} | MovieFlix`} head-key="og:title" />
+                <meta property="og:title" content={`${post.title} | Cinaptic`} head-key="og:title" />
                 <meta property="og:description" content={post.excerpt || undefined} head-key="og:description" />
                 <meta property="og:image" content={thumbnailUrl} head-key="og:image" />
                 <meta property="og:url" content={postUrl} head-key="og:url" />
@@ -165,7 +165,7 @@ export default function Show({ post, relatedPosts, isLiked, isSaved }: Props) {
 
                 {/* Twitter Card */}
                 <meta name="twitter:card" content="summary_large_image" head-key="twitter:card" />
-                <meta name="twitter:title" content={`${post.title} | MovieFlix`} head-key="twitter:title" />
+                <meta name="twitter:title" content={`${post.title} | Cinaptic`} head-key="twitter:title" />
                 <meta name="twitter:description" content={post.excerpt || undefined} head-key="twitter:description" />
                 <meta name="twitter:image" content={thumbnailUrl} head-key="twitter:image" />
             </Head>

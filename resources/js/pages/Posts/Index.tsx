@@ -65,7 +65,7 @@ export default function Index({ posts, filters: initialFilters }: Props) {
     };
 
     const pageTitle = "News & Promos";
-    const pageDesc = "Stay updated with the latest movie reviews, insights, and exclusive ticket deals dari MovieFlix. Temukan promo tiket bioskop terupdate di sini!";
+    const pageDesc = "Stay updated with the latest movie reviews, insights, and exclusive ticket deals dari Cinaptic. Temukan promo tiket bioskop terupdate di sini!";
     const heroImageUrl = "https://images.unsplash.com/photo-1513106580091-1d82408b8cd6?q=80&w=2070&auto=format&fit=crop";
     const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
 
@@ -75,7 +75,7 @@ export default function Index({ posts, filters: initialFilters }: Props) {
                 <meta name="description" content={pageDesc} head-key="description" />
 
                 {/* Open Graph (Facebook, WhatsApp) */}
-                <meta property="og:title" content={`${pageTitle} | MovieFlix`} head-key="og:title" />
+                <meta property="og:title" content={`${pageTitle} | Cinaptic`} head-key="og:title" />
                 <meta property="og:description" content={pageDesc} head-key="og:description" />
                 <meta property="og:image" content={heroImageUrl} head-key="og:image" />
                 <meta property="og:url" content={currentUrl} head-key="og:url" />
@@ -83,7 +83,7 @@ export default function Index({ posts, filters: initialFilters }: Props) {
 
                 {/* Twitter Card */}
                 <meta name="twitter:card" content="summary_large_image" head-key="twitter:card" />
-                <meta name="twitter:title" content={`${pageTitle} | MovieFlix`} head-key="twitter:title" />
+                <meta name="twitter:title" content={`${pageTitle} | Cinaptic`} head-key="twitter:title" />
                 <meta name="twitter:description" content={pageDesc} head-key="twitter:description" />
                 <meta name="twitter:image" content={heroImageUrl} head-key="twitter:image" />
             </Head>
@@ -100,7 +100,7 @@ export default function Index({ posts, filters: initialFilters }: Props) {
                 {/* Konten Text Slogan */}
                 <div className="relative z-10 flex flex-col items-center px-4 text-center">
                     <h1 className="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 drop-shadow-sm sm:text-5xl md:text-6xl lg:text-7xl dark:text-white">
-                        MovieFlix
+                        Cinaptic
                         <br className="hidden sm:block" />
                         <span className="text-red-600 drop-shadow-md"> News & Promos</span>
                     </h1>

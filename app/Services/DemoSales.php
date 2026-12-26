@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Jadwal dan penjualan FIKTIF untuk data demo. Dipakai DemoSeeder dan movieflix:demo-daily.
+ * Jadwal dan penjualan FIKTIF untuk data demo. Dipakai DemoSeeder dan cinaptic:demo-daily.
  *
  * Target kursi setiap jadwal selalu sama bila dihitung ulang dan hanya naik mendekati hari tayang,
  * jadi refresh() aman dijalankan berkali-kali dan bisa mengejar hari yang terlewat.
@@ -60,7 +60,7 @@ class DemoSales
 
     public static function customerEmail(int $number): string
     {
-        return sprintf('pelanggan%02d@movieflix.test', $number);
+        return sprintf('pelanggan%02d@cinaptic.test', $number);
     }
 
     /** Pelanggan sintetis hanya dibuat DemoSeeder, jadi basis data sungguhan tidak lolos. */
@@ -107,7 +107,7 @@ class DemoSales
         $booking = Booking::create([
             'user_id' => $userId,
             'showtime_id' => $showtime->id,
-            'booking_code' => 'MVX-'.$at->format('Ymd').'-'.Str::upper(Str::random(5)),
+            'booking_code' => 'CNP-'.$at->format('Ymd').'-'.Str::upper(Str::random(5)),
             'subtotal_amount' => $total,
             'discount_amount' => 0,
             'points_used' => 0,

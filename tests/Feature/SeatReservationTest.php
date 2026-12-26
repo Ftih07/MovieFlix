@@ -40,7 +40,7 @@ function bookSeats(Showtime $showtime, array $seats, string $status): Booking
     $booking = Booking::create([
         'user_id' => User::factory()->create()->id,
         'showtime_id' => $showtime->id,
-        'booking_code' => 'MVX-UJI-'.fake()->unique()->numerify('######'),
+        'booking_code' => 'CNP-UJI-'.fake()->unique()->numerify('######'),
         'subtotal_amount' => 40000,
         'total_amount' => 40000,
         'status' => $status,

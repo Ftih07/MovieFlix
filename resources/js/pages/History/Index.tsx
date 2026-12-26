@@ -156,7 +156,7 @@ export default function History({ bookings, midtransClientKey, midtransSnapUrl }
                 ctx.fillStyle = '#dc2626';
                 ctx.font = '900 24px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('MOVIEFLIX TICKET', canvas.width / 2, 42);
+                ctx.fillText('CINAPTIC TICKET', canvas.width / 2, 42);
 
                 // Teks Judul Film
                 ctx.fillStyle = '#09090b';
@@ -267,7 +267,7 @@ export default function History({ bookings, midtransClientKey, midtransSnapUrl }
 
     return (
         <MainLayout>
-            <Head title="My Tickets | MovieFlix" />
+            <Head title="My Tickets | Cinaptic" />
 
             <div className="mx-auto max-w-4xl px-4 py-8 lg:px-0">
                 <div className="mb-10">

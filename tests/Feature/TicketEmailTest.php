@@ -103,7 +103,7 @@ test('penjualan demo yang diubah langsung lewat model tidak mengirim e-tiket', f
 
 test('di produksi alamat fiktif berakhiran .test dilewati', function (string $environment, int $sent) {
     app()->detectEnvironment(fn () => $environment);
-    $this->buyer->update(['email' => 'pelanggan1@movieflix.test']);
+    $this->buyer->update(['email' => 'pelanggan1@cinaptic.test']);
 
     ticketPayments()->markPaid(emailBooking());
 

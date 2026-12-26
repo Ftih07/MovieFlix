@@ -4,7 +4,7 @@ export default function AppLogoIcon(props: HTMLAttributes<HTMLImageElement>) {
         <img
             {...props}
             src="/favicon.png"
-            alt="MovieFlix Logo"
+            alt="Cinaptic Logo"
             className="h-12 w-auto object-contain" 
         />
     );

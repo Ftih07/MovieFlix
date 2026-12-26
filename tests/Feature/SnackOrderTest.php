@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->booking = Booking::create([
         'user_id' => $this->owner->id,
         'showtime_id' => $this->showtime->id,
-        'booking_code' => 'MVX-UJI-1',
+        'booking_code' => 'CNP-UJI-1',
         'subtotal_amount' => 40000,
         'total_amount' => 40000,
         'snap_token' => 'token-booking-rahasia',
@@ -241,7 +241,7 @@ test('webhook tetap memproses booking tiket dan menolak pesanan yang tidak diken
         'transaction_status' => 'settlement', 'payment_type' => 'qris', 'gross_amount' => '40000.00',
     ]);
 
-    $reply('MVX-UJI-1');
+    $reply('CNP-UJI-1');
     sendWebhook()->assertOk();
     expect($this->booking->fresh()->status)->toBe('paid');
 

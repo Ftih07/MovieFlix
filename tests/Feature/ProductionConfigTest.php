@@ -41,7 +41,7 @@ beforeEach(function () {
     $this->booking = Booking::create([
         'user_id' => $this->user->id,
         'showtime_id' => $this->showtime->id,
-        'booking_code' => 'MVX-UJI-1',
+        'booking_code' => 'CNP-UJI-1',
         'subtotal_amount' => 40000,
         'total_amount' => 40000,
         'status' => 'paid',

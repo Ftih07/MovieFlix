@@ -54,7 +54,7 @@ test('hitung harga dibatasi per akun tanpa menghabiskan jatah rute lain', functi
     // Konfirmasi pembayaran harus tetap jalan
     MT_Tests::fakeSnapToken();
     $booking = Booking::create([
-        'user_id' => $user->id, 'showtime_id' => $showtime->id, 'booking_code' => 'MVX-UJI-1', 'total_amount' => 50000, 'status' => 'paid',
+        'user_id' => $user->id, 'showtime_id' => $showtime->id, 'booking_code' => 'CNP-UJI-1', 'total_amount' => 50000, 'status' => 'paid',
     ]);
     $this->postJson(route('history.confirm', $booking))->assertOk();
     $this->actingAs(User::factory()->create());

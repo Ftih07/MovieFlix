@@ -69,7 +69,7 @@ function sellSnack(Product $product, int $quantity, string $status = 'paid', str
     $booking = Booking::create([
         'user_id' => User::factory()->create(['name' => 'Nama Rahasia'])->id,
         'showtime_id' => $showtime->id,
-        'booking_code' => 'MVX-RAHASIA-'.fake()->unique()->numerify('######'),
+        'booking_code' => 'CNP-RAHASIA-'.fake()->unique()->numerify('######'),
         'total_amount' => 0,
         'status' => $status,
     ]);

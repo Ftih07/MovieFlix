@@ -258,7 +258,7 @@ test('pemilik bisa meminta server memeriksa pembayarannya', function () {
 
 test('konfirmasi tidak menerima status milik booking lain', function () {
     payCheckout(['A1'])->assertOk();
-    paymentReplies($booking = newestBooking(), 'settlement', ['order_id' => 'MVX-LAIN']);
+    paymentReplies($booking = newestBooking(), 'settlement', ['order_id' => 'CNP-LAIN']);
 
     $this->postJson(route('history.confirm', $booking))->assertOk()->assertJson(['status' => 'pending']);
 });

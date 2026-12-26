@@ -21,12 +21,12 @@ export default function MainLayout({ children, title }: LayoutProps) {
     const { url } = usePage();
 
     // 3. SETTING DEFAULT META TAGS
-    const defaultTitle = 'MovieFlix - Booking Tiket Bioskop Gak Pake Ribet';
+    const defaultTitle = 'Cinaptic - Booking Tiket Bioskop Gak Pake Ribet';
     const defaultDesc =
         'Platform terbaik untuk pesan tiket bioskop dan camilan tanpa antri. Dapatkan info film terbaru dan promo menarik setiap harinya!';
     // Coba pakai appUrl dari backend, kalau gagal fallback ke window.location
     const currentUrl = typeof window !== 'undefined' ? window.location.href : `${appUrl || ''}${url}`;
-    const ogImageUrl = `${appUrl || ''}/images/movieflix-og.png`;
+    const ogImageUrl = `${appUrl || ''}/images/cinaptic-og.png`;
 
     const [open, setOpen] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -95,12 +95,12 @@ export default function MainLayout({ children, title }: LayoutProps) {
             {/* 4. SUNTIKKAN DEFAULT META TAGS KE HEAD */}
             <Head>
                 {/* Title akan dinamis: Kalau halaman child ngirim title, pakai itu. Kalau nggak, pakai default. */}
-                <title>{title ? `${title} | MovieFlix` : defaultTitle}</title>
+                <title>{title ? `${title} | Cinaptic` : defaultTitle}</title>
                 <meta name="description" content={defaultDesc} head-key="description" />
                 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
                 {/* Default Open Graph */}
-                <meta property="og:title" content={title ? `${title} | MovieFlix` : defaultTitle} head-key="og:title" />
+                <meta property="og:title" content={title ? `${title} | Cinaptic` : defaultTitle} head-key="og:title" />
                 <meta property="og:description" content={defaultDesc} head-key="og:description" />
                 <meta property="og:url" content={currentUrl} head-key="og:url" />
                 <meta property="og:image" content={ogImageUrl} head-key="og:image" />
@@ -108,7 +108,7 @@ export default function MainLayout({ children, title }: LayoutProps) {
 
                 {/* Default Twitter Card */}
                 <meta name="twitter:card" content="summary_large_image" head-key="twitter:card" />
-                <meta name="twitter:title" content={title ? `${title} | MovieFlix` : defaultTitle} head-key="twitter:title" />
+                <meta name="twitter:title" content={title ? `${title} | Cinaptic` : defaultTitle} head-key="twitter:title" />
                 <meta name="twitter:description" content={defaultDesc} head-key="twitter:description" />
                 <meta name="twitter:image" content={ogImageUrl} head-key="twitter:image" />
             </Head>
@@ -119,7 +119,7 @@ export default function MainLayout({ children, title }: LayoutProps) {
                     {/* Logo & Menu Kiri */}
                     <div className="flex items-center gap-8">
                         <Link href="/" className="text-2xl font-extrabold tracking-tighter text-red-600 uppercase md:text-3xl">
-                            MovieFlix
+                            Cinaptic
                         </Link>
 
                         {/* Menu Kiri (Desktop) */}
@@ -319,7 +319,7 @@ export default function MainLayout({ children, title }: LayoutProps) {
 
             {/* Footer Minimalis */}
             <footer className="border-t border-gray-200 bg-white px-8 py-8 text-center text-sm text-gray-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-500">
-                <p>&copy; {new Date().getFullYear()} MovieFlix by Naufal Fathi. Part of Portfolio Project.</p>
+                <p>&copy; {new Date().getFullYear()} Cinaptic by Naufal Fathi. Part of Portfolio Project.</p>
             </footer>
         </div>
     );

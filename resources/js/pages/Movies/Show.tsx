@@ -61,7 +61,7 @@ export default function Show({ movie, groupedShowtimes, relatedPosts = [] }: Pro
 
     // --- LOGIC SHARE ---
     const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
-    const shareText = `Eh, nonton film "${movie.title}" yuk di MovieFlix!`;
+    const shareText = `Eh, nonton film "${movie.title}" yuk di Cinaptic!`;
 
     const handleCopyLink = () => {
         navigator.clipboard.writeText(shareUrl);
@@ -91,7 +91,7 @@ export default function Show({ movie, groupedShowtimes, relatedPosts = [] }: Pro
                 <meta name="description" content={movie.description || undefined} head-key="description" />
 
                 {/* Open Graph (Facebook, WhatsApp) */}
-                <meta property="og:title" content={`${movie.title} | MovieFlix`} head-key="og:title" />
+                <meta property="og:title" content={`${movie.title} | Cinaptic`} head-key="og:title" />
                 <meta property="og:description" content={movie.description || ''} head-key="og:description" />
                 <meta property="og:image" content={`${appUrl}/storage/${movie.poster}`} head-key="og:image" />
                 <meta property="og:url" content={shareUrl} head-key="og:url" />
@@ -99,7 +99,7 @@ export default function Show({ movie, groupedShowtimes, relatedPosts = [] }: Pro
 
                 {/* Twitter Card */}
                 <meta name="twitter:card" content="summary_large_image" head-key="twitter:card" />
-                <meta name="twitter:title" content={`${movie.title} | MovieFlix`} head-key="twitter:title" />
+                <meta name="twitter:title" content={`${movie.title} | Cinaptic`} head-key="twitter:title" />
                 <meta name="twitter:description" content={movie.description || ''} head-key="twitter:description" />
                 <meta name="twitter:image" content={`${appUrl}/storage/${movie.poster}`} head-key="twitter:image" />
             </Head>

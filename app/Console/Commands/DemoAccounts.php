@@ -9,21 +9,21 @@ use Illuminate\Support\Str;
 /**
  * Membuat (atau mereset password) akun demo TANPA menyentuh data lain.
  *
- *   php artisan movieflix:demo-accounts
+ *   php artisan cinaptic:demo-accounts
  *
  * Tidak ada user, booking, film, atau artikel yang dihapus. Akun lain tidak diubah.
  * Password baru dibuat acak setiap kali dijalankan dan hanya ditampilkan sekali.
  */
 class DemoAccounts extends Command
 {
-    protected $signature = 'movieflix:demo-accounts {--force : Lewati konfirmasi}';
+    protected $signature = 'cinaptic:demo-accounts {--force : Lewati konfirmasi}';
 
     protected $description = 'Buat atau reset password akun demo (admin, penonton1, penonton2) tanpa mengubah data lain';
 
     public const ACCOUNTS = [
-        ['admin@movieflix.test', 'Admin Demo', 'admin'],
-        ['penonton1@movieflix.test', 'Penonton Satu', 'customer'],
-        ['penonton2@movieflix.test', 'Penonton Dua', 'customer'],
+        ['admin@cinaptic.test', 'Admin Demo', 'admin'],
+        ['penonton1@cinaptic.test', 'Penonton Satu', 'customer'],
+        ['penonton2@cinaptic.test', 'Penonton Dua', 'customer'],
     ];
 
     public function handle(): int

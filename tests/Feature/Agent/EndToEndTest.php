@@ -51,7 +51,7 @@ beforeEach(function () {
             ]);
             if ($date < '2026-12-25') {
                 $booking = Booking::create(['user_id' => $this->viewer->id, 'showtime_id' => $show->id,
-                    'booking_code' => "MVX-LAMA-{$show->id}", 'total_amount' => 40000 * $sold, 'status' => 'paid']);
+                    'booking_code' => "CNP-LAMA-{$show->id}", 'total_amount' => 40000 * $sold, 'status' => 'paid']);
                 foreach (range(1, $sold) as $seat) {
                     $booking->tickets()->create(['seat_code' => 'A'.$seat, 'ticket_code' => "TKT-{$show->id}-{$seat}"]);
                 }

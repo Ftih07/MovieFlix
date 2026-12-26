@@ -68,21 +68,21 @@ export default function Home({ nowShowing, comingSoon, allGenres, latestPosts, f
     const { url, props } = usePage<SharedProps>();
     
     // Gabungkan APP_URL dari Laravel dengan path saat ini
-    // Hasilnya: "https://movieflix.com/movies/spiderman"
+    // Hasilnya: "https://cinaptic.com/movies/spiderman"
     const currentFullUrl = `${props.appUrl}${url}`;
-    const ogImageUrl = `${props.appUrl}/images/movieflix-og.png`;
+    const ogImageUrl = `${props.appUrl}/images/cinaptic-og.png`;
     return (
         <MainLayout>
             <Head>
-                <title>MovieFlix - Nonton & Booking Tiket Bioskop Tanpa Antri</title>
+                <title>Cinaptic - Nonton & Booking Tiket Bioskop Tanpa Antri</title>
                 <meta
                     name="description"
-                    content="Temukan film terbaru, jadwal bioskop, dan berita film terupdate di MovieFlix. Booking tiket dengan mudah sekarang juga!"
+                    content="Temukan film terbaru, jadwal bioskop, dan berita film terupdate di Cinaptic. Booking tiket dengan mudah sekarang juga!"
                 />
-                <meta name="keywords" content="film terbaru, jadwal bioskop, tiket bioskop, review film, movieflix" />
+                <meta name="keywords" content="film terbaru, jadwal bioskop, tiket bioskop, review film, cinaptic" />
 
                 {/* Open Graph (Untuk Social Media/WhatsApp share) */}
-                <meta property="og:title" content="MovieFlix - The big screen awaits" />
+                <meta property="og:title" content="Cinaptic - The big screen awaits" />
                 <meta property="og:description" content="Experience movies the way they're meant to be seen. Book your seat today." />
 
                 {/* PERBAIKAN 1 & 2: Ubah ke .png dan pakai URL absolut */}
@@ -92,7 +92,7 @@ export default function Home({ nowShowing, comingSoon, allGenres, latestPosts, f
 
                 {/* Twitter Card */}
                 <meta name="twitter:card" content="summary_large_image" />
-                <meta name="twitter:title" content="MovieFlix - The big screen awaits" />
+                <meta name="twitter:title" content="Cinaptic - The big screen awaits" />
                 <meta name="twitter:description" content="Experience movies the way they're meant to be seen. Book your seat today." />
 
                 {/* PERBAIKAN 1 & 2: Ubah ke .png dan pakai URL absolut */}

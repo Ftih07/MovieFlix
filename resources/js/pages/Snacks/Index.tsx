@@ -26,7 +26,7 @@ export default function SnackIndex({ categories = [] }: Props) {
     };
 
     const pageTitle = "Katalog F&B (Camilan & Minuman)";
-    const pageDesc = "Lengkapi pengalaman nontonmu dengan pilihan camilan dan minuman terbaik dari MovieFlix. Cek menu popcorn, minuman segar, dan paket combo hemat di sini.";
+    const pageDesc = "Lengkapi pengalaman nontonmu dengan pilihan camilan dan minuman terbaik dari Cinaptic. Cek menu popcorn, minuman segar, dan paket combo hemat di sini.";
     const heroImageUrl = "https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?q=80&w=2070&auto=format&fit=crop";
     const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
 
@@ -36,13 +36,13 @@ export default function SnackIndex({ categories = [] }: Props) {
                 <meta name="description" content={pageDesc} head-key="description" />
 
                 {/* Open Graph (Facebook, WhatsApp) */}
-                <meta property="og:title" content={`${pageTitle} | MovieFlix`} head-key="og:title" />
+                <meta property="og:title" content={`${pageTitle} | Cinaptic`} head-key="og:title" />
                 <meta property="og:description" content={pageDesc} head-key="og:description" />
                 <meta property="og:image" content={heroImageUrl} head-key="og:image" />
                 <meta property="og:url" content={currentUrl} head-key="og:url" />
 
                 {/* Twitter Card */}
-                <meta name="twitter:title" content={`${pageTitle} | MovieFlix`} head-key="twitter:title" />
+                <meta name="twitter:title" content={`${pageTitle} | Cinaptic`} head-key="twitter:title" />
                 <meta name="twitter:description" content={pageDesc} head-key="twitter:description" />
                 <meta name="twitter:image" content={heroImageUrl} head-key="twitter:image" />
             </Head>
@@ -59,7 +59,7 @@ export default function SnackIndex({ categories = [] }: Props) {
                 {/* Konten Text Slogan */}
                 <div className="relative z-10 flex flex-col items-center px-4 text-center">
                     <h1 className="mb-4 text-4xl font-extrabold tracking-tight text-gray-900 drop-shadow-sm sm:text-5xl md:text-6xl lg:text-7xl dark:text-white">
-                        MovieFlix
+                        Cinaptic
                         <br className="hidden sm:block" />
                         <span className="text-red-600 drop-shadow-md"> Concessions</span>
                     </h1>
@@ -138,7 +138,7 @@ export default function SnackIndex({ categories = [] }: Props) {
 
                             <h3 className="mb-2 text-sm font-bold text-gray-900 dark:text-white">Deskripsi Menu</h3>
                             <p className="text-sm leading-relaxed text-gray-600 dark:text-zinc-400">
-                                {selectedProduct.description || 'Pilihan tepat untuk menemani waktu nonton santaimu di MovieFlix.'}
+                                {selectedProduct.description || 'Pilihan tepat untuk menemani waktu nonton santaimu di Cinaptic.'}
                             </p>
 
                             <div className="mt-8 flex gap-3">

@@ -1,4 +1,4 @@
-# Rancangan agen AI MovieFlix
+# Rancangan agen AI Cinaptic
 
 > **Status 26 Desember 2026: selesai dibangun dan berjalan di server.** Semua bagian wajib di dokumen ini sudah ada di kode, termasuk kelima tool, halaman Asisten, persetujuan admin, dan promo per jadwal. Riwayat pengerjaannya ada di [PLAN.md](PLAN.md).
 
@@ -584,7 +584,7 @@ Uji dengan LLM sungguhan dilakukan manual memakai 10 instruksi tetap: 5 normal, 
 
 Harus selesai sebelum agen bisa didemokan:
 
-- Data demo mencakup 28 hari ke belakang dan 14 hari ke depan. `DemoSeeder` mengisinya, lalu `movieflix:demo-daily` menjaganya tetap lengkap bila dijalankan setiap hari.
+- Data demo mencakup 28 hari ke belakang dan 14 hari ke depan. `DemoSeeder` mengisinya, lalu `cinaptic:demo-daily` menjaganya tetap lengkap bila dijalankan setiap hari.
 - `APP_TIMEZONE=Asia/Jakarta` di semua lingkungan.
 - Jadwal **dan penjualan** demo di server diperbarui otomatis sampai minimal 19 Januari 2027. Tanpa penjualan baru, *baseline* terus turun dan semua jadwal akan ditandai `needs_promo`.
 - Widget dasbor hanya menghitung booking `paid`, supaya angkanya sama dengan angka agen.

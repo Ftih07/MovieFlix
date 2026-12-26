@@ -61,7 +61,7 @@ function executedProposal(array $shows, float|array $baseline = 10.0, array $val
 function resultSale(Showtime $show, int $seats, array $values = []): Booking
 {
     static $n = 0;
-    $booking = Booking::forceCreate($values + ['user_id' => test()->buyer->id, 'showtime_id' => $show->id, 'booking_code' => 'MVX-HASIL-'.++$n,
+    $booking = Booking::forceCreate($values + ['user_id' => test()->buyer->id, 'showtime_id' => $show->id, 'booking_code' => 'CNP-HASIL-'.++$n,
         'subtotal_amount' => 40000 * $seats, 'total_amount' => 40000 * $seats, 'discount_amount' => 0, 'status' => 'paid', 'created_at' => '2026-12-27 10:00:00']);
     foreach (range(1, $seats) as $seat) {
         $booking->tickets()->create(['seat_code' => "A{$seat}", 'ticket_code' => "TKT-HASIL-{$n}-{$seat}"]);

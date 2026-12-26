@@ -60,7 +60,7 @@ beforeEach(function () {
         $booking = Booking::create([
             'user_id' => $this->customer->id,
             'showtime_id' => $showtime->id,
-            'booking_code' => "MVX-RAHASIA-{$showtime->id}",
+            'booking_code' => "CNP-RAHASIA-{$showtime->id}",
             'total_amount' => 40000,
             'status' => $date === '2026-12-29' ? 'pending' : 'paid',
         ]);

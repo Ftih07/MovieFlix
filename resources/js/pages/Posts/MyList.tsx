@@ -27,7 +27,7 @@ export default function MyList({ savedPosts, likedPosts }: Props) {
 
     return (
         <MainLayout>
-            <Head title="My Reading List | Movieflix" />
+            <Head title="My Reading List | Cinaptic" />
 
             {/* Generic CTA Hero Section */}
             <section className="relative flex w-full items-center justify-center overflow-hidden bg-gray-50 py-20 md:py-32 lg:h-[70vh] dark:bg-black">

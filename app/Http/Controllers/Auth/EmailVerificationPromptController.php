@@ -15,8 +15,18 @@ class EmailVerificationPromptController extends Controller
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        return $request->user()->hasVerifiedEmail()
-                    ? redirect()->intended(route('home', absolute: false))
-                    : Inertia::render('auth/verify-email', ['status' => $request->session()->get('status')]);
+        $status = $request->session()->get('status');
+        // Hasil dari tautan di email; ditampilkan sekali, termasuk untuk akun yang sudah terverifikasi
+        $hasResult = in_array($status, ['verified', 'verification-wrong-account'], true);
+
+        if ($request->user()->hasVerifiedEmail() && ! $hasResult) {
+            return redirect()->intended(route('home', absolute: false));
+        }
+
+        return Inertia::render('auth/verify-email', [
+            'status' => $status,
+            'email' => $request->user()->email,
+            'continueUrl' => $status === 'verified' ? $request->session()->pull('url.intended', route('home')) : null,
+        ]);
     }
 }

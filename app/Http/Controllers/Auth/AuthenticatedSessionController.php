@@ -38,7 +38,17 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        // Yang belum terverifikasi tetap boleh masuk: tautan di emailnya dan tombol kirim ulang butuh akun yang sudah masuk
+        if (! $request->user()->hasVerifiedEmail() && ! $this->cameFromVerificationLink($request)) {
+            return redirect()->route('verification.notice');
+        }
+
         return redirect()->intended(route('home', absolute: false));
+    }
+
+    private function cameFromVerificationLink(Request $request): bool
+    {
+        return str_starts_with((string) $request->session()->get('url.intended'), url('/verify-email').'/');
     }
 
     /**

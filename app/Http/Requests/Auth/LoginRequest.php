@@ -57,14 +57,6 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (! auth()->user()->hasVerifiedEmail()) {
-            auth()->logout();
-
-            throw ValidationException::withMessages([
-                'email' => 'Email kamu belum diverifikasi.',
-            ]);
-        }
-
         RateLimiter::clear($this->throttleKey());
     }
 

@@ -57,7 +57,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 984 test, sekitar 1 menit
+php artisan test              # 992 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -121,6 +121,7 @@ npx tsc --noEmit
 - CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.
 - Panel hanya memeriksa peran admin saat halaman dibuka. Halaman yang punya aksi harus memeriksanya lagi di `hydrate()`; lihat `Assistant` dan `ScanTicket`.
 - Angka omzet dan tiket terjual memakai `Booking::paid()`, menurut `created_at`; tidak ada kolom `paid_at` di `bookings`.
+- Akun yang belum terverifikasi boleh masuk, karena tautan verifikasi dan kirim ulang butuh login. Jangan menolaknya di `LoginRequest`.
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
 - Pembatas permintaan ada di `AppServiceProvider` dan memakai nama (`throttle:checkout`). Bentuk `throttle:30,1` memakai satu hitungan bersama untuk semua rute milik akun itu.

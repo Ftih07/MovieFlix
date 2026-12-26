@@ -4,27 +4,34 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Events\Verified;
-use Illuminate\Foundation\Auth\EmailVerificationRequest;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class VerifyEmailController extends Controller
 {
     /**
-     * Mark the authenticated user's email address as verified.
+     * Tautan dari email. Hanya berlaku untuk akun yang sedang masuk, supaya tautan yang tertekan
+     * tidak memverifikasi akun yang didaftarkan orang lain dengan email itu.
+     *
+     * Hasilnya, termasuk kegagalannya, dijelaskan di halaman verifikasi.
      */
-    public function __invoke(EmailVerificationRequest $request): RedirectResponse
+    public function __invoke(Request $request, string $id, string $hash): RedirectResponse
     {
-        if ($request->user()->hasVerifiedEmail()) {
-            return redirect()->intended(route('home', absolute: false).'?verified=1');
-        }
+        $user = $request->user();
 
-        if ($request->user()->markEmailAsVerified()) {
-            /** @var \Illuminate\Contracts\Auth\MustVerifyEmail $user */
-            $user = $request->user();
+        $status = match (true) {
+            (string) $user->getKey() !== $id => 'verification-wrong-account',
+            $user->hasVerifiedEmail() => 'verified',
+            // Hash tidak cocok berarti emailnya sudah diganti sejak tautan ini dikirim
+            ! $request->hasValidSignature() || ! hash_equals(sha1($user->getEmailForVerification()), $hash) => 'verification-link-expired',
+            default => 'verified',
+        };
 
+        if ($status === 'verified' && ! $user->hasVerifiedEmail()) {
+            $user->markEmailAsVerified();
             event(new Verified($user));
         }
 
-        return redirect()->intended(route('home', absolute: false).'?verified=1');
+        return redirect()->route('verification.notice')->with('status', $status);
     }
 }

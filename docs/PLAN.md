@@ -109,6 +109,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 
 - [x] 32. (3 jam) Perbaiki temuan uji penerimaan: halaman Scan Ticket (Internal B-11 dan B-12) dan rencana AI yang tertimpa. Temuan tampilan masuk butir 42
 - [x] 46. (tambahan) Perbaiki poin, kuota promo, diskon, batas permintaan, komentar, skrip luar, dan tanggal filter film (Internal S-15 sampai S-19, S-26, B-07, dan B-22)
+- [x] 47. (tambahan) Perbaiki verifikasi email yang terlambat atau dibuka di browser lain (Internal B-23)
 
 ### Sabtu 2 Januari
 

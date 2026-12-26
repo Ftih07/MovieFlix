@@ -2,13 +2,15 @@
 
 Aplikasi web pemesanan tiket untuk bioskop kecil dan independen: jadwal, kursi, makanan dan minuman, promo, poin, pembayaran, tiket QR, dan panel admin.
 
-Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Development**, dengan tambahan agen AI operasional yang selalu menunggu persetujuan admin.
+Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Development**, dengan tambahan agen AI operasional yang selalu menunggu persetujuan admin.
 
 - Aplikasi: <https://movieflix.digitify.my.id> (data fiktif, pembayaran *sandbox*)
 - Video demonstrasi: PERLU KONFIRMASI
-- Tim: PERLU KONFIRMASI (nama tim dan anggota)
+- Tim: Pecut Pecut AI
+- Anggota: Naufal Fathi Rizqy Fadhilah (ketua), Audrey Vicasia Simamora, Nam Ye Jin, Rizki Alfarizi
+- Lisensi: [MIT](LICENSE)
 
-> **Status 25 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di server. Di sana agennya memakai `gemini-3.5-flash-lite`; di lokal diuji dengan `qwen3:8b` lewat Ollama. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
+> **Status 26 Desember 2026:** aplikasi tiket dan agen AI sudah berjalan di server. Di sana agennya memakai `gemini-3.5-flash-lite`; di lokal diuji dengan `qwen3:8b` lewat Ollama. Lihat [docs/AGENT.md](docs/AGENT.md) dan [docs/PLAN.md](docs/PLAN.md).
 
 ## Fitur utama
 
@@ -174,16 +176,37 @@ Password sengaja tidak ditulis di repositori publik ini. Di komputer sendiri, pa
 php artisan movieflix:demo-accounts
 ```
 
-Password untuk juri: PERLU KONFIRMASI (jalur penyampaian ke panitia).
+Password untuk juri ditulis di proposal yang dikirim ke panitia.
 
 ## Lisensi dan penghargaan
 
-Lisensi: PERLU KONFIRMASI. Berkas `LICENSE` belum ada.
+Kode MovieFlix memakai lisensi [MIT](LICENSE). Proyek ini dibangun di atas [Laravel React Starter Kit](https://github.com/laravel/react-starter-kit) (MIT).
 
-- Dibangun di atas [Laravel React Starter Kit](https://github.com/laravel/react-starter-kit) (MIT)
-- Laravel, Filament, Livewire, Inertia, React, Tailwind CSS, Radix UI, Lucide, dan pustaka lain di `composer.json` serta `package.json`
-- Pembayaran: Midtrans. Sebagian gambar latar: Unsplash
-- Film, orang, produk, dan artikel dari `DemoSeeder` seluruhnya fiktif
+**Pustaka utama**
+
+| Pustaka | Lisensi |
+|---|---|
+| Laravel, Socialite, Filament, Livewire, Inertia, Ziggy | MIT |
+| `midtrans/midtrans-php` | MIT |
+| React, Tailwind CSS, Vite, Radix UI, Headless UI, react-hot-toast, react-qr-code, html-to-image | MIT |
+| Lucide | ISC |
+| TypeScript, class-variance-authority, [html5-qrcode](https://github.com/mebjas/html5-qrcode) | Apache-2.0 |
+| Pest, Pint, ESLint, Prettier | MIT |
+
+Daftar lengkap beserta versinya ada di `composer.lock` dan `package-lock.json`.
+
+**Aset dan layanan**
+
+| Aset | Sumber | Lisensi |
+|---|---|---|
+| Foto latar | [Unsplash](https://unsplash.com) | [Unsplash License](https://unsplash.com/license) |
+| Font Instrument Sans | [Bunny Fonts](https://fonts.bunny.net/family/instrument-sans) | OFL-1.1 |
+| Suara saat memindai tiket | [Mixkit](https://mixkit.co/free-sound-effects/) | [Mixkit License](https://mixkit.co/license/) |
+| Gambar pengganti | placehold.co | Dibuat otomatis oleh layanannya |
+| Logo | Sementara; akan diganti logo buatan tim | - |
+| Film, poster, orang, produk, dan artikel demo | Dibuat oleh `DemoSeeder`, seluruhnya fiktif | MIT |
+
+Pembayaran memakai Midtrans *sandbox*. Model AI: Gemini (Google) di server dan Qwen3 lewat Ollama di lokal.
 
 ### Deklarasi alat bantu AI
 

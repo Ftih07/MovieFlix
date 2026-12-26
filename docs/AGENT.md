@@ -1,8 +1,8 @@
 # Rancangan agen AI MovieFlix
 
-> **Status 25 Desember 2026: mulai dibangun.** Yang sudah ada: `config/agent.php`, `LlmClient`, `LlmResponse`, `OpenAiCompatibleClient`, `FakeLlmClient`, aturan di bagian 3 (`PeriodResolver`, `DiscountTiers`, `OccupancyService`), `ToolRegistry` dengan kelima tool wajib, `AgentRunner`, job `RunAgent`, `ProposalExecutor`, serta tabel dan model di bagian 8. Halaman Asisten sudah bisa menerima instruksi, menampilkan hasilnya, dan memutuskan usulan lewat tombol Setujui dan Tolak. Promo bertarget sudah berlaku di pratinjau harga dan checkout. Nama kelas, tabel, dan variabel lainnya adalah target implementasi. Urutan pengerjaannya ada di [PLAN.md](PLAN.md).
+> **Status 26 Desember 2026: selesai dibangun dan berjalan di server.** Semua bagian wajib di dokumen ini sudah ada di kode, termasuk kelima tool, halaman Asisten, persetujuan admin, dan promo per jadwal. Riwayat pengerjaannya ada di [PLAN.md](PLAN.md).
 
-Bagian bertanda **(Tahap 2)** hanya dikerjakan bila semua bagian wajib sudah selesai.
+Bagian bertanda **(Tahap 2)** baru berupa rancangan dan **belum ada di aplikasi**. Bagian artikel tidak dikerjakan untuk lomba ini.
 
 ## 1. Tujuan
 
@@ -268,7 +268,7 @@ Dibaca dari `config/agent.php`:
 | Variabel | Lokal (Ollama) | *Deploy* (Gemini) |
 |---|---|---|
 | `LLM_BASE_URL` | `http://<alamat-ollama>:11434/v1` | `https://generativelanguage.googleapis.com/v1beta/openai` |
-| `LLM_MODEL` | `qwen3:8b` | PERLU KONFIRMASI setelah uji 26 Des |
+| `LLM_MODEL` | `qwen3:8b` | `gemini-3.5-flash-lite` |
 | `LLM_API_KEY` | Kosong | Hanya di `.env` server |
 | `LLM_REASONING_EFFORT` | `none` | `low`; lihat 6.3 |
 | `LLM_TIMEOUT` | `120` | `120` |
@@ -281,7 +281,7 @@ Dibaca dari `config/agent.php`:
 | `AGENT_MAX_QUOTA` | `100` |
 | `AGENT_MAX_DISCOUNT_TICKETS` | `4` |
 | `AGENT_RUN_LIMIT` | `5`; instruksi per admin dalam 10 menit |
-| `AGENT_DAILY_TOKEN_LIMIT` | `500000`, sekitar 17 run dengan 3 usulan; PERLU KONFIRMASI sesuai anggaran |
+| `AGENT_DAILY_TOKEN_LIMIT` | `500000`, sekitar 17 run dengan 3 usulan |
 
 Alamat jaringan lokal dan kunci API hanya ditulis di `.env`, tidak di berkas yang masuk Git.
 
@@ -414,8 +414,8 @@ Dari dokumentasi resmi:
 
 - [*Thinking* tidak bisa dimatikan di Gemini 3 dan 4](https://ai.google.dev/gemini-api/docs/openai); `none` hanya untuk seri 2.5. Karena itu `LLM_REASONING_EFFORT` dibuat sebagai konfigurasi.
 - Gemini 3 mewajibkan [*thought signature*](https://ai.google.dev/gemini-api/docs/thought-signatures?generate-content=true) dikirim balik pada *function calling*; bila hilang, permintaan gagal dengan kode 400. **Klien harus menyimpan dan mengirim balik pesan asisten secara utuh**, termasuk field yang tidak dikenalnya.
-- Calon model pertama: `gemini-3.5-flash-lite`, [US$0,30 per 1 juta token masuk dan US$2,50 per 1 juta token keluar](https://ai.google.dev/gemini-api/docs/pricing), dan tersedia di paket gratis. Di paket gratis, isi permintaan dipakai Google untuk memperbaiki produknya, jadi hanya data fiktif yang boleh dikirim.
-- PERLU KONFIRMASI saat uji Gemini: apakah token *thinking* sudah termasuk `completion_tokens`. Bila belum, `AGENT_DAILY_TOKEN_LIMIT` menghitung terlalu sedikit.
+- Model yang dipakai: `gemini-3.5-flash-lite`, [US$0,30 per 1 juta token masuk dan US$2,50 per 1 juta token keluar](https://ai.google.dev/gemini-api/docs/pricing), dan tersedia di paket gratis. Di paket gratis, isi permintaan dipakai Google untuk memperbaiki produknya, jadi hanya data fiktif yang boleh dikirim.
+- PERLU KONFIRMASI: apakah token *thinking* sudah termasuk `completion_tokens`. Bila belum, `AGENT_DAILY_TOKEN_LIMIT` menghitung terlalu sedikit.
 
 ## 7. Alur persetujuan
 
@@ -578,5 +578,5 @@ Harus selesai sebelum agen bisa didemokan:
 
 PERLU KONFIRMASI:
 
-1. Model Gemini, nilai `LLM_REASONING_EFFORT`, dan anggarannya sampai 19 Januari 2027.
+1. Cukup atau tidaknya paket gratis Gemini bila beberapa juri mencoba bersamaan.
 2. Nilai awal lain: usulan berlaku 48 jam, kuota 100, dan potongan maksimal setara 4 tiket.

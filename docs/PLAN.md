@@ -75,6 +75,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 15. (2,5 jam) Tambah `ToolRegistry` dengan `set_plan` dan `get_showtime_occupancy`
 - [x] 16. (1,5 jam) Tambah tool `get_active_promos` dan `get_top_snacks`
 - [x] 40. (4 jam) Agen mengikuti batasan film, studio, atau jenis hari di instruksi; server tetap memeriksa isinya, beserta test dan percobaan di `qwen3:8b`
+- [ ] 45. (tambahan) Ganti nama proyek di kode, dokumen, GitHub, dan server; daftar periksanya di "Ganti nama proyek". Dikerjakan sebelum butir 42, supaya anggota UI/UX langsung memakai nama baru
 
 ### Senin 28 Desember
 
@@ -118,7 +119,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 
 ### Minggu 3 Januari
 
-- [ ] 34. (2 jam) Lengkapi 9 bagian README, kredit aset, dan `LICENSE`; sesuaikan `docs/AGENT.md` dengan kode akhir
+- [ ] 34. (2 jam) Lengkapi 9 bagian README, kredit aset, dan `LICENSE`; sesuaikan `docs/AGENT.md` dengan kode akhir. Draf dan `LICENSE` selesai 26 Desember; sisanya logo baru, tautan video, dan gambar baru dari butir 42
 - [ ] Tanpa commit (1,5 jam): *deploy* ulang, lalu ulangi uji penerimaan
 - [ ] Tanpa commit (1 jam): periksa kebenaran teknis draf proposal
 
@@ -139,13 +140,37 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 
 Batas resmi pukul 23.59. Kode terkunci setelah itu.
 
+## Ganti nama proyek (butir 45)
+
+Nama "MovieFlix" terlalu dekat dengan Netflix. Nama baru: **belum diputuskan**; calon terkuat "Cineural" (*cinema* + *neural*).
+
+**Kode, satu commit**
+- [ ] `APP_NAME`, `VITE_APP_NAME`, judul halaman, layout, footer, tiket yang diunduh, halaman error, dan nama panel admin
+- [ ] Nama perintah `movieflix:*`. Cron `movieflix:demo-daily` di server harus diganti pada saat yang sama; bila tidak, jadwal demo berhenti bertambah tanpa pesan kesalahan
+- [ ] Email akun demo `@movieflix.test`. Alamat ini dipakai `movieflix:demo-daily` untuk mengenali basis data demo, jadi akun yang sudah ada di server dan di lokal harus ikut diubah lewat migrasi
+- [ ] Awalan kode booking `MVX-`. Booking lama tetap memakai kode lamanya
+- [ ] Job `deploy`, `package.json`, `package-lock.json`, dan test
+
+**Dokumen dan aset**
+- [ ] README, CLAUDE.md, `docs/AGENT.md`, PLAN.md, dan berkas lokal di `docs/private/`. README menyebut nama lamanya satu kali, supaya riwayat commit tetap jelas
+- [ ] Logo, `favicon.png`, `logo.svg`, dan `movieflix-og.png`: dibuat anggota UI/UX, sumbernya dicatat di README
+
+**GitHub dan server**
+- [ ] Ganti nama repositori; GitHub mengalihkan alamat lamanya. Perbarui `git remote` di laptop dan server
+- [ ] Subdomain baru dengan HTTPS, diarahkan ke folder `public` yang sama. Alamat lama dialihkan ke yang baru
+- [ ] `APP_NAME`, `APP_URL`, dan nama pengirim email di `.env` server, lalu `php artisan optimize`
+- [ ] Alamat notifikasi di Midtrans
+- [ ] Uji ulang: daftar akun, email, pembayaran, pindai tiket, Asisten, dan cron harian
+
+**Tidak diganti:** riwayat commit, nama folder di laptop dan server, container, serta basis data lokal. Penonton dan juri tidak melihatnya, dan menggantinya hanya menambah risiko.
+
 ## Pekerjaan anggota lain (jamnya tidak masuk total)
 
 | Tanggal | Anggota | Pekerjaan |
 |---|---|---|
 | 28-30 Des | 3 dan 4 | Kerangka proposal: masalah, pengguna, dampak, serta deklarasi fitur lama dan baru. Tanya 1-2 operator bioskop kecil sebagai bukti masalah |
 | 31 Des - 2 Jan | 3 dan 4 | Isi proposal dari README dan `docs/AGENT.md`; tulis naskah video |
-| 26 Des - 2 Jan | UI/UX | Butir 42; daftar tugasnya dikirim langsung oleh developer. Tinjau juga halaman Asisten, lalu beri masukan yang bisa diterapkan dalam 2 jam |
+| Setelah butir 45, paling lambat mulai 28 Des, sampai 2 Jan | UI/UX | Logo baru dan butir 42; daftar tugasnya dikirim langsung oleh developer. Tinjau juga halaman Asisten, lalu beri masukan yang bisa diterapkan dalam 2 jam |
 | 3 Jan | 3 dan 4 | Serahkan draf proposal ke developer untuk diperiksa |
 | 4 Jan | 3 dan 4 | Latihan video di situs yang sudah di-*deploy* |
 | 5 Jan | 3 dan 4 | Rekam video satu *take*, 90 detik - 3 menit, minimal 720p. Urutannya: instruksi, langkah tool yang terlihat, persetujuan, lalu harga checkout berubah |
@@ -243,5 +268,4 @@ Setelah 6 Januari, kode dan fitur tidak boleh diubah. Yang masih boleh: memulai 
 ## PERLU KONFIRMASI
 
 1. Karya ini belum pernah memenangkan kompetisi apa pun (syarat guidebook).
-2. Cara menyampaikan password demo ke panitia tanpa menulisnya di README.
-3. Isi `LICENSE` dan nama anggota untuk README.
+2. Nama baru proyek, dan apakah judul "MovieFlix" sudah telanjur didaftarkan ke panitia.

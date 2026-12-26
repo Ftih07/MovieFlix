@@ -10,6 +10,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class BookingsTable
@@ -67,7 +68,9 @@ class BookingsTable
             ])
             ->defaultSort('created_at', 'desc') // Wajib: Booking terbaru selalu muncul di atas!
             ->filters([
-                //
+                SelectFilter::make('status')->options([
+                    'pending' => 'Pending', 'paid' => 'Paid', 'failed' => 'Failed', 'expired' => 'Expired', 'canceled' => 'Canceled',
+                ]),
             ])
             ->recordActions([
                 Action::make('markAsPaid')
@@ -83,7 +86,7 @@ class BookingsTable
                         $conflicts = app(BookingPaymentService::class)->markPaid($record);
 
                         if ($conflicts->isNotEmpty()) {
-                            Notification::make()->danger()->title('Kursi '.$conflicts->join(', ').' sudah dimiliki booking lain.')->send();
+                            Notification::make()->danger()->title('Kursi '.$conflicts->join(', ').' sudah dimiliki booking lain, atau jadwalnya dibatalkan.')->send();
                         }
                     }),
                 EditAction::make(),

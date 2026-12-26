@@ -63,7 +63,7 @@ class PromoResults
     /** Rata-rata 28 hari di usulan hanya berlaku untuk studio dan jam mulai yang sama. */
     private function isSameSlot(array $item, ?Showtime $showtime): bool
     {
-        return $showtime !== null
+        return $showtime !== null && $showtime->canceled_at === null
             && $showtime->studio->name === $item['studio']
             && $this->occupancy->startsAt($showtime)->equalTo(CarbonImmutable::parse($item['starts_at']));
     }

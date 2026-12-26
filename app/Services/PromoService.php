@@ -181,6 +181,43 @@ class PromoService
         });
     }
 
+    /** Kembalikan poin yang dipakai dan tarik poin yang didapat. Dipanggil saat booking lunas dibatalkan. */
+    public function reversePointTransactions(Booking $booking): void
+    {
+        DB::transaction(function () use ($booking) {
+            $user = User::whereKey($booking->user_id)->lockForUpdate()->firstOrFail();
+            $transactions = $booking->pointTransactions()->lockForUpdate()->get();
+            $used = (int) $transactions->where('type', 'redeemed')->sum('amount');
+
+            foreach ($transactions->where('type', 'earned') as $earned) {
+                // Yang sudah terlanjur dipakai pesanan lain tidak ditagih
+                $points = min($earned->balance, $user->point_balance);
+
+                if ($points > 0) {
+                    $earned->update(['balance' => 0]);
+                    PointTransaction::create([
+                        'user_id' => $user->id, 'booking_id' => $booking->id, 'type' => 'redeemed', 'amount' => $points, 'balance' => 0,
+                    ]);
+                    $user->decrement('point_balance', $points);
+                }
+            }
+
+            if ($used > 0) {
+                PointTransaction::create([
+                    'user_id' => $user->id, 'booking_id' => $booking->id, 'type' => 'earned', 'amount' => $used, 'balance' => $used,
+                    'expired_at' => now()->addMonths(6),
+                ]);
+                $user->increment('point_balance', $used);
+            }
+        });
+    }
+
+    /** Lewat kueri, karena membaca model Promo bisa mengubah is_active. */
+    public function returnQuota(Booking $booking): void
+    {
+        Promo::whereKey($booking->promo_id)->whereNotNull('quota')->toBase()->increment('quota');
+    }
+
     private function redeemPoints(Booking $booking, User $user): void
     {
         // Pembayaran yang datang setelah pesanannya kedaluwarsa: poinnya mungkin sudah dipakai pesanan lain

@@ -2,8 +2,11 @@
 
 namespace App\Services;
 
+use App\Mail\BookingCanceled;
+use App\Mail\TicketPaid;
 use App\Models\Booking;
 use App\Models\Showtime;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,7 +23,7 @@ class BookingPaymentService
     /** Status yang masih bisa menjadi lunas. Booking yang gagal atau dibatalkan admin tidak bisa dihidupkan lagi. */
     private const PAYABLE_STATUSES = ['pending', 'expired'];
 
-    public function __construct(private SeatService $seats) {}
+    public function __construct(private SeatService $seats, private PromoService $promos) {}
 
     /**
      * Lepaskan kursi dari booking yang tidak dibayar. Tidak memakai cron; dipanggil sebelum denah, checkout,
@@ -88,7 +91,7 @@ class BookingPaymentService
         });
     }
 
-    /** @return Collection<int, string> Kursi yang sudah dimiliki booking lain; bila ada, statusnya tidak berubah */
+    /** @return Collection<int, string> Kursi yang tidak bisa dipakai lagi, lihat SeatService::conflicts(); bila ada, statusnya tidak berubah */
     public function markPaid(Booking $booking): Collection
     {
         return $this->locked($booking, function (Booking $booking) {
@@ -102,6 +105,31 @@ class BookingPaymentService
         });
     }
 
+    /**
+     * Batalkan semua pesanan di jadwal yang baru dibatalkan admin. Dipanggil oleh ShowtimeService::cancel(),
+     * yang sudah mengunci jadwalnya. Pesanan yang belum dibayar cukup dilepas; bila pembayarannya tetap masuk,
+     * receive() membatalkannya dan mengabari pembelinya.
+     *
+     * @return Collection<int, Booking> Pesanan yang sudah dibayar
+     */
+    public function cancelAll(Showtime $showtime): Collection
+    {
+        $bookings = $showtime->bookings()->whereIn('status', SeatService::HOLDING_STATUSES)->orderBy('id')->lockForUpdate()->get();
+        [$paid, $pending] = $bookings->toBase()->partition(fn (Booking $booking) => $booking->status === 'paid');
+        // Semua akun sebelum promo, sama dengan urutan SeatService::reserve()
+        User::whereKey($paid->pluck('user_id')->unique()->all())->orderBy('id')->lockForUpdate()->get(['id']);
+
+        $pending->each(fn (Booking $booking) => $booking->update(['status' => 'expired']));
+        $paid->each(fn (Booking $booking) => $this->promos->reversePointTransactions($booking));
+        $paid->each(function (Booking $booking) {
+            $this->promos->returnQuota($booking);
+            $booking->update(['status' => 'canceled']);
+            BuyerMail::send($booking->user, new BookingCanceled($booking));
+        });
+
+        return $paid->values();
+    }
+
     private function receive(Booking $booking, object $payment): Booking
     {
         if ((int) round((float) ($payment->gross_amount ?? 0)) !== (int) $booking->total_amount) {
@@ -113,7 +141,7 @@ class BookingPaymentService
         $conflicts = $this->seats->conflicts($booking);
 
         if ($conflicts->isNotEmpty()) {
-            Log::error('Pembayaran masuk setelah kursinya terjual ke pembeli lain. Kembalikan uangnya.', [
+            Log::error('Pembayaran masuk setelah kursinya terjual ke pembeli lain atau jadwalnya dibatalkan. Kembalikan uangnya.', [
                 'booking_code' => $booking->booking_code, 'seats' => $conflicts->all(),
             ]);
         }
@@ -140,7 +168,18 @@ class BookingPaymentService
         return DB::transaction(function () use ($booking, $callback) {
             Showtime::whereKey($booking->showtime_id)->lockForUpdate()->firstOrFail();
 
-            return $callback(Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail());
+            $booking = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
+            $before = $booking->status;
+            $result = $callback($booking);
+
+            // Sengaja bukan di event model Booking, karena penjualan demo juga menjadi lunas lewat model
+            if ($booking->status !== $before && $booking->status === 'paid') {
+                BuyerMail::send($booking->user, new TicketPaid($booking));
+            } elseif ($booking->status !== $before && $booking->status === 'canceled') {
+                BuyerMail::send($booking->user, new BookingCanceled($booking));
+            }
+
+            return $result;
         }, attempts: 3);
     }
 }

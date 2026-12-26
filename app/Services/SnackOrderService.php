@@ -158,6 +158,10 @@ class SnackOrderService
         $booking->increment('total_amount', $order->total_amount);
         $booking->increment('subtotal_amount', $order->total_amount);
 
+        if ($booking->status !== 'paid') {
+            Log::error('Pembayaran snack masuk setelah tiketnya dibatalkan. Kembalikan uangnya.', ['order_code' => $order->order_code]);
+        }
+
         $order->update([
             'status' => 'paid',
             'payment_type' => $payment->payment_type ?? null,

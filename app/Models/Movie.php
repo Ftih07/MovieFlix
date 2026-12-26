@@ -12,9 +12,10 @@ class Movie extends Model
     {
         return $this->belongsToMany(Category::class);
     }
+    /** Jadwal yang masih berlaku; dipakai halaman penonton. */
     public function showtimes()
     {
-        return $this->hasMany(Showtime::class);
+        return $this->hasMany(Showtime::class)->active();
     }
     public function favoritedBy()
     {

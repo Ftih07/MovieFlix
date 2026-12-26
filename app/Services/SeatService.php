@@ -79,9 +79,13 @@ class SeatService
         )->pluck('seat_code');
     }
 
-    /** @return Collection<int, string> Kursi booking ini yang sudah dimiliki booking lain */
+    /** @return Collection<int, string> Kursi booking ini yang sudah dimiliki booking lain, atau semuanya bila jadwalnya dibatalkan */
     public function conflicts(Booking $booking): Collection
     {
+        if (Showtime::whereKey($booking->showtime_id)->active()->doesntExist()) {
+            return $booking->tickets()->pluck('seat_code');
+        }
+
         return Ticket::whereIn('seat_code', $booking->tickets()->select('seat_code'))
             ->whereHas('booking', fn ($query) => $query
                 ->whereKeyNot($booking->id)
@@ -103,12 +107,16 @@ class SeatService
         return DB::transaction(function () use ($showtime, $seats, $userId, $promoIds, $createBooking) {
             // Pembeli lain untuk jadwal ini menunggu di sini. Harus menjadi kueri pertama: di MySQL,
             // SELECT biasa sebelum kunci didapat membuat kursi yang baru terjual tidak terlihat.
-            Showtime::whereKey($showtime->id)->lockForUpdate()->firstOrFail();
+            $locked = Showtime::whereKey($showtime->id)->lockForUpdate()->firstOrFail();
             // Poin, kuota promo, dan batas kursi berlaku di semua jadwal, jadi butuh kunci sendiri.
             // Urutannya selalu akun lalu promo, dan keduanya juga sebelum SELECT biasa.
             User::whereKey($userId)->lockForUpdate()->firstOrFail();
             if ($promoIds !== []) {
                 Promo::whereKey($promoIds)->orderBy('id')->lockForUpdate()->toBase()->get(['id']);
+            }
+
+            if ($locked->canceled_at !== null) {
+                throw new HttpResponseException(response()->json(['message' => 'Jadwal ini sudah dibatalkan. Silakan pilih jadwal lain.'], 422));
             }
 
             $taken = $this->taken($showtime)->intersect($seats);

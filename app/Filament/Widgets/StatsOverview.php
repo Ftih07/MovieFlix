@@ -26,7 +26,7 @@ class StatsOverview extends BaseWidget
             ->count();
 
         // Hitung Jadwal Tayang Hari Ini
-        $showtimesToday = Showtime::whereDate('show_date', $today)->count();
+        $showtimesToday = Showtime::active()->whereDate('show_date', $today)->count();
 
         return [
             Stat::make('Omset Hari Ini', 'Rp ' . number_format($revenueToday, 0, ',', '.'))

@@ -126,7 +126,7 @@ class OccupancyService
     /** @return Collection<int, Showtime> */
     private function showtimes(CarbonImmutable $from, CarbonImmutable $to): Collection
     {
-        return Showtime::with(['movie', 'studio'])
+        return Showtime::active()->with(['movie', 'studio'])
             ->whereDate('show_date', '>=', $from->toDateString())
             ->whereDate('show_date', '<=', $to->toDateString())
             ->orderBy('show_date')->orderBy('start_time')->orderBy('id')

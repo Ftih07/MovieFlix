@@ -279,7 +279,7 @@ class DemoSales
     /** @return Collection<int, Showtime> Jadwal di jam tayang demo; jadwal lain buatan admin tidak diberi penjualan */
     private function showtimes(): Collection
     {
-        return Showtime::with(['movie', 'studio'])
+        return Showtime::active()->with(['movie', 'studio'])
             ->whereIn('studio_id', $this->studios()->pluck('id'))
             ->whereDate('show_date', '>=', CarbonImmutable::today()->subDays(self::DAYS_BACK)->toDateString())
             ->whereDate('show_date', '<=', CarbonImmutable::today()->addDays(self::DAYS_AHEAD)->toDateString())

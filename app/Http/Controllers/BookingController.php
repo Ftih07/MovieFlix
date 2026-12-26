@@ -31,6 +31,10 @@ class BookingController extends Controller
                 ->with('error', 'Maaf, jadwal tayang film ini sudah berakhir.');
         }
 
+        if ($showtime->canceled_at !== null) {
+            return redirect()->route('movies.index')->with('message', 'Maaf, jadwal ini dibatalkan.');
+        }
+
         $bookingPayment->expireStale();
         $showtime->load(['movie', 'studio']);
 
@@ -49,6 +53,10 @@ class BookingController extends Controller
         if (now()->greaterThan($endTime)) {
             return redirect()->route('movies.index')
                 ->with('error', 'Maaf, jadwal tayang film ini sudah berakhir.');
+        }
+
+        if ($showtime->canceled_at !== null) {
+            return redirect()->route('movies.index')->with('message', 'Maaf, jadwal ini dibatalkan.');
         }
 
         $selectedSeats = $request->input('seats', []);

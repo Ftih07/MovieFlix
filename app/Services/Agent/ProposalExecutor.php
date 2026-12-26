@@ -133,6 +133,7 @@ class ProposalExecutor
 
         $checks = [
             'Jadwal target sudah dihapus' => fn (array $target) => ! $showtimes->has($target['id']),
+            'Jadwal target sudah dibatalkan' => fn (array $target) => $showtimes[$target['id']]->canceled_at !== null,
             'Jadwal target sudah mulai' => fn (array $target) => $this->occupancy->startsAt($showtimes[$target['id']])->lte(now()),
             'Jadwal target berubah sejak diusulkan' => fn (array $target) => $this->changed($target, $showtimes[$target['id']]),
             'Jadwal target sudah punya promo lain' => fn (array $target) => $promoted->contains($target['id']),

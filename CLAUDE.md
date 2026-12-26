@@ -32,7 +32,9 @@ Versi dari berkas lock:
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
 | `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `movieflix:demo-daily` |
-| `app/Services/BookingPaymentService.php` | Satu-satunya tempat status pembayaran tiket berubah: hasil dari Midtrans, tombol lunas di panel, dan booking yang kedaluwarsa |
+| `app/Services/BookingPaymentService.php` | Satu-satunya tempat status pembayaran tiket berubah: hasil dari Midtrans, tombol lunas di panel, booking yang kedaluwarsa, dan pesanan di jadwal yang dibatalkan. Juga yang mengabari pembeli saat booking menjadi lunas atau batal |
+| `app/Services/ShowtimeService.php` | Mengubah dan membatalkan jadwal di panel, lalu mengabari pembeli yang sudah lunas |
+| `app/Mail/` | `TicketPaid` (e-tiket dengan QR berisi `booking_code`, juga saat jadwalnya diubah) dan `BookingCanceled`. Dikirim lewat `app/Services/BuyerMail.php`; tampilannya di `resources/views/mail/` |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
@@ -57,7 +59,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 992 test, sekitar 1 menit
+php artisan test              # 1045 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -74,7 +76,7 @@ npx tsc --noEmit
 
 - Teks antarmuka dan komentar memakai Bahasa Indonesia. Nama kelas, variabel, dan tabel memakai bahasa Inggris.
 - Uang adalah rupiah bulat. `subtotal_amount` dan kolom diskon bertipe desimal; `total_amount` integer.
-- Status booking: `pending`, `paid`, `failed`, `expired`, `canceled`. `expired` berarti tidak dibayar dalam 20 menit. `canceled` berarti pembayaran masuk setelah kursinya terjual ke orang lain, jadi uangnya harus dikembalikan manual.
+- Status booking: `pending`, `paid`, `failed`, `expired`, `canceled`. `expired` berarti tidak dibayar dalam 20 menit. `canceled` berarti jadwalnya dibatalkan, atau pembayaran masuk setelah kursinya terjual ke orang lain, jadi uangnya harus dikembalikan manual.
 - Kode kursi: baris A, B, C dan seterusnya, 10 kursi per baris (`A1` - `A10`), dihitung dari `studios.capacity`.
 - Resource Filament baru mengikuti pembagian `Schemas/`, `Tables/`, `Pages/`.
 - Kode baru yang bisa dites wajib punya test Pest di `tests/Feature/`.
@@ -109,6 +111,10 @@ npx tsc --noEmit
 - Pembeli punya 15 menit untuk membayar (dikirim ke Midtrans), lalu kursinya ditahan 5 menit lagi untuk notifikasi yang terlambat.
 - Satu transaksi maksimal 10 kursi, dan satu akun maksimal menahan 20 kursi yang belum dibayar.
 
+**Jadwal bentrok** ditolak oleh formulir jadwal di panel lewat `Showtime::overlapping()`. `Showtime::create()` langsung tidak memeriksanya. Pakai `whereTime`, karena SQLite menyimpan jam kiriman formulir tanpa detik.
+
+**Jadwal yang dibatalkan tetap ada di `showtimes`** dengan `canceled_at` terisi. Kueri baru untuk penonton, agen, atau angka operasional harus memakai `Showtime::active()`; `Movie::showtimes()` sudah menyaringnya. Pesanannya menjadi `canceled`, poin dan kuota promonya dikembalikan, sedangkan uangnya dikembalikan manual. Jadwal yang sudah punya pesanan tidak bisa dihapus lewat model.
+
 **Artikel terjadwal** disimpan sebagai `archived`, lalu terbit saat pertama kali dibaca setelah waktunya (`app/Models/Post.php:28-68`). Tidak ada cron.
 
 **Zona waktu.** Jam tayang ditulis dan ditampilkan sebagai WIB. Bawaannya `Asia/Jakarta`; `.env` lama yang masih berisi `APP_TIMEZONE=UTC` menggeser batas waktu booking dan promo 7 jam.
@@ -128,7 +134,7 @@ npx tsc --noEmit
 - Pustaka pemindai QR disimpan di `public/js/` dengan versi di nama berkasnya. Jangan memuat skrip dari CDN.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
 - Situs berjalan di *shared hosting* tanpa Composer dan Node, dan fungsi PHP `symlink` serta `exec` dimatikan. `storage:link` gagal di sana; pakai `ln -s`. Jangan membuat kode yang bergantung pada fungsi itu.
-- Satu-satunya job adalah `RunAgent` (270 detik). Jadwal Laravel (`schedule:run`) belum dipakai; `movieflix:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
+- Yang lewat antrean hanya job `RunAgent` (270 detik) dan email di `app/Mail/`. E-tiket sengaja tidak dikirim dari event model `Booking`, karena penjualan demo juga lunas lewat model; di produksi alamat berakhiran `.test` dilewati. QR-nya memakai `chillerlan/php-qrcode` bawaan Filament dan ekstensi `gd`; tanpa `gd`, email hanya memuat kode booking. Jadwal Laravel (`schedule:run`) belum dipakai; `movieflix:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.
 - `DemoSeeder` mengisi 28 hari ke belakang sampai 14 hari ke depan, dihitung dari hari dijalankan. `movieflix:demo-daily` melanjutkannya dan menolak basis data tanpa pelanggan, film, dan studio demo. Pembeli fiktifnya sengaja tidak memakai promo dan tidak bertambah karena promo, supaya halaman Asisten tidak menampilkan dampak karangan. Target kursinya harus tetap bila dihitung ulang dan tidak boleh turun saat hari tayang mendekat; selain itu penjualannya bertambah setiap kali dijalankan.
 
 ## Aturan kerja

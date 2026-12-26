@@ -77,7 +77,7 @@ class BookingForm
                                     $conflicts = app(SeatService::class)->conflicts($record);
 
                                     if ($conflicts->isNotEmpty()) {
-                                        $fail('Kursi '.$conflicts->join(', ').' sudah dimiliki booking lain.');
+                                        $fail('Kursi '.$conflicts->join(', ').' sudah dimiliki booking lain, atau jadwalnya dibatalkan.');
                                     }
                                 })
                                 ->native(false),

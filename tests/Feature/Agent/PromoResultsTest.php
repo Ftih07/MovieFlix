@@ -151,6 +151,14 @@ test('pemakaian promo dihitung dari transaksi yang benar-benar memakainya', func
     Livewire::test(Assistant::class)->assertSee('2 transaksi, 3 tiket')->assertSee('Rp24.000');
 });
 
+test('jadwal yang dibatalkan tidak ikut dibandingkan', function () {
+    [$kept, $canceled] = [resultShow('2026-12-28'), resultShow('2026-12-29')];
+    executedProposal([$kept, $canceled]);
+    $canceled->update(['canceled_at' => now()]);
+
+    expect(soleResult()->unusable)->toBe(1);
+});
+
 test('jadwal yang dihapus atau dipindah tidak ikut dibandingkan', function () {
     [$kept, $deleted, $moved] = [resultShow('2026-12-28'), resultShow('2026-12-28', $this->large), resultShow('2026-12-29')];
     executedProposal([$kept, $deleted, $moved]);

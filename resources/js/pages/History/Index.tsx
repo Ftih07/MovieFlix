@@ -75,6 +75,12 @@ const StatusBadge = ({ status }: { status: string }) => {
                     Menunggu Pembayaran
                 </span>
             );
+        case 'canceled':
+            return (
+                <span className="rounded bg-gray-200 px-2.5 py-1 text-xs font-bold tracking-wider text-gray-700 uppercase dark:bg-zinc-800 dark:text-zinc-300">
+                    Dibatalkan
+                </span>
+            );
         default:
             return (
                 <span className="rounded bg-red-100 px-2.5 py-1 text-xs font-bold tracking-wider text-red-700 uppercase dark:bg-red-900/30 dark:text-red-400">

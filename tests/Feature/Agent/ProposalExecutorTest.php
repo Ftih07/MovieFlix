@@ -221,6 +221,12 @@ test('jadwal yang sudah dihapus menggagalkan seluruh usulan', function () {
     expectNotApproved('sudah dihapus: Film Uji, Selasa 29 Des 12:00');
 });
 
+test('jadwal yang dibatalkan menggagalkan seluruh usulan', function () {
+    $this->second->update(['canceled_at' => now()]);
+
+    expectNotApproved('sudah dibatalkan: Film Uji, Selasa 29 Des 12:00');
+});
+
 test('jadwal yang sudah mulai menggagalkan seluruh usulan', function () {
     $this->proposal = pendingProposal(values: ['expires_at' => '2026-12-31 00:00:00']);
     $this->travelTo('2026-12-28 12:00:00');

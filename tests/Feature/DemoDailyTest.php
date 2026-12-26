@@ -177,7 +177,11 @@ test('schedules made or changed by the admin are kept', function () {
     $changed = Showtime::whereDate('show_date', '2026-12-30')->first();
     $changed->update(['price' => 99000]);
     $deleted = Showtime::whereDate('show_date', '2026-12-31')->where('studio_id', $studio->id)->first();
+    $deleted->bookings()->delete(); // Jadwal yang sudah punya pesanan tidak bisa dihapus
     $deleted->delete();
+    $canceled = Showtime::whereDate('show_date', '2026-12-27')->where('studio_id', $studio->id)->first();
+    $canceled->update(['canceled_at' => now()]);
+    $soldBefore = $canceled->bookings()->count();
 
     $this->travelTo(now()->addDay()->setTime(0, 10));
     $this->artisan('movieflix:demo-daily')->assertSuccessful();
@@ -186,7 +190,8 @@ test('schedules made or changed by the admin are kept', function () {
         ->and(Showtime::whereDate('show_date', '2027-01-09')->count())->toBe(8)
         ->and($own->bookings()->count())->toBe(0)
         ->and((int) $changed->fresh()->price)->toBe(99000)
-        ->and(Showtime::whereDate('show_date', '2026-12-31')->where('studio_id', $studio->id)->count())->toBe(3);
+        ->and(Showtime::whereDate('show_date', '2026-12-31')->where('studio_id', $studio->id)->count())->toBe(3)
+        ->and($canceled->bookings()->count())->toBe($soldBefore);
 });
 
 test('a database without the demo data is refused and left unchanged', function (Closure $prepare) {

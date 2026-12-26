@@ -17,7 +17,7 @@ Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Deve
 **Penonton**
 - Cari film, lihat jadwal, dan pilih kursi dari denah studio
 - Tambah makanan dan minuman, pakai kode promo, atau tukar poin
-- Bayar lewat Midtrans Snap (mode *sandbox*) dan terima tiket QR
+- Bayar lewat Midtrans Snap (mode *sandbox*) dan terima tiket QR di situs dan lewat email
 - Baca artikel, beri komentar, suka, dan simpan
 
 **Admin** (`/admin`)
@@ -59,7 +59,7 @@ Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Deve
 
 ## Prasyarat
 
-- PHP 8.2 sampai 8.4 (PHP 8.5 ditolak salah satu pustaka) dengan ekstensi yang dibutuhkan Laravel, `intl`, dan `pdo_sqlite` atau `pdo_mysql`
+- PHP 8.2 sampai 8.4 (PHP 8.5 ditolak salah satu pustaka) dengan ekstensi yang dibutuhkan Laravel, `intl`, `gd` (QR di email), dan `pdo_sqlite` atau `pdo_mysql`
 - Composer 2
 - Node.js 22 dan npm
 - Akun Midtrans *sandbox*, hanya bila ingin mencoba pembayaran
@@ -75,7 +75,7 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 | `APP_URL` | Ya | Untuk lokal: `http://localhost:8000` |
 | `APP_TIMEZONE` | Ya | `Asia/Jakarta` (bawaan). Jam tayang ditulis sebagai WIB, jadi jangan diganti ke `UTC` |
 | `DB_CONNECTION` | Ya | `sqlite` (bawaan) atau `mysql` beserta `DB_*` lainnya |
-| `MAIL_MAILER` | Ya | `log` untuk lokal; email verifikasi ditulis ke `storage/logs/laravel.log` |
+| `MAIL_MAILER` | Ya | `log` untuk lokal; email verifikasi dan e-tiket ditulis ke `storage/logs/laravel.log` |
 | `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | Untuk pembayaran | Kunci *sandbox* |
 | `MIDTRANS_IS_PRODUCTION` | Untuk pembayaran | `false` untuk *sandbox*. Alamat API dan Snap.js mengikuti nilai ini |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Tidak | Login Google; tombolnya muncul bila keduanya terisi. `GOOGLE_REDIRECT_URI` hanya bila alamatnya bukan `/auth/google/callback` |
@@ -190,6 +190,7 @@ Kode MovieFlix memakai lisensi [MIT](LICENSE). Proyek ini dibangun di atas [Lara
 |---|---|
 | Laravel, Socialite, Filament, Livewire, Inertia, Ziggy | MIT |
 | `midtrans/midtrans-php` | MIT |
+| `chillerlan/php-qrcode` | MIT dan Apache-2.0 |
 | React, Tailwind CSS, Vite, Radix UI, Headless UI, react-hot-toast, react-qr-code, html-to-image | MIT |
 | Lucide | ISC |
 | TypeScript, class-variance-authority, [html5-qrcode](https://github.com/mebjas/html5-qrcode) 2.3.9 (disimpan di `public/js/`) | Apache-2.0 |

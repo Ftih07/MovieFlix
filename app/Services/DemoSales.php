@@ -209,7 +209,7 @@ class DemoSales
             // Kunci yang sama dengan SeatService::reserve(), jadi harus menjadi kueri pertama
             Showtime::whereKey($showtime->id)->lockForUpdate()->firstOrFail();
 
-            $free = collect(SeatService::codes($showtime->studio->capacity))
+            $free = collect($showtime->studio->seatCodes())
                 ->diff($this->seats->taken($showtime))->shuffle()->all();
             $missing = min(count($free), $this->targetSeats($showtime) - $this->syntheticSeats([$showtime->id])->count());
             $sold = 0;
@@ -279,7 +279,7 @@ class DemoSales
     /** @return Collection<int, Showtime> Jadwal di jam tayang demo; jadwal lain buatan admin tidak diberi penjualan */
     private function showtimes(): Collection
     {
-        return Showtime::active()->with(['movie', 'studio'])
+        return Showtime::active()->with(['movie', 'studio.seatLayout'])
             ->whereIn('studio_id', $this->studios()->pluck('id'))
             ->whereDate('show_date', '>=', CarbonImmutable::today()->subDays(self::DAYS_BACK)->toDateString())
             ->whereDate('show_date', '<=', CarbonImmutable::today()->addDays(self::DAYS_AHEAD)->toDateString())

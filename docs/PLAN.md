@@ -111,6 +111,8 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 46. (tambahan) Perbaiki poin, kuota promo, diskon, batas permintaan, komentar, skrip luar, dan tanggal filter film (Internal S-15 sampai S-19, S-26, B-07, dan B-22)
 - [x] 47. (tambahan) Perbaiki verifikasi email yang terlambat atau dibuka di browser lain (Internal B-23)
 - [x] 48. (tambahan) Kirim e-tiket QR lewat email setelah booking lunas, tolak jadwal yang bentrok di studio yang sama (Internal B-09), dan kabari pembeli bila jadwalnya diubah atau dibatalkan
+- [x] 49. (tambahan) Tambah tipe studio, saringan jadwal menurut tipe dan studio, serta sisa kursi per jadwal
+- [x] 50. (tambahan) Tambah template denah kursi buatan admin, dan perbaiki kursi yang terpotong di ponsel
 
 ### Sabtu 2 Januari
 

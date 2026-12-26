@@ -9,6 +9,7 @@ use App\Models\PostComment;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\Promo;
+use App\Models\SeatLayout;
 use App\Models\Showtime;
 use App\Models\Studio;
 use App\Models\User;
@@ -153,9 +154,13 @@ class DemoSeeder extends Seeder
     /** Nama studio dan slug film dirujuk DemoSales. */
     private function studios(): void
     {
-        Studio::create(['name' => 'Studio 1', 'capacity' => 60]);
+        // Kode kursinya sama dengan denah bawaan, hanya ditambah lorong
+        $aisle = SeatLayout::create(['name' => 'Lorong Tengah 60 Kursi', 'map' => array_fill(0, 6, '11111011111')]);
+        $pairs = SeatLayout::create(['name' => 'Berpasangan 20 Kursi', 'map' => ['11011011011011', '00000000000000', '11011011011011']]);
+
+        Studio::create(['name' => 'Studio 1', 'seat_layout_id' => $aisle->id]);
         Studio::create(['name' => 'Studio 2', 'capacity' => 40]);
-        Studio::create(['name' => 'Studio 3 Premiere', 'capacity' => 20]);
+        Studio::create(['name' => 'Studio 3 Premiere', 'type' => 'Premiere', 'seat_layout_id' => $pairs->id]);
     }
 
     private function products(): array
@@ -242,7 +247,7 @@ class DemoSeeder extends Seeder
     {
         $taken = app(SeatService::class)->taken($showtime)->all();
 
-        return array_slice(array_values(array_diff(SeatService::codes($showtime->studio->capacity), $taken)), 0, $n);
+        return array_slice(array_values(array_diff($showtime->studio->seatCodes(), $taken)), 0, $n);
     }
 
     // ------------------------------------------------------------------ artikel

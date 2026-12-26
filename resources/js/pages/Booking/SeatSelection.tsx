@@ -18,26 +18,18 @@ export interface SharedProps extends PageProps {
 interface Props {
     showtime: Showtime & {
         movie: { title: string };
-        studio: { capacity: number; name: string };
+        studio: { name: string };
     };
+    seatRows: (string | null)[][]; // Dari baris yang paling dekat layar; null berarti lorong
     bookedSeats: string[];
     maxSeats: number;
     midtransClientKey: string;
     midtransSnapUrl: string;
 }
 
-export default function SeatSelection({ showtime, bookedSeats, maxSeats, midtransClientKey, midtransSnapUrl }: Props) {
+export default function SeatSelection({ showtime, seatRows, bookedSeats, maxSeats, midtransClientKey, midtransSnapUrl }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const [selectedSeats, setSelectedSeats] = useState<string[]>([]);
-
-    // --- LOGIC KURSI DINAMIS ---
-    const capacity = showtime.studio.capacity;
-    const colsPerRow = 10; // Maksimal kolom per baris biar layoutnya tetep bagus
-    const numRows = Math.ceil(capacity / colsPerRow); // Hitung butuh berapa baris (A, B, C, dst)
-
-    // Generate array ['A', 'B', 'C', ...] sesuai jumlah baris
-    const rows = Array.from({ length: numRows }, (_, i) => String.fromCharCode(65 + i));
-    // ---------------------------
 
     // 1. Cek SessionStorage saat komponen dimuat (Siapa tau user baru balik dari halaman Login)
     useEffect(() => {
@@ -94,60 +86,54 @@ export default function SeatSelection({ showtime, bookedSeats, maxSeats, midtran
             <div className="mx-auto max-w-7xl px-4 py-8 lg:px-8">
                 <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
                     {/* KIRI: AREA PILIH KURSI */}
-                    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm md:p-8 lg:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
+                    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6 md:p-8 lg:col-span-2 dark:border-zinc-800 dark:bg-zinc-900">
                         <div className="mb-8 flex items-center gap-3">
                             <div className="h-6 w-1.5 rounded-full bg-red-600"></div>
                             <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Layar Bioskop</h2>
                         </div>
 
-                        {/* Visual Layar Elegan */}
-                        <div className="relative mb-14 flex justify-center">
-                            <div className="h-10 w-full max-w-lg rounded-t-[50%] border-t-2 border-gray-300 bg-gradient-to-b from-gray-200 to-transparent opacity-80 shadow-[0_-10px_20px_-5px_rgba(0,0,0,0.1)] dark:border-zinc-700 dark:from-zinc-800 dark:to-transparent dark:shadow-[0_-10px_20px_-5px_rgba(255,255,255,0.05)]"></div>
-                            <p className="absolute bottom-2 text-xs font-semibold tracking-widest text-gray-400 uppercase dark:text-zinc-500">
-                                Screen
-                            </p>
-                        </div>
+                        {/* Layar dan kursi digeser bersama. "mx-auto" di elemen dalam, supaya kursi paling kiri tetap terjangkau di ponsel */}
+                        <div className="overflow-x-auto pb-4">
+                            <div className="mx-auto w-max px-1">
+                                <div className="relative mb-14 flex justify-center">
+                                    <div className="h-10 w-full max-w-lg rounded-t-[50%] border-t-2 border-gray-300 bg-gradient-to-b from-gray-200 to-transparent opacity-80 shadow-[0_-10px_20px_-5px_rgba(0,0,0,0.1)] dark:border-zinc-700 dark:from-zinc-800 dark:to-transparent dark:shadow-[0_-10px_20px_-5px_rgba(255,255,255,0.05)]"></div>
+                                    <p className="absolute bottom-2 text-xs font-semibold tracking-widest text-gray-400 uppercase dark:text-zinc-500">
+                                        Screen
+                                    </p>
+                                </div>
 
-                        {/* Grid Kursi */}
-                        <div className="flex flex-col items-center gap-3 overflow-x-auto pb-4 sm:gap-4">
-                            {rows.map((row, rowIndex) => {
-                                // Hitung ada berapa kursi di baris ini
-                                const isLastRow = rowIndex === numRows - 1;
-                                const remainder = capacity % colsPerRow;
-                                // Kalau baris terakhir dan ada sisa, pakai sisa. Kalau nggak, full 10.
-                                const colsCount = isLastRow && remainder !== 0 ? remainder : colsPerRow;
+                                {/* Grid Kursi */}
+                                <div className="flex flex-col gap-2 sm:gap-3">
+                                    {seatRows.map((row, rowIndex) => (
+                                        <div key={rowIndex} className="flex gap-1 sm:gap-2">
+                                            {row.map((seatCode, columnIndex) => {
+                                                if (seatCode === null) return <span key={columnIndex} className="h-7 w-7 shrink-0 sm:h-10 sm:w-10" />;
 
-                                // Generate array [1, 2, 3...]
-                                const cols = Array.from({ length: colsCount }, (_, i) => i + 1);
+                                                const isBooked = bookedSeats.includes(seatCode);
+                                                const isSelected = selectedSeats.includes(seatCode);
 
-                                return (
-                                    <div key={row} className="flex gap-2 sm:gap-3">
-                                        {/* Angka Kolom */}
-                                        {cols.map((col) => {
-                                            const seatCode = `${row}${col}`;
-                                            const isBooked = bookedSeats.includes(seatCode);
-                                            const isSelected = selectedSeats.includes(seatCode);
-
-                                            return (
-                                                <button
-                                                    key={seatCode}
-                                                    disabled={isBooked}
-                                                    onClick={() => toggleSeat(seatCode)}
-                                                    className={`flex h-8 w-8 items-center justify-center rounded-t-lg rounded-b-sm text-[10px] font-bold transition-all duration-200 sm:h-10 sm:w-10 sm:text-xs ${
-                                                        isBooked
-                                                            ? 'cursor-not-allowed bg-gray-100 text-gray-400 dark:bg-zinc-800/80 dark:text-zinc-600'
-                                                            : isSelected
-                                                              ? 'scale-110 bg-red-600 text-white shadow-lg shadow-red-600/30'
-                                                              : 'bg-white text-gray-600 ring-1 ring-gray-300 hover:-translate-y-1 hover:text-red-600 hover:ring-red-500 dark:bg-zinc-950 dark:text-zinc-400 dark:ring-zinc-700 dark:hover:text-red-500 dark:hover:ring-red-500'
-                                                    } `}
-                                                >
-                                                    {seatCode}
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                );
-                            })}
+                                                return (
+                                                    <button
+                                                        key={columnIndex}
+                                                        disabled={isBooked}
+                                                        aria-pressed={isSelected}
+                                                        onClick={() => toggleSeat(seatCode)}
+                                                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-t-lg rounded-b-sm text-[10px] font-bold transition-all duration-200 sm:h-10 sm:w-10 sm:text-xs ${
+                                                            isBooked
+                                                                ? 'cursor-not-allowed bg-gray-100 text-gray-400 dark:bg-zinc-800/80 dark:text-zinc-600'
+                                                                : isSelected
+                                                                  ? 'scale-110 bg-red-600 text-white shadow-lg shadow-red-600/30'
+                                                                  : 'bg-white text-gray-600 ring-1 ring-gray-300 hover:-translate-y-1 hover:text-red-600 hover:ring-red-500 dark:bg-zinc-950 dark:text-zinc-400 dark:ring-zinc-700 dark:hover:text-red-500 dark:hover:ring-red-500'
+                                                        } `}
+                                                    >
+                                                        {seatCode}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
                         </div>
 
                         {/* Keterangan Warna */}

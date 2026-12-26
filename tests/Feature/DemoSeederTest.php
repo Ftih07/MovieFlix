@@ -69,6 +69,19 @@ test('demo seeder schedules 28 days back and 14 days ahead without gaps', functi
         ->and(Showtime::whereBetween('show_date', ['2026-12-28', '2027-01-03'])->distinct()->pluck('movie_id'))->toHaveCount(6);
 });
 
+test('demo seeder has more than one studio type to filter by', function () {
+    seedDemo();
+
+    expect(Studio::orderBy('id')->pluck('type')->all())->toBe(['Reguler', 'Reguler', 'Premiere']);
+});
+
+test('demo seeder uses seat layouts without changing the capacity', function () {
+    seedDemo();
+
+    expect(Studio::orderBy('id')->pluck('capacity')->all())->toBe([60, 40, 20])
+        ->and(Studio::whereNotNull('seat_layout_id')->pluck('name')->all())->toBe(['Studio 1', 'Studio 3 Premiere']);
+});
+
 test('demo seeder leaves quiet slots for the agent and spreads sales over several days', function () {
     seedDemo();
 

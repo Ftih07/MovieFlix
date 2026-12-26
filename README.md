@@ -15,12 +15,13 @@ Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Deve
 ## Fitur utama
 
 **Penonton**
-- Cari film, lihat jadwal, dan pilih kursi dari denah studio
+- Cari film, saring jadwal menurut tipe dan nama studio, lihat sisa kursinya, dan pilih kursi dari denah studio
 - Tambah makanan dan minuman, pakai kode promo, atau tukar poin
 - Bayar lewat Midtrans Snap (mode *sandbox*) dan terima tiket QR di situs dan lewat email
 - Baca artikel, beri komentar, suka, dan simpan
 
 **Admin** (`/admin`)
+- Buat template denah kursi, lalu pakai di beberapa studio
 - Kelola film, studio, jadwal, produk, promo, artikel, dan komentar
 - Lihat omzet, tiket, dan booking terbaru
 - Pindai tiket QR dan serahkan pesanan makanan

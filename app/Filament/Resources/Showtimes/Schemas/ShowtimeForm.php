@@ -114,7 +114,7 @@ class ShowtimeForm
     private static function soldSeatsExist(?Showtime $record): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
-            $missing = self::heldSeats($record)->diff(SeatService::codes((int) Studio::whereKey($value)->value('capacity')));
+            $missing = self::heldSeats($record)->diff(Studio::find($value)?->seatCodes() ?? []);
 
             if ($missing->isNotEmpty()) {
                 $fail("Kursi {$missing->join(', ')} sudah dipesan, tetapi tidak ada di studio ini.");

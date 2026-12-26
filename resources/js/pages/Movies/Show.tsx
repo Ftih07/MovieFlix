@@ -1,3 +1,4 @@
+import ShowtimeList from '@/components/ShowtimeList';
 import MainLayout from '@/layouts/MainLayout';
 import { MovieDetail, Showtime } from '@/types';
 import { PageProps } from '@inertiajs/core'; // <--- 1. Import PageProps bawaan Inertia
@@ -36,10 +37,6 @@ interface SharedProps extends PageProps {
 export default function Show({ movie, groupedShowtimes, relatedPosts = [] }: Props) {
     // Kasih default {}
     const { auth, flash, appUrl } = usePage<SharedProps>().props;
-
-    const formatRupiah = (number: number) => {
-        return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(number);
-    };
 
     const getYouTubeEmbedUrl = (url: string | undefined) => {
         if (!url) return null;
@@ -290,53 +287,7 @@ export default function Show({ movie, groupedShowtimes, relatedPosts = [] }: Pro
 
                 {/* Gunakan pengaman groupedShowtimes && ... */}
                 {groupedShowtimes && Object.keys(groupedShowtimes).length > 0 ? (
-                    <div className="flex flex-col gap-10">
-                        {Object.entries(groupedShowtimes).map(([date, showtimes]) => (
-                            <div
-                                key={date}
-                                className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm md:p-8 dark:border-zinc-800 dark:bg-zinc-900"
-                            >
-                                <h3 className="mb-6 inline-block rounded-lg bg-gray-100 px-4 py-2 text-lg font-bold text-gray-900 dark:bg-zinc-800 dark:text-white">
-                                    📅{' '}
-                                    {new Date(date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-                                </h3>
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                                    {showtimes.map((showtime) => (
-                                        <div
-                                            key={showtime.id}
-                                            className="group flex flex-col justify-between rounded-xl border border-gray-200 bg-gray-50 p-5 transition-all hover:border-red-500 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-950 dark:hover:border-red-500"
-                                        >
-                                            <div>
-                                                <div className="mb-3 flex items-start justify-between border-b border-gray-200 pb-3 dark:border-zinc-800">
-                                                    <div>
-                                                        <p className="font-bold text-gray-900 dark:text-white">{showtime.studio?.name}</p>
-                                                        <p className="text-xs text-gray-500 dark:text-zinc-400">
-                                                            Kapasitas: {showtime.studio?.capacity}
-                                                        </p>
-                                                    </div>
-                                                    <p className="text-sm font-bold text-red-600 dark:text-red-500">{formatRupiah(showtime.price)}</p>
-                                                </div>
-                                                <div className="mb-6 flex items-end justify-between">
-                                                    <p className="text-3xl font-black tracking-tighter text-gray-900 dark:text-white">
-                                                        {showtime.start_time?.substring(0, 5)}
-                                                    </p>
-                                                    <p className="text-xs font-medium text-gray-500 dark:text-zinc-500">
-                                                        s/d {showtime.end_time?.substring(0, 5)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <Link
-                                                href={`/booking/${showtime.id}`}
-                                                className="block w-full rounded-lg bg-red-600 py-2.5 text-center text-sm font-bold text-white transition-colors hover:bg-red-700"
-                                            >
-                                                Pilih Kursi
-                                            </Link>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
-                    </div>
+                    <ShowtimeList groupedShowtimes={groupedShowtimes} />
                 ) : (
                     <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-300 bg-gray-50 py-24 dark:border-zinc-800 dark:bg-zinc-900/50">
                         <span className="mb-4 text-4xl">🎬</span>

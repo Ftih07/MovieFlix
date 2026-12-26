@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Promo;
 use App\Models\Showtime;
+use App\Models\Studio;
 use App\Models\Ticket;
 use App\Models\User;
 use Closure;
@@ -17,8 +18,8 @@ use Illuminate\Validation\Rule;
 /** Denah kursi dan pemesanannya. Checkout harus lewat reserve() supaya satu kursi hanya terjual sekali. */
 class SeatService
 {
-    /** Sama dengan denah di SeatSelection.tsx. */
-    private const SEATS_PER_ROW = 10;
+    /** Untuk studio tanpa template denah. */
+    public const SEATS_PER_ROW = 10;
 
     /** Status booking yang menahan kursi. */
     public const HOLDING_STATUSES = ['paid', 'pending'];
@@ -35,7 +36,7 @@ class SeatService
     {
         return [
             'seats' => ['required', 'array', 'max:'.self::MAX_SEATS],
-            'seats.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::in(self::codes($showtime->studio->capacity))],
+            'seats.*' => ['bail', 'required', 'string', 'distinct:strict', Rule::in($showtime->studio->seatCodes())],
         ];
     }
 
@@ -53,7 +54,8 @@ class SeatService
     }
 
     /**
-     * Kode semua kursi di denah: A1-A10, B1-B10, dan seterusnya sampai kapasitas studio.
+     * Kode kursi untuk studio tanpa template denah: A1-A10, B1-B10, dan seterusnya sampai kapasitasnya.
+     * Untuk studio yang ada, pakai Studio::seatCodes().
      *
      * @return array<int, string>
      */
@@ -77,6 +79,40 @@ class SeatService
             ->where('showtime_id', $showtime->id)
             ->whereIn('status', self::HOLDING_STATUSES)
         )->pluck('seat_code');
+    }
+
+    /**
+     * Kursi yang sudah dipesan untuk jadwal mendatang di studio ini, tetapi tidak ada di denah barunya.
+     *
+     * @param  array<int, string|null>  $codes  Kode kursi di denah baru
+     * @return Collection<int, string>
+     */
+    public function heldOutside(Studio $studio, array $codes): Collection
+    {
+        return Ticket::whereNotIn('seat_code', array_filter($codes))
+            ->whereHas('booking', fn ($query) => $query
+                ->whereIn('status', self::HOLDING_STATUSES)
+                ->whereIn('showtime_id', $studio->showtimes()->active()->whereDate('show_date', '>=', today())->select('id'))
+            )->distinct()->orderBy('seat_code')->pluck('seat_code');
+    }
+
+    /**
+     * Isi "seats_left" di setiap jadwal dengan satu kueri.
+     *
+     * @param  Collection<int, Showtime>  $showtimes  Beserta studio-nya
+     */
+    public function fillSeatsLeft(Collection $showtimes): void
+    {
+        $taken = Ticket::join('bookings', 'bookings.id', '=', 'tickets.booking_id')
+            ->whereIn('bookings.showtime_id', $showtimes->pluck('id'))
+            ->whereIn('bookings.status', self::HOLDING_STATUSES)
+            ->groupBy('bookings.showtime_id')
+            ->selectRaw('bookings.showtime_id, count(*) as taken')
+            ->pluck('taken', 'showtime_id');
+
+        $showtimes->each(fn (Showtime $showtime) => $showtime->setAttribute(
+            'seats_left', max(0, $showtime->studio->capacity - (int) $taken->get($showtime->id, 0)),
+        ));
     }
 
     /** @return Collection<int, string> Kursi booking ini yang sudah dimiliki booking lain, atau semuanya bila jadwalnya dibatalkan */

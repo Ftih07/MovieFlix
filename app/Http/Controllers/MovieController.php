@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Movie;
 use App\Models\Post;
+use App\Services\BookingPaymentService;
+use App\Services\SeatService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -31,8 +33,11 @@ class MovieController extends Controller
     }
 
     // Halaman DETAIL FILM
-    public function show(Movie $movie): Response
+    public function show(Movie $movie, SeatService $seats, BookingPaymentService $bookingPayment): Response
     {
+        // Kursi yang batas bayarnya sudah lewat dilepas dulu, supaya sisa kursinya sama dengan di denah
+        $bookingPayment->expireStale();
+
         // Eager load data relasi yang dibutuhkan
         $movie->load([
             'categories',
@@ -52,6 +57,8 @@ class MovieController extends Controller
                     ->orderBy('start_time');
             }
         ]);
+
+        $seats->fillSeatsLeft($movie->showtimes);
 
         // Cek apakah user login dan apakah film ini ada di list favoritnya
         $movie->is_favorited = auth()->check()

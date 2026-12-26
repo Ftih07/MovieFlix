@@ -40,6 +40,7 @@ class BookingController extends Controller
 
         return Inertia::render('Booking/SeatSelection', [
             'showtime' => $showtime,
+            'seatRows' => $showtime->studio->seatRows(),
             'bookedSeats' => $seatService->taken($showtime),
             'maxSeats' => SeatService::MAX_SEATS,
             ...MidtransConfig::pageProps(),

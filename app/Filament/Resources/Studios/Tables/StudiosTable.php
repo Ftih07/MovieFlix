@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Studios\Tables;
 
+use App\Models\Studio;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 
 class StudiosTable
@@ -20,6 +22,12 @@ class StudiosTable
                     ->sortable()
                     ->weight('bold') // Tulisan ditebalkan
                     ->icon('heroicon-o-video-camera'), // Tambah ikon kamera biar manis
+
+                TextColumn::make('type')
+                    ->label('Tipe')
+                    ->sortable()
+                    ->badge()
+                    ->color('info'),
 
                 TextColumn::make('capacity')
                     ->label('Kapasitas')
@@ -43,7 +51,7 @@ class StudiosTable
             ])
             ->defaultSort('name', 'asc') // Urutkan otomatis berdasarkan abjad nama studio
             ->filters([
-                //
+                SelectFilter::make('type')->label('Tipe')->options(fn (): array => Studio::types()),
             ])
             ->recordActions([
                 EditAction::make(),

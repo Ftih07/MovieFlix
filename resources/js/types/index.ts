@@ -57,6 +57,7 @@ export interface Category {
 export interface Studio {
     id: number;
     name: string;
+    type: string; // Reguler, Premiere, dan seterusnya; diisi admin
     capacity: number;
 }
 
@@ -68,6 +69,7 @@ export interface Showtime {
     start_time: string; // HH:mm:ss
     end_time: string; // HH:mm:ss
     price: number;
+    seats_left: number; // Dihitung di MovieController
     studio?: Studio; // Relasi
 }
 

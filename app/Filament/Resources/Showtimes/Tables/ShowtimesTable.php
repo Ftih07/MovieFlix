@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Showtimes\Tables;
 
 use App\Models\Showtime;
+use App\Models\Studio;
 use App\Services\ShowtimeService;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -13,7 +14,9 @@ use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\Layout\Split;
 use Filament\Tables\Columns\Layout\Stack;
+use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ShowtimesTable
 {
@@ -70,7 +73,12 @@ class ShowtimesTable
             ])
             ->defaultSort('show_date', 'asc') // Default urutin dari jadwal terdekat
             ->filters([
-                // Nanti bisa tambah filter berdasarkan tanggal atau studio di sini
+                SelectFilter::make('studio')->label('Studio')->relationship('studio', 'name'),
+                SelectFilter::make('type')->label('Tipe Studio')
+                    ->options(fn (): array => Studio::types())
+                    ->query(fn (Builder $query, array $data) => $query->when(
+                        $data['value'], fn (Builder $query, string $type) => $query->whereRelation('studio', 'type', $type),
+                    )),
             ])
             ->recordActions([
                 EditAction::make()->hidden(fn (Showtime $record): bool => $record->canceled_at !== null),

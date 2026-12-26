@@ -30,7 +30,7 @@ Versi dari berkas lock:
 | `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans; awalan `SNCK-` berarti snack menyusul (`snack_orders`) |
 | `app/Services/PromoService.php` | Hitung promo dan poin, termasuk yang ditahan pesanan belum dibayar; mutasi poin |
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
-| `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
+| `app/Services/SeatService.php` | Denah kursi, kursi terisi, sisa kursi per jadwal, dan `reserve()` untuk menyimpan booking beserta tiketnya |
 | `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `movieflix:demo-daily` |
 | `app/Services/BookingPaymentService.php` | Satu-satunya tempat status pembayaran tiket berubah: hasil dari Midtrans, tombol lunas di panel, booking yang kedaluwarsa, dan pesanan di jadwal yang dibatalkan. Juga yang mengabari pembeli saat booking menjadi lunas atau batal |
 | `app/Services/ShowtimeService.php` | Mengubah dan membatalkan jadwal di panel, lalu mengabari pembeli yang sudah lunas |
@@ -40,8 +40,9 @@ Versi dari berkas lock:
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
 | `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, `ProposalExecutor` yang membuat promo setelah admin menyetujui, `ProposalEdit` yang memeriksa isian tombol Ubah, `PromoName` yang menolak nama promo menyesatkan, `TextGuard` yang menolak angka dan klaim keliru di alasan dan ringkasan AI, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
-| `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
-| `app/Filament/Resources/<Nama>/` | 14 resource: `Schemas/`, `Tables/`, `Pages/`. `AgentRuns` (Riwayat Asisten) hanya bisa dibaca |
+| `app/Models/` | 21 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
+| `app/Filament/Resources/<Nama>/` | 15 resource: `Schemas/`, `Tables/`, `Pages/`. `AgentRuns` (Riwayat Asisten) hanya bisa dibaca |
+| `app/Filament/Resources/SeatLayouts/` | Template Denah: editor kursi dan lorong yang bisa dipakai beberapa studio |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai: menerima tiket lunas hanya pada hari tayangnya, lalu menyerahkan snack; tiket yang sudah terpakai tetap menampilkan snacknya |
 | `app/Filament/Concerns/DescribesAgentRuns.php` | Kalimat status run, langkah, dan usulan; dipakai halaman Asisten dan Riwayat Asisten. Tampilan bersamanya di `resources/views/filament/assistant/` |
 | `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, kartu semua usulan yang menunggu dengan tombol Setujui, Ubah, dan Tolak, serta hasil lima promo terakhir dari agen (ditandai "Simulasi" di basis data demo) |
@@ -49,6 +50,7 @@ Versi dari berkas lock:
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo`, dan `movieflix:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
 | `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |
+| `resources/js/components/ShowtimeList.tsx` | Daftar jadwal di halaman film, dengan saringan tipe dan nama studio serta sisa kursi |
 | `resources/js/layouts/MainLayout.tsx` | Layout situs penonton |
 | `resources/js/types/index.ts` | Tipe bersama |
 
@@ -59,7 +61,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1045 test, sekitar 1,5 menit
+php artisan test              # 1077 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -77,7 +79,7 @@ npx tsc --noEmit
 - Teks antarmuka dan komentar memakai Bahasa Indonesia. Nama kelas, variabel, dan tabel memakai bahasa Inggris.
 - Uang adalah rupiah bulat. `subtotal_amount` dan kolom diskon bertipe desimal; `total_amount` integer.
 - Status booking: `pending`, `paid`, `failed`, `expired`, `canceled`. `expired` berarti tidak dibayar dalam 20 menit. `canceled` berarti jadwalnya dibatalkan, atau pembayaran masuk setelah kursinya terjual ke orang lain, jadi uangnya harus dikembalikan manual.
-- Kode kursi: baris A, B, C dan seterusnya, 10 kursi per baris (`A1` - `A10`), dihitung dari `studios.capacity`.
+- Kode kursi: huruf baris dan nomor kursi (`A1`). Ambil dari `Studio::seatRows()` atau `seatCodes()`: menurut template denahnya (`seat_layouts`), atau 10 kursi per baris dari `studios.capacity` bila tanpa template. Lorong tidak memakan nomor, dan baris tanpa kursi tidak memakan huruf.
 - Resource Filament baru mengikuti pembagian `Schemas/`, `Tables/`, `Pages/`.
 - Kode baru yang bisa dites wajib punya test Pest di `tests/Feature/`.
 - Rapikan hanya berkas yang memang Anda ubah.
@@ -101,6 +103,8 @@ npx tsc --noEmit
 - `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
 
 **Isi usulan agen dibaca lewat `approvedPayload()` dan `targets()`.** `payload` dan `evidence` adalah usulan asli dari AI; bila admin mengubahnya, isi yang berlaku ada di `final_payload` dan jadwalnya bisa lebih sedikit.
+
+**`studios.capacity` mengikuti template denahnya.** Event `saving` milik `Studio` dan `saved` milik `SeatLayout` mengisinya, jadi jangan mengubahnya lewat kueri. Formulir panel menolak denah yang menghilangkan kursi yang sudah dipesan (`SeatService::heldOutside()`). Penomoran di `SeatLayout::label()` ditulis lagi dengan JavaScript di `resources/views/filament/forms/seat-map.blade.php`; ubah keduanya bersamaan.
 
 **Checkout tiket harus lewat `SeatService::reserve()`.** Urutan kuncinya jadwal, akun, lalu promo berkuota, semuanya sebelum `SELECT` biasa di transaksi itu, dan jangan memanggil layanan luar di sana. Harga, poin, dan promo dihitung di dalamnya. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
 

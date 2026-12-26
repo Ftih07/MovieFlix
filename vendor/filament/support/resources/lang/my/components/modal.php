@@ -1,0 +1,11 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'actions' => [
+        'close' => [
+            'label' => 'ပိတ်ရန်',
+        ],
+    ],
+];

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -12,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class SeatLayout extends Model
 {
+    use GuardsDeletion;
+
     /** Satu huruf per baris: A sampai Z. */
     public const MAX_ROWS = 26;
 
@@ -74,9 +77,15 @@ class SeatLayout extends Model
         return str_contains(implode('', $map), '1') ? null : 'Denah harus punya minimal 1 kursi.';
     }
 
+    public function deletionProblem(): ?string
+    {
+        return $this->studios()->exists()
+            ? 'Template ini masih dipakai studio, jadi tidak bisa dihapus.'
+            : null;
+    }
+
     protected static function booted(): void
     {
         static::saved(fn (SeatLayout $layout) => $layout->studios()->update(['capacity' => substr_count(implode('', $layout->map), '1')]));
-        static::deleting(fn (SeatLayout $layout): bool => $layout->studios()->doesntExist());
     }
 }

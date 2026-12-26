@@ -284,3 +284,105 @@ test('laporan cadangan mengikuti batasan yang sudah terbaca', function () {
 
     Livewire::test(Assistant::class)->assertSee('7 jadwal sepi perlu promo');
 });
+
+/** Studio 1 dan 2 bertipe Reguler, sisanya Premiere. */
+function studioTypes(): void
+{
+    Studio::where('name', 'Studio 3 Premiere')->update(['type' => 'Premiere']);
+    Studio::create(['name' => 'Studio 5', 'type' => 'Premiere', 'capacity' => 20]);
+}
+
+test('tipe studio berarti semua studio bertipe itu', function (string $instruction, array $fields, array $only, array $except = []) {
+    studioTypes();
+    $filter = readFilter($instruction, $fields);
+
+    expect($filter)->toBeInstanceOf(ShowtimeFilter::class)
+        ->and($filter->only)->toBe($only)->and($filter->except)->toBe($except)->and($filter->unmatched)->toBe([]);
+})->with([
+    'tipe saja' => ['Isi jadwal sepi studio Premiere', ['only_studios' => ['Premiere']], ['studios' => ['Studio 3 Premiere', 'Studio 5']]],
+    'dengan kata studio' => ['isi studio premiere', ['only_studios' => ['studio premiere']], ['studios' => ['Studio 3 Premiere', 'Studio 5']]],
+    'dengan kata tipe' => ['Promo untuk studio bertipe premiere', ['only_studios' => ['tipe Premiere']], ['studios' => ['Studio 3 Premiere', 'Studio 5']]],
+    'salah ketik' => ['isi studio premier', ['only_studios' => ['premier']], ['studios' => ['Studio 3 Premiere', 'Studio 5']]],
+    'ditulis di kolom film' => ['isi studio premiere', ['only_movies' => ['premiere']], ['studios' => ['Studio 3 Premiere', 'Studio 5']]],
+    'dua tipe sekaligus' => ['isi premiere dan reguler', ['only_studios' => ['premiere dan reguler']], ['studios' => ['Studio 1', 'Studio 2', 'Studio 3 Premiere', 'Studio 5']]],
+    'kecuali tipe' => ['Isi jadwal sepi kecuali studio Premiere', ['except_studios' => ['Premiere']], [], ['studios' => ['Studio 3 Premiere', 'Studio 5']]],
+    'tipe kecuali satu studionya' => ['Isi studio Reguler kecuali Studio 1', ['only_studios' => ['Reguler'], 'except_studios' => ['Studio 1']], ['studios' => ['Studio 1', 'Studio 2']], ['studios' => ['Studio 1']]],
+    'nama studio yang memuat tipenya' => ['Isi Studio 3 Premiere', ['only_studios' => ['Studio 3 Premiere']], ['studios' => ['Studio 3 Premiere']]],
+    'nomor dan tipe' => ['Isi studio 3 yang premiere', ['only_studios' => ['studio 3']], ['studios' => ['Studio 3 Premiere']]],
+    'semua tipe berarti tanpa batasan' => ['Isi semua tipe studio', ['only_studios' => ['semua tipe studio']], []],
+    'harga reguler bukan tipe studio' => ['Isi jadwal sepi, harga reguler tetap', [], []],
+]);
+
+test('usulan untuk satu tipe studio hanya berisi studio bertipe itu', function () {
+    studioTypes();
+    $run = filteredRun('Isi jadwal sepi studio Premiere', [FakeLlmClient::filter(['only_studios' => ['Premiere']])]);
+    $shows = proposedShows($run);
+
+    expect($shows)->toHaveCount(14)
+        ->and(collect($shows)->pluck('studio.type')->unique()->all())->toBe(['Premiere'])
+        ->and($run->coverage['missed'])->toBe([]);
+    Livewire::test(Assistant::class)->assertSee('Hanya Studio 3 Premiere dan Studio 5');
+});
+
+test('jawaban yang melewatkan atau mencampur tipe studio ditolak', function (string $instruction, array $fields, string $problem) {
+    studioTypes();
+
+    expect(readFilter($instruction, $fields))->toBeString()->toContain($problem);
+})->with([
+    'tipe terlewat' => ['Isi jadwal sepi studio Premiere', [], 'premiere'],
+    'tipe reguler terlewat' => ['Isi jadwal sepi studio reguler', [], 'reguler'],
+    'tipe terlewat di samping studio lain' => ['Isi Studio 1 dan studio Premiere', ['only_studios' => ['Studio 1']], 'premiere'],
+    'tipe karangan AI' => ['Isi jadwal sepi minggu depan', ['only_studios' => ['Premiere']], 'tidak ada di instruksi'],
+    'tipe yang sama di hanya dan kecuali' => ['Isi studio Premiere', ['only_studios' => ['Premiere'], 'except_studios' => ['Premiere']], 'sekaligus'],
+]);
+
+test('tipe studio yang tidak ada tidak diganti dengan semua jadwal', function () {
+    studioTypes();
+    $run = filteredRun('Isi jadwal sepi studio Beludru', [FakeLlmClient::filter(['only_studios' => ['studio Beludru']])], propose: false);
+
+    expect($run->proposals)->toBeEmpty()->and($run->showtimeFilter()->unmatched)->toBe(['studio Beludru']);
+    Livewire::test(Assistant::class)->assertSee('tipe studio ini tidak ada');
+});
+
+test('tipe studio yang tetap terlewat menghentikan run', function () {
+    studioTypes();
+    $run = filteredRun('Isi jadwal sepi studio Premiere', [FakeLlmClient::filter(), FakeLlmClient::filter()]);
+
+    expect($run->error_code)->toBe('filter_unclear')->and($run->proposals)->toBeEmpty();
+});
+
+test('besok dan lusa adalah periode, bukan hari tertentu', function (string $instruction, string $day) {
+    $filter = readFilter($instruction, ['only_days' => [$day], 'except_movies' => ['Kurir Terakhir']]);
+
+    expect($filter)->toBeInstanceOf(ShowtimeFilter::class)
+        ->and($filter->only)->toBe([])->and($filter->except)->toBe(['movies' => ['Kurir Terakhir']]);
+})->with([
+    ['Isi jadwal sepi besok, selain Kurir Terakhir', 'besok'],
+    ['Isi jadwal sepi lusa, selain Kurir Terakhir', 'lusa'],
+]);
+
+test('pertanyaan ulang menyertakan jawaban sebelumnya, supaya bagian yang benar tidak hilang', function () {
+    studioTypes();
+    $run = filteredRun('Isi premiere akhir pekan', [
+        FakeLlmClient::filter(['only_days' => ['akhir_pekan']]),
+        FakeLlmClient::filter(['only_days' => ['akhir_pekan'], 'only_studios' => ['premiere']]),
+    ]);
+
+    expect(collect($this->llm->filters[1]['messages'])->last()['content'])->toContain('"only_days":["akhir_pekan"]')->toContain('premiere')
+        ->and($run->showtimeFilter()->only)->toEqual(['days' => ['akhir_pekan'], 'studios' => ['Studio 3 Premiere', 'Studio 5']]);
+});
+
+test('kata reguler tidak dibaca sebagai hari kerja atau nama studio', function (string $instruction, array $fields, array $only) {
+    studioTypes();
+    $filter = readFilter($instruction, $fields);
+
+    expect($filter)->toBeInstanceOf(ShowtimeFilter::class)
+        ->and($filter->only)->toBe($only)->and($filter->except)->toBe([])->and($filter->unmatched)->toBe([]);
+})->with([
+    'jadwal reguler' => ['jadwal reguler yang sepi', ['only_studios' => ['reguler'], 'only_days' => ['hari_kerja']], ['studios' => ['Studio 1', 'Studio 2']]],
+    'harga reguler' => ['isi jadwal sepi, harga reguler jangan diubah', ['except_studios' => ['harga reguler']], []],
+]);
+
+test('hari reguler tetap ditanyakan ulang, karena bisa berarti hari kerja', function () {
+    expect(readFilter('isi jadwal sepi di hari reguler', ['only_days' => ['hari_kerja']]))->toBeString();
+});

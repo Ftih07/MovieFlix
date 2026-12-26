@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Support\Str;
 class User extends Authenticatable implements FilamentUser, MustVerifyEmail
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable;
+    use GuardsDeletion, HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -102,6 +103,16 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
     public function postComments()
     {
         return $this->hasMany(PostComment::class);
+    }
+
+    /** Pembeli tetap bisa menghapus akunnya sendiri lewat AccountService, yang menyisakan pesanannya tanpa data pribadi. */
+    public function deletionProblem(): ?string
+    {
+        return match (true) {
+            $this->bookings()->exists() => 'Akun ini punya riwayat pesanan, jadi tidak bisa dihapus.',
+            Post::where('author_id', $this->id)->exists() => 'Akun ini penulis artikel, dan artikelnya akan ikut terhapus. Pindahkan artikelnya ke penulis lain dulu.',
+            default => null,
+        };
     }
 
     /**

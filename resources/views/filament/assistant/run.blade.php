@@ -9,7 +9,7 @@
 
 @if ($filter->unmatched)
     <div class="agen-blok">
-        <x-filament::callout color="warning" icon="heroicon-o-magnifying-glass" heading="Tidak ditemukan di data" :description="'Film atau studio ini tidak ada: '.implode(', ', $filter->unmatched).'. Periksa namanya, lalu kirim lagi instruksinya.'" />
+        <x-filament::callout color="warning" icon="heroicon-o-magnifying-glass" heading="Tidak ditemukan di data" :description="'Film, studio, atau tipe studio ini tidak ada: '.implode(', ', $filter->unmatched).'. Periksa namanya, lalu kirim lagi instruksinya.'" />
     </div>
 @endif
 

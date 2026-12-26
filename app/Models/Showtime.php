@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Showtime extends Model
 {
+    use GuardsDeletion;
+
     protected $guarded = ['id'];
 
     protected $casts = ['canceled_at' => 'datetime'];
@@ -56,9 +59,10 @@ class Showtime extends Model
         return $this->startsAt()->locale('id')->isoFormat('dddd, D MMMM YYYY, HH.mm').' WIB, '.$this->studio->name;
     }
 
-    protected static function booted(): void
+    public function deletionProblem(): ?string
     {
-        // Menghapus jadwal ikut menghapus pesanannya tanpa mengabari pembeli; pakai "Batalkan jadwal"
-        static::deleting(fn (Showtime $showtime): bool => $showtime->bookings()->doesntExist());
+        return $this->bookings()->exists()
+            ? 'Jadwal ini sudah punya pesanan. Pakai "Batalkan jadwal" di daftar jadwal, supaya pembelinya dikabari.'
+            : null;
     }
 }

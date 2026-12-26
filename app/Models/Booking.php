@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use App\Services\PromoService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
 {
+    use GuardsDeletion;
+
     protected $guarded = ['id'];
 
     public function user()
@@ -43,6 +46,13 @@ class Booking extends Model
     public function scopePaid(Builder $query): void
     {
         $query->where('status', 'paid');
+    }
+
+    public function deletionProblem(): ?string
+    {
+        return ! in_array($this->status, ['failed', 'expired'], true)
+            ? 'Hanya pesanan yang gagal atau kedaluwarsa yang bisa dihapus.'
+            : null;
     }
 
     protected static function booted()

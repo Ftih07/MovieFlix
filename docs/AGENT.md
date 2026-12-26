@@ -27,7 +27,7 @@ Prinsipnya: **angka dan aturan dihitung backend; LLM merencanakan, memilih, dan 
 |---|---|
 | Tanggal pasti dari "minggu depan" | Backend |
 | Jadwal mana yang sepi (`needs_promo`) | Backend |
-| Batasan film, studio, dan hari di instruksi | LLM membaca kalimatnya; backend mencocokkan namanya dan menyaring jadwalnya |
+| Batasan film, studio atau tipenya, dan hari di instruksi | LLM membaca kalimatnya; backend mencocokkan namanya dan menyaring jadwalnya |
 | Besar diskon, batas potongan, kuota, masa berlaku | Backend |
 | Daftar jadwal di setiap kelompok diskon | Backend |
 | Daftar jadwal yang belum diusulkan di ringkasan | Backend |
@@ -168,9 +168,10 @@ Admin (halaman Filament) -> hitung periode -> AgentRun: queued -> job RunAgent
    - Apakah admin ingin dibuatkan usulan atau hanya melihat? Bila hanya melihat, `propose_promo` tidak diberikan ke LLM dan ditolak bila tetap dipanggil.
 
    Jawaban yang tidak terbaca ditanyakan sekali lagi. Bila tetap tidak terbaca, run berjalan seperti biasa.
-4. `InstructionFilter` meminta LLM mencatat batasan film, studio, atau hari, misalnya "akhir pekan kecuali Studio 1", lalu server memeriksanya:
+4. `InstructionFilter` meminta LLM mencatat batasan film, studio (nama atau tipenya), atau hari, misalnya "akhir pekan kecuali Studio 1", lalu server memeriksanya:
    - Nama atau hari yang tidak ada di instruksi ditolak, dan yang disebut di instruksi tidak boleh terlewat.
    - Nama dicocokkan ke data, termasuk salah ketik kecil. Nama yang tidak ada ditampilkan sebagai "Tidak ditemukan di data", bukan diganti dengan semua jadwal.
+   - Tipe studio, misalnya "studio Premiere", diganti server dengan semua studio bertipe itu. "Harga reguler" tidak dianggap menyebut tipe studio.
    - "Hari kerja" berarti Senin-Kamis dan "akhir pekan" berarti Jumat-Minggu, sama dengan slot di 3.2.
    - Jawaban yang ditolak ditanyakan sekali lagi. Bila tetap tidak jelas padahal instruksinya menyebut batasan, run berhenti dengan `filter_unclear`. Bila instruksinya tidak menyebut apa pun, run mengerjakan semua jadwal.
 
@@ -368,6 +369,8 @@ Dua ringkasan yang salah juga diperbaiki lewat catatan dari `get_showtime_occupa
 Lalu 26 kalimat baru yang belum pernah dipakai menyetel kode: 24 benar. Satu kalimat dengan dua studio berhenti karena kesalahan di server, dan satu lagi hanya salah tampilan. Setelah keduanya diperbaiki, 26 dari 26 benar.
 
 - Beberapa jawaban pertama masih salah, misalnya mencatat hari yang tidak diminta. Semuanya ditolak server dan sebagian besar benar di jawaban kedua.
+- **Tipe studio** (26 Desember 2026, `qwen3:8b`): 42 kalimat dipakai menyetel kode sampai semuanya benar; dengan 26 kalimat pertamanya, kode lama hanya benar 14. Lalu 12 kalimat baru: 11 benar, dan "premiere tidak usah" berhenti dengan `filter_unclear` tanpa usulan. Dua run utuh hanya mengusulkan jadwal di tipe yang diminta. Belum dicoba di Gemini.
+- Pertanyaan ulang menyertakan jawaban sebelumnya. Tanpa itu, model memperbaiki satu kolom lalu melupakan kolom lain.
 - Pada run utuh, tidak ada usulan yang keluar dari batasannya. Model masih bisa melewatkan satu kelompok diskon dan menulis alasan yang keliru; hitungan server tetap menampilkan jadwalnya sebagai belum diusulkan.
 
 **Penyetelan *prompt*, butir 31** (25 Desember 2026, `qwen3:8b`, data `DemoSeeder` di basis data sekali pakai, 39 jadwal sepi). Sepuluh instruksi tetapnya:
@@ -557,7 +560,7 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | Klien LLM | `reasoning_effort` terkirim; pesan asisten dikirim balik utuh; *timeout* menjadi kesalahan yang dikenali |
 | Privasi | Nama, email, dan kode booking dari data uji tidak muncul di pesan yang dikirim ke LLM |
 | Pemeriksaan instruksi | Instruksi di luar tugas berhenti sebelum rencana; "hanya melihat" tidak bisa menghasilkan usulan; jawaban yang tidak terbaca tetap dikerjakan |
-| Batasan instruksi (`InstructionFilterTest`) | Usulan hanya berisi jadwal yang sesuai; batasan karangan LLM dan batasan yang terlewat ditolak; nama yang tidak ada tidak diganti dengan semua jadwal |
+| Batasan instruksi (`InstructionFilterTest`) | Usulan hanya berisi jadwal yang sesuai; tipe studio berarti semua studio bertipe itu; batasan karangan LLM dan batasan yang terlewat ditolak; nama yang tidak ada tidak diganti dengan semua jadwal |
 | Loop | Rencana wajib; urutan tool tercatat; berhenti di batas putaran; pengulangan terdeteksi |
 | Larangan | Nama tool untuk harga, lunas, hapus, dan pesan ditolak; tabel terkait tidak berubah. Satu run utuh hanya menulis ke tabel agen (`AgentSafetyTest`; tool baru harus ikut dipanggil di sana) |
 | Usulan | Kelompok ganda, kelompok kosong, dan usulan sebelum membaca data ditolak; diskon kiriman LLM diabaikan |

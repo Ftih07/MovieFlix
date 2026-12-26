@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    use HasFactory;
+    use GuardsDeletion, HasFactory;
 
     protected $fillable = [
         'product_category_id',
@@ -25,5 +26,12 @@ class Product extends Model
     public function bookingProducts()
     {
         return $this->hasMany(BookingProduct::class);
+    }
+
+    public function deletionProblem(): ?string
+    {
+        return $this->bookingProducts()->exists()
+            ? 'Produk ini sudah pernah dibeli, jadi tidak bisa dihapus.'
+            : null;
     }
 }

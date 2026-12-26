@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use App\Services\SeatService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Studio extends Model
 {
+    use GuardsDeletion;
+
     protected $guarded = ['id'];
 
     // Pembeli menerima denahnya lewat seatRows()
@@ -40,6 +43,13 @@ class Studio extends Model
     public function seatCodes(): array
     {
         return array_values(array_filter(array_merge(...$this->seatRows())));
+    }
+
+    public function deletionProblem(): ?string
+    {
+        return $this->showtimes()->whereHas('bookings')->exists()
+            ? 'Studio ini sudah punya pesanan, jadi tidak bisa dihapus.'
+            : null;
     }
 
     protected static function booted(): void

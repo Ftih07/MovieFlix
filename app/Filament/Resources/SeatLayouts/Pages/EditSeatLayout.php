@@ -13,7 +13,7 @@ class EditSeatLayout extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make()->failureNotificationTitle('Template ini masih dipakai studio, jadi tidak bisa dihapus.'),
+            DeleteAction::make(),
         ];
     }
 }

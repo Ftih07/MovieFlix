@@ -113,6 +113,8 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 48. (tambahan) Kirim e-tiket QR lewat email setelah booking lunas, tolak jadwal yang bentrok di studio yang sama (Internal B-09), dan kabari pembeli bila jadwalnya diubah atau dibatalkan
 - [x] 49. (tambahan) Tambah tipe studio, saringan jadwal menurut tipe dan studio, serta sisa kursi per jadwal
 - [x] 50. (tambahan) Tambah template denah kursi buatan admin, dan perbaiki kursi yang terpotong di ponsel
+- [x] 51. (tambahan) Asisten mengenali tipe studio di instruksi, misalnya "studio Premiere"; dicoba di `qwen3:8b`
+- [x] 52. (tambahan) Cegah penghapusan data yang ikut menghapus riwayat penjualan, dan sisakan pesanannya saat pembeli menghapus akun (Internal S-21)
 
 ### Sabtu 2 Januari
 

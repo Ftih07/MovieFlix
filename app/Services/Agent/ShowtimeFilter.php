@@ -4,7 +4,7 @@ namespace App\Services\Agent;
 
 use Illuminate\Support\Collection;
 
-/** Batasan film, studio, dan hari dari instruksi admin, dengan nama yang sudah dicocokkan ke data. */
+/** Batasan film, studio, dan hari dari instruksi admin, dengan nama yang sudah dicocokkan ke data. Tipe studio sudah menjadi nama studionya. */
 final readonly class ShowtimeFilter
 {
     /** Nomor hari ISO. Jenis harinya sama dengan slot di OccupancyService. */

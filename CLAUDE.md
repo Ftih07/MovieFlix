@@ -37,8 +37,9 @@ Versi dari berkas lock:
 | `app/Mail/` | `TicketPaid` (e-tiket dengan QR berisi `booking_code`, juga saat jadwalnya diubah) dan `BookingCanceled`. Dikirim lewat `app/Services/BuyerMail.php`; tampilannya di `resources/views/mail/` |
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
+| `app/Services/AccountService.php` | Pembeli menghapus akunnya sendiri: ditolak bila masih ada pesanan berjalan; bila pernah memesan, data pribadinya dihapus tetapi barisnya tetap ada |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, `ProposalExecutor` yang membuat promo setelah admin menyetujui, `ProposalEdit` yang memeriksa isian tombol Ubah, `PromoName` yang menolak nama promo menyesatkan, `TextGuard` yang menolak angka dan klaim keliru di alasan dan ringkasan AI, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio atau tipenya, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, `ProposalExecutor` yang membuat promo setelah admin menyetujui, `ProposalEdit` yang memeriksa isian tombol Ubah, `PromoName` yang menolak nama promo menyesatkan, `TextGuard` yang menolak angka dan klaim keliru di alasan dan ringkasan AI, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 21 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 15 resource: `Schemas/`, `Tables/`, `Pages/`. `AgentRuns` (Riwayat Asisten) hanya bisa dibaca |
@@ -61,7 +62,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1077 test, sekitar 1,5 menit
+php artisan test              # 1141 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -118,6 +119,8 @@ npx tsc --noEmit
 **Jadwal bentrok** ditolak oleh formulir jadwal di panel lewat `Showtime::overlapping()`. `Showtime::create()` langsung tidak memeriksanya. Pakai `whereTime`, karena SQLite menyimpan jam kiriman formulir tanpa detik.
 
 **Jadwal yang dibatalkan tetap ada di `showtimes`** dengan `canceled_at` terisi. Kueri baru untuk penonton, agen, atau angka operasional harus memakai `Showtime::active()`; `Movie::showtimes()` sudah menyaringnya. Pesanannya menjadi `canceled`, poin dan kuota promonya dikembalikan, sedangkan uangnya dikembalikan manual. Jadwal yang sudah punya pesanan tidak bisa dihapus lewat model.
+
+**Hapus data di basis data berantai sampai ke pesanan.** Model yang menyimpan riwayat penjualan (film, studio, jadwal, produk, kategorinya, akun, pesanan, tiket, snack) memakai `app/Models/Concerns/GuardsDeletion.php`: `delete()` mengembalikan `false` dan `deletionProblem()` memberi alasannya, yang tampil di panel. `Model::where(...)->delete()` melewatinya. Model baru yang dirujuk pesanan harus ikut memakainya.
 
 **Artikel terjadwal** disimpan sebagai `archived`, lalu terbit saat pertama kali dibaca setelah waktunya (`app/Models/Post.php:28-68`). Tidak ada cron.
 

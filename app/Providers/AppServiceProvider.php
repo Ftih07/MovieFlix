@@ -5,7 +5,10 @@ namespace App\Providers;
 use App\Services\Agent\LlmClient;
 use App\Services\Agent\OpenAiCompatibleClient;
 use App\Services\Agent\ToolRegistry;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -43,5 +46,13 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by('menit:'.$request->ip())->response($field('email')),
             Limit::perHour(30)->by('jam:'.$request->ip())->response($field('email')),
         ]);
+
+        // Tombol hapus di panel menyebut alasannya; lihat Models\Concerns\GuardsDeletion
+        DeleteAction::configureUsing(fn (DeleteAction $action) => $action->failureNotificationTitle(
+            fn (Model $record): ?string => method_exists($record, 'deletionProblem') ? $record->deletionProblem() : null,
+        ));
+        DeleteBulkAction::configureUsing(fn (DeleteBulkAction $action) => $action->missingBulkProcessingFailureNotificationMessage(
+            fn (int $failureCount): string => "{$failureCount} data masih dipakai atau punya riwayat pesanan, jadi tidak dihapus.",
+        ));
     }
 }

@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\GuardsDeletion;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class BookingProduct extends Model
 {
-    use HasFactory;
+    use GuardsDeletion, HasFactory;
 
     protected $fillable = [
         'booking_id',
@@ -25,5 +26,10 @@ class BookingProduct extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function deletionProblem(): ?string
+    {
+        return $this->booking->deletionProblem();
     }
 }

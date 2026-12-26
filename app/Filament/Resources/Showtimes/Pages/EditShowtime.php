@@ -26,7 +26,7 @@ class EditShowtime extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
-            DeleteAction::make()->failureNotificationTitle('Jadwal ini sudah punya pesanan. Pakai "Batalkan jadwal" di daftar jadwal.'),
+            DeleteAction::make(),
         ];
     }
 

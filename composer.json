@@ -6,13 +6,13 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.2",
-        "filament/filament": "*",
+        "php": "^8.3",
+        "filament/filament": "^5.4",
         "inertiajs/inertia-laravel": "^2.0",
         "laravel/framework": "^12.0",
-        "laravel/socialite": "*",
+        "laravel/socialite": "^5.25",
         "laravel/tinker": "^2.10.1",
-        "midtrans/midtrans-php": "*",
+        "midtrans/midtrans-php": "^2.6",
         "tightenco/ziggy": "^2.4"
     },
     "require-dev": {
@@ -44,8 +44,7 @@
             "@php artisan filament:upgrade"
         ],
         "post-update-cmd": [
-            "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
-            "@php artisan boost:update --ansi"
+            "@php artisan vendor:publish --tag=laravel-assets --ansi --force"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""

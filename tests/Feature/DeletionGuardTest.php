@@ -23,6 +23,8 @@ use App\Models\Showtime;
 use App\Models\Studio;
 use App\Models\User;
 use App\Services\BuyerMail;
+use Filament\Notifications\Livewire\Notifications;
+use Filament\Notifications\NotificationMailbox;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -122,9 +124,9 @@ test('hapus beberapa sekaligus melewati data yang punya pesanan', function (stri
     /** @var array<int, Model> $records */
     $records = $records($booking);
 
-    $list = Livewire::actingAs($this->admin)->test($page)->callTableBulkAction('delete', $records);
-    expect(collect(session('filament.notifications'))->last()['body'])->toContain('1 data masih dipakai atau punya riwayat pesanan, jadi tidak dihapus.');
-    $list->assertNotified();
+    Livewire::actingAs($this->admin)->test($page)->callTableBulkAction('delete', $records);
+    app(NotificationMailbox::class)->flush();
+    Livewire::test(Notifications::class)->call('pullNotifications')->assertSee('1 data masih dipakai atau punya riwayat pesanan, jadi tidak dihapus.');
     expect($records[0]->fresh())->not->toBeNull()->and($booking->fresh())->not->toBeNull();
 
     if (isset($records[1])) {

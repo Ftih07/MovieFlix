@@ -49,18 +49,18 @@ Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Deve
 
 | Bagian | Versi |
 |---|---|
-| PHP | 8.2 sampai 8.4 (CI memakai 8.4) |
-| Laravel | 12.55 |
-| Filament / Livewire | 5.4 / 4.2 |
+| PHP | 8.3 atau 8.4 (CI memakai 8.4) |
+| Laravel | 12.78 |
+| Filament / Livewire | 5.12 / 4.4 |
 | Inertia (Laravel / React) | 2.0 / 2.0 |
 | React / TypeScript | 19.0 / 5.7 |
-| Tailwind CSS / Vite | 4.0 / 6.1 |
+| Tailwind CSS / Vite | 4.0 / 6.4 |
 | Pest | 3.8 |
 | Basis data | SQLite untuk bawaan lokal dan test; MySQL 8 juga didukung |
 
 ## Prasyarat
 
-- PHP 8.2 sampai 8.4 (PHP 8.5 ditolak salah satu pustaka) dengan ekstensi yang dibutuhkan Laravel, `intl`, `gd` (QR di email), dan `pdo_sqlite` atau `pdo_mysql`
+- PHP 8.3 atau 8.4 dengan ekstensi yang dibutuhkan Laravel, `intl`, `gd` (QR di email), dan `pdo_sqlite` atau `pdo_mysql`
 - Composer 2
 - Node.js 22 dan npm
 - Akun Midtrans *sandbox*, hanya bila ingin mencoba pembayaran

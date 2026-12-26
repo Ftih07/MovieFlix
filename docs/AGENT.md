@@ -260,7 +260,7 @@ interface LlmClient
 
 `$maxSeconds` adalah sisa waktu run; batas waktu panggilan memakai yang lebih kecil antara nilai itu dan `LLM_TIMEOUT`. Klien tidak mengulang permintaan yang gagal, karena keputusan itu milik `AgentRunner` (5.2).
 
-Kliennya ditulis sendiri dengan `Http` milik Laravel. Per 25 Desember 2026, rilis terbaru `laravel/ai` (1.7.0) dan `prism-php/prism` (0.103.0) meminta komponen Laravel yang lebih baru daripada 12.55 di `composer.lock`.
+Kliennya ditulis sendiri dengan `Http` milik Laravel. Per 25 Desember 2026, rilis terbaru `laravel/ai` (1.7.0) dan `prism-php/prism` (0.103.0) meminta komponen Laravel yang lebih baru daripada 12.55, versi di `composer.lock` saat itu.
 
 ### 6.1 Konfigurasi
 

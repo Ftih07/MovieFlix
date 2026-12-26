@@ -12,14 +12,14 @@ Versi dari berkas lock:
 
 | Bagian | Versi |
 |---|---|
-| PHP | ^8.2, CI memakai 8.4 |
-| Laravel | 12.55.0 |
-| Filament / Livewire | 5.4.0 / 4.2.1 |
+| PHP | ^8.3, CI memakai 8.4 |
+| Laravel | 12.78.0 |
+| Filament / Livewire | 5.12.7 / 4.4.13 |
 | Inertia Laravel / React | 2.0.22 / 2.0.3 |
 | React / TypeScript | 19.0.0 / 5.7.3 |
-| Tailwind / Vite | 4.0.8 / 6.1.1 |
-| Pest / Pint | 3.8.6 / 1.29.0 |
-| midtrans-php / Socialite | 2.6.2 / 5.25.0 |
+| Tailwind / Vite | 4.0.8 / 6.4.6 |
+| Pest / Pint | 3.8.6 / 1.33.0 |
+| midtrans-php / Socialite | 2.6.2 / 5.30.0 |
 
 ## Struktur
 
@@ -130,7 +130,9 @@ npx tsc --noEmit
 
 **`env()` hanya di `config/`.** Di tempat lain nilainya `null` setelah `config:cache`. Pakai `config()`; `ProductionConfigTest` menolak `env()` di `app/`.
 
-**`composer update` belum aman.** Tiga paket memakai versi `*`, dan skrip `post-update-cmd` memanggil `boost:update` yang tidak terpasang.
+**Jangan jalankan `composer update` tanpa nama paket.** Itu ikut menaikkan paket turunan ke versi utama baru, misalnya Symfony 8. Sebutkan paketnya dan periksa perubahan `composer.lock`. Setelah Filament naik versi, commit juga aset di `public/css`, `public/js`, dan `public/fonts`, karena server tidak membuatnya sendiri.
+
+**Pemberitahuan Filament disimpan di cache**, bukan di sesi. Test yang membaca isinya memakai komponen `Notifications`; contohnya di `DeletionGuardTest`.
 
 **Lainnya**
 - CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.

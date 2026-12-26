@@ -42,6 +42,7 @@ Versi dari berkas lock:
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai: menerima tiket lunas hanya pada hari tayangnya, lalu menyerahkan snack; tiket yang sudah terpakai tetap menampilkan snacknya |
 | `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, kartu semua usulan yang menunggu dengan tombol Setujui dan Tolak, serta hasil lima promo terakhir dari agen (ditandai "Simulasi" di basis data demo) |
+| `deploy.sh` | Memperbarui situs di server dari branch `deploy`, yang dirakit job `deploy` di `.github/workflows/tests.yml` setelah test di `main` lulus. Jangan mengubah branch itu langsung |
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo`, dan `movieflix:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
 | `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |

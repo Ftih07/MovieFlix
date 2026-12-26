@@ -44,7 +44,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 
 | Bagian | Versi |
 |---|---|
-| PHP | 8.2 ke atas (CI memakai 8.4) |
+| PHP | 8.2 sampai 8.4 (CI memakai 8.4) |
 | Laravel | 12.55 |
 | Filament / Livewire | 5.4 / 4.2 |
 | Inertia (Laravel / React) | 2.0 / 2.0 |
@@ -55,7 +55,7 @@ Proyek ini sedang dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Softwa
 
 ## Prasyarat
 
-- PHP 8.2+ dengan ekstensi yang dibutuhkan Laravel, `intl`, dan `pdo_sqlite` atau `pdo_mysql`
+- PHP 8.2 sampai 8.4 (PHP 8.5 ditolak salah satu pustaka) dengan ekstensi yang dibutuhkan Laravel, `intl`, dan `pdo_sqlite` atau `pdo_mysql`
 - Composer 2
 - Node.js 22 dan npm
 - Akun Midtrans *sandbox*, hanya bila ingin mencoba pembayaran
@@ -123,6 +123,16 @@ npm run build
 ```
 
 Test memakai SQLite di memori, jadi tidak menyentuh basis data Anda selama konfigurasi tidak di-*cache*. Karena itu `config:clear` dijalankan lebih dulu.
+
+### Memperbarui situs
+
+Setiap *push* ke `main` yang lulus test dirakit GitHub Actions menjadi branch `deploy`, lengkap dengan `vendor` dan hasil *build*. Server tidak memerlukan Composer dan Node; dari folder aplikasinya cukup jalankan:
+
+```bash
+bash deploy.sh
+```
+
+`.env`, basis data, dan berkas unggahan tidak tersentuh.
 
 ## Contoh pemakaian
 

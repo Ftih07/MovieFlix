@@ -63,7 +63,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1182 test, sekitar 1,5 menit
+php artisan test              # 1183 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -137,7 +137,7 @@ npx tsc --noEmit
 
 **Isi artikel adalah HTML mentah.** `PostController::show()` menyaringnya dengan `Str::sanitizeHtml()` saat ditampilkan; yang tersimpan di basis data belum tersaring. Tempat baru yang menampilkannya sebagai HTML harus menyaringnya juga.
 
-**Nama lama yang sengaja tersisa.** `movieflix:demo-daily` tetap dikenali sebagai alias karena cron server mungkin masih memakainya. Folder di laptop dan server, container, dan basis data lokal juga tetap bernama `movieflix`. Booking lama berawalan `MVX-`, yang baru `CNP-`.
+**Nama lama yang sengaja tersisa.** `movieflix:demo-daily` tetap dikenali sebagai alias karena cron server mungkin masih memakainya. Folder di laptop dan server, container, dan basis data lokal juga tetap bernama `movieflix`. Booking lama berawalan `MVX-`, yang baru `CNP-`. `movieflix.digitify.my.id` dialihkan ke `cinaptic.digitify.my.id` lewat `public/.htaccess`; keduanya memakai folder yang sama.
 
 **Lainnya**
 - CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.

@@ -66,3 +66,16 @@ test('nama lama tidak tersisa di kode yang dilihat pengguna', function () {
 
     expect($left)->toBe([]);
 });
+
+test('alamat lama dialihkan tanpa mengganggu notifikasi pembayaran dan sertifikatnya', function () {
+    $rules = file_get_contents(public_path('.htaccess'));
+
+    expect($rules)
+        ->toContain('RewriteCond %{HTTP_HOST} ^movieflix\.digitify\.my\.id$ [NC]')
+        // Notifikasi Midtrans berupa POST; pengalihan 301 akan mengubahnya menjadi GET
+        ->toContain('RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$')
+        ->toContain('RewriteCond %{THE_REQUEST} !\s/\.well-known/')
+        ->toContain('RewriteRule ^ https://cinaptic.digitify.my.id%{REQUEST_URI} [L,R=301]')
+        ->and(file_get_contents(base_path('README.md')))->toContain('https://cinaptic.digitify.my.id')
+        ->not->toContain('movieflix.digitify.my.id');
+});

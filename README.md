@@ -5,7 +5,7 @@ Aplikasi web pemesanan tiket untuk bioskop kecil dan independen: jadwal, kursi, 
 Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Development**, dengan tambahan agen AI operasional yang selalu menunggu persetujuan admin.
 
 - Nama: Cinaptic; sampai 26 Desember 2026 bernama MovieFlix
-- Aplikasi: <https://movieflix.digitify.my.id> (data fiktif, pembayaran *sandbox*)
+- Aplikasi: <https://cinaptic.digitify.my.id> (data fiktif, pembayaran *sandbox*)
 - Video demonstrasi: PERLU KONFIRMASI
 - Tim: Pecut Pecut AI
 - Anggota: Naufal Fathi Rizqy Fadhilah (ketua), Audrey Vicasia Simamora, Nam Ye Jin, Rizki Alfarizi

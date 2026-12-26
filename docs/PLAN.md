@@ -151,7 +151,7 @@ Batas resmi pukul 23.59. Kode terkunci setelah itu.
 
 ## Ganti nama proyek (butir 45)
 
-Nama "MovieFlix" terlalu dekat dengan Netflix. Sejak 26 Desember 2026 namanya **Cinaptic**. Rencana alamatnya `cinaptic.digitify.my.id`.
+Nama "MovieFlix" terlalu dekat dengan Netflix. Sejak 26 Desember 2026 namanya **Cinaptic**. Alamatnya `cinaptic.digitify.my.id`.
 
 **Kode, satu commit**
 - [x] `APP_NAME`, `VITE_APP_NAME`, judul halaman, layout, footer, tiket yang diunduh, halaman error, dan nama panel admin
@@ -165,12 +165,12 @@ Nama "MovieFlix" terlalu dekat dengan Netflix. Sejak 26 Desember 2026 namanya **
 - [ ] Logo, `favicon.png`, `logo.svg`, dan `cinaptic-og.png`: dibuat anggota UI/UX, sumbernya dicatat di README
 
 **GitHub dan server**, berurutan
-- [ ] *Deploy* commit ini. Setelah itu login admin demo memakai `admin@cinaptic.test`
-- [ ] Subdomain baru dengan HTTPS, diarahkan ke folder `public` yang sama
-- [ ] `APP_NAME`, `APP_URL`, dan nama pengirim email di `.env` server, lalu `php artisan optimize`
-- [ ] Alamat notifikasi di Midtrans, serta alamat balik login di Google dan Facebook
+- [x] *Deploy* commit ini. Setelah itu login admin demo memakai `admin@cinaptic.test`
+- [x] Subdomain baru dengan HTTPS, diarahkan ke folder `public` yang sama
+- [x] `APP_NAME`, `APP_URL`, dan nama pengirim email di `.env` server, lalu `php artisan optimize`
+- [x] Alamat notifikasi di Midtrans, serta alamat balik login di Google dan Facebook
 - [ ] Nama repositori di GitHub; GitHub mengalihkan alamat lamanya. Perbarui `git remote` di laptop dan server
-- [ ] Commit kedua: alamat baru di README, dan alamat lama dialihkan lewat `public/.htaccess`. Jangan memakai menu Redirects di cPanel, karena menu itu mengubah `.htaccess` di server dan `deploy.sh` akan berhenti
+- [x] Commit kedua: alamat baru di README, dan alamat lama dialihkan lewat `public/.htaccess`. Jangan memakai menu Redirects di cPanel, karena menu itu mengubah `.htaccess` di server dan `deploy.sh` akan berhenti
 - [ ] Uji ulang: daftar akun, email, pembayaran, pindai tiket, Asisten, dan cron harian
 
 **Tidak diganti:** riwayat commit, nama folder di laptop dan server, container, serta basis data lokal. Penonton dan juri tidak melihatnya, dan menggantinya hanya menambah risiko.

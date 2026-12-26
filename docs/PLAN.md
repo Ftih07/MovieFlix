@@ -21,7 +21,7 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **109** |
 
-Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Butir 32, 38, 39, 44, dan 46 serta uji penerimaan selesai pada 26 Desember. Sisanya **11 jam wajib**, dibagi per hari:
+Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Butir 32, 38, 39, 44-56, serta uji penerimaan selesai pada 26 Desember. Sisanya **11 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -74,7 +74,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 15. (2,5 jam) Tambah `ToolRegistry` dengan `set_plan` dan `get_showtime_occupancy`
 - [x] 16. (1,5 jam) Tambah tool `get_active_promos` dan `get_top_snacks`
 - [x] 40. (4 jam) Agen mengikuti batasan film, studio, atau jenis hari di instruksi; server tetap memeriksa isinya, beserta test dan percobaan di `qwen3:8b`
-- [ ] 45. (tambahan) Ganti nama proyek di kode, dokumen, GitHub, dan server; daftar periksanya di "Ganti nama proyek". Dikerjakan sebelum butir 42, supaya anggota UI/UX langsung memakai nama baru
+- [x] 45. (tambahan) Ganti nama proyek di kode, dokumen, GitHub, dan server; daftar periksanya di "Ganti nama proyek". Dikerjakan sebelum butir 42, supaya anggota UI/UX langsung memakai nama baru
 
 ### Senin 28 Desember
 
@@ -169,9 +169,11 @@ Nama "MovieFlix" terlalu dekat dengan Netflix. Sejak 26 Desember 2026 namanya **
 - [x] Subdomain baru dengan HTTPS, diarahkan ke folder `public` yang sama
 - [x] `APP_NAME`, `APP_URL`, dan nama pengirim email di `.env` server, lalu `php artisan optimize`
 - [x] Alamat notifikasi di Midtrans, serta alamat balik login di Google dan Facebook
-- [ ] Nama repositori di GitHub; GitHub mengalihkan alamat lamanya. Perbarui `git remote` di laptop dan server
+- [x] Nama repositori di GitHub; GitHub mengalihkan alamat lamanya. Perbarui `git remote` di laptop dan server
 - [x] Commit kedua: alamat baru di README, dan alamat lama dialihkan lewat `public/.htaccess`. Jangan memakai menu Redirects di cPanel, karena menu itu mengubah `.htaccess` di server dan `deploy.sh` akan berhenti
-- [ ] Uji ulang: daftar akun, email, pembayaran, pindai tiket, Asisten, dan cron harian
+- [x] Uji ulang: daftar akun, email, pembayaran, pindai tiket, dan Asisten
+- [ ] Cron harian: pastikan jadwal baru tetap bertambah pada 27 Desember
+- [ ] Terbitkan aplikasi Facebook setelah logo baru dipasang, paling lambat 3 Januari. Sebelum itu hanya akun yang terdaftar di aplikasinya yang bisa login lewat Facebook
 
 **Tidak diganti:** riwayat commit, nama folder di laptop dan server, container, serta basis data lokal. Penonton dan juri tidak melihatnya, dan menggantinya hanya menambah risiko.
 

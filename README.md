@@ -92,8 +92,8 @@ Variabel `LLM_*` lainnya dan `AGENT_*`, seperti batas diskon dan batas pemakaian
 ## Cara menjalankan
 
 ```bash
-git clone https://github.com/Ftih07/MovieFlix.git
-cd MovieFlix
+git clone https://github.com/Ftih07/Cinaptic.git
+cd Cinaptic
 composer install
 npm install
 

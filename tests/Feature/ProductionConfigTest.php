@@ -10,6 +10,7 @@ use App\Models\User;
 use Dotenv\Dotenv;
 use Inertia\Testing\AssertableInertia as Assert;
 use Midtrans\MT_Tests;
+use Symfony\Component\Yaml\Yaml;
 
 require_once __DIR__.'/../Support/MT_Tests.php';
 
@@ -115,4 +116,46 @@ test('.env.example memakai WIB, memuat kunci layanan, dan tidak berisi rahasia',
     foreach (['APP_KEY', 'MIDTRANS_SERVER_KEY', 'MIDTRANS_CLIENT_KEY', 'GOOGLE_CLIENT_SECRET', 'FACEBOOK_CLIENT_SECRET'] as $key) {
         expect($example)->toHaveKey($key)->and($example[$key])->toBe('');
     }
+});
+
+test('cookie sesi hanya lewat HTTPS bila alamat situsnya https', function (string $url, ?string $setting, ?bool $secure) {
+    $server = $_SERVER;
+    $env = $_ENV;
+
+    try {
+        unset($_SERVER['SESSION_SECURE_COOKIE'], $_ENV['SESSION_SECURE_COOKIE']);
+        $_SERVER['APP_URL'] = $url;
+
+        if ($setting !== null) {
+            $_SERVER['SESSION_SECURE_COOKIE'] = $setting;
+        }
+
+        $config = require config_path('session.php');
+    } finally {
+        $_SERVER = $server;
+        $_ENV = $env;
+    }
+
+    expect($config['secure'])->toBe($secure)->and($config['http_only'])->toBeTrue();
+})->with([
+    'server' => ['https://bioskop.test', null, true],
+    'komputer sendiri' => ['http://localhost:8000', null, null],
+    'diatur sendiri' => ['https://bioskop.test', 'false', false],
+]);
+
+test('izin GitHub Actions hanya membaca, kecuali job yang merakit branch deploy', function () {
+    $writers = [];
+
+    foreach ((array) glob(base_path('.github/workflows/*.yml')) as $file) {
+        $workflow = Yaml::parseFile((string) $file);
+        expect($workflow['permissions'] ?? null)->toBe(['contents' => 'read'], basename((string) $file));
+
+        foreach ($workflow['jobs'] as $name => $job) {
+            if (isset($job['permissions'])) {
+                $writers[$name] = $job['permissions'];
+            }
+        }
+    }
+
+    expect($writers)->toBe(['deploy' => ['contents' => 'write']]);
 });

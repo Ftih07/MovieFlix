@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Post;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 
 class PostController extends Controller
@@ -62,6 +63,9 @@ class PostController extends Controller
             ->firstOrFail();
 
         $post->increment('read_count');
+
+        // Halaman ini menampilkan isinya sebagai HTML mentah. Disaring di sini supaya artikel lama ikut aman
+        $post->content = Str::sanitizeHtml((string) $post->content);
 
         // Ambil 3 artikel terbaru untuk rekomendasi di bawah
         $relatedPosts = Post::where('status', 'published')

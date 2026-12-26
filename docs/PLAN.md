@@ -117,6 +117,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 52. (tambahan) Cegah penghapusan data yang ikut menghapus riwayat penjualan, dan sisakan pesanannya saat pembeli menghapus akun (Internal S-21)
 - [x] 53. (tambahan) Hanguskan poin yang kedaluwarsa, hapus halaman buat pesanan di panel, serta perbaiki tautan film, label artikel terjadwal, dan nama penulis (Internal B-04, B-10, B-13, B-15, B-20)
 - [x] 54. (tambahan) Perbarui paket yang punya celah keamanan dan kunci versinya (Internal S-09 dan B-18)
+- [x] 55. (tambahan) Saring isi artikel saat ditampilkan, paksa cookie sesi lewat HTTPS di produksi, dan batasi izin GitHub Actions (Internal S-05, S-24, dan izin di S-22)
 
 ### Sabtu 2 Januari
 
@@ -255,7 +256,7 @@ Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, te
 
 | Yang dilepas | Akibat |
 |---|---|
-| Artikel oleh AI: `get_movie_info`, `draft_article`, dan penerbitannya (butir 36-37, Internal S-05) | Agen hanya mengusulkan promo; artikel tetap ditulis admin |
+| Artikel oleh AI: `get_movie_info`, `draft_article`, dan penerbitannya (butir 36-37) | Agen hanya mengusulkan promo; artikel tetap ditulis admin |
 | CI menolak pelanggaran gaya (S-22) | Diperiksa manual sebelum commit |
 | Tool `get_sales_summary` | Tidak dibutuhkan untuk usulan promo |
 

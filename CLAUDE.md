@@ -62,7 +62,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1157 test, sekitar 1,5 menit
+php artisan test              # 1175 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -133,6 +133,8 @@ npx tsc --noEmit
 **Jangan jalankan `composer update` tanpa nama paket.** Itu ikut menaikkan paket turunan ke versi utama baru, misalnya Symfony 8. Sebutkan paketnya dan periksa perubahan `composer.lock`. Setelah Filament naik versi, commit juga aset di `public/css`, `public/js`, dan `public/fonts`, karena server tidak membuatnya sendiri.
 
 **Pemberitahuan Filament disimpan di cache**, bukan di sesi. Test yang membaca isinya memakai komponen `Notifications`; contohnya di `DeletionGuardTest`.
+
+**Isi artikel adalah HTML mentah.** `PostController::show()` menyaringnya dengan `Str::sanitizeHtml()` saat ditampilkan; yang tersimpan di basis data belum tersaring. Tempat baru yang menampilkannya sebagai HTML harus menyaringnya juga.
 
 **Lainnya**
 - CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.

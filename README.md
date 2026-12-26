@@ -84,7 +84,7 @@ Salin `.env.example` menjadi `.env`. Jangan pernah meng-*commit* `.env`.
 | `LLM_BASE_URL`, `LLM_MODEL` | Untuk agen AI | Alamat dan model LLM dengan API yang kompatibel dengan OpenAI. Untuk Ollama di komputer yang sama: `http://localhost:11434/v1` dan `qwen3:8b` |
 | `LLM_API_KEY` | Untuk agen AI | Kosongkan untuk Ollama; isi bila penyedianya memakai kunci |
 
-Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`, `SESSION_SECURE_COOKIE`), lalu jalankan `php artisan config:cache`.
+Di server produksi, ubah juga nilai yang tertulis di bagian atas `.env.example` (`APP_ENV`, `APP_DEBUG`, `APP_URL`, `LOG_*`), lalu jalankan `php artisan config:cache`.
 
 Variabel `LLM_*` lainnya dan `AGENT_*`, seperti batas diskon dan batas pemakaian, sudah punya nilai bawaan. Penjelasannya ada di [docs/AGENT.md](docs/AGENT.md#61-konfigurasi).
 

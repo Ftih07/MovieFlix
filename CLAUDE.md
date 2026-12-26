@@ -40,7 +40,7 @@ Versi dari berkas lock:
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
 | `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
-| `app/Filament/Pages/ScanTicket.php` | Halaman pindai |
+| `app/Filament/Pages/ScanTicket.php` | Halaman pindai: menerima tiket lunas hanya pada hari tayangnya, lalu menyerahkan snack; tiket yang sudah terpakai tetap menampilkan snacknya |
 | `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, kartu semua usulan yang menunggu dengan tombol Setujui dan Tolak, serta hasil lima promo terakhir dari agen (ditandai "Simulasi" di basis data demo) |
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo`, dan `movieflix:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
@@ -55,7 +55,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 874 test, sekitar 1 menit
+php artisan test              # 895 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -113,7 +113,7 @@ npx tsc --noEmit
 
 **Lainnya**
 - CSS panel `/admin` tidak memuat kelas Tailwind bebas seperti `flex` atau `text-sm`. Pakai komponen `x-filament::` atau tulis gayanya di Blade.
-- Panel hanya memeriksa peran admin saat halaman dibuka. Halaman yang punya aksi harus memeriksanya lagi di `hydrate()`; lihat `Assistant`.
+- Panel hanya memeriksa peran admin saat halaman dibuka. Halaman yang punya aksi harus memeriksanya lagi di `hydrate()`; lihat `Assistant` dan `ScanTicket`.
 - Angka omzet dan tiket terjual memakai `Booking::paid()`, menurut `created_at`; tidak ada kolom `paid_at` di `bookings`.
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.

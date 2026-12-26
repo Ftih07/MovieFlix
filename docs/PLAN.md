@@ -21,11 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **109** |
 
-Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Sisanya **16,5 jam wajib**, dibagi per hari:
+Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Sisanya **16 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | 0,5 | - | - | - | - | - | 2 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | - | - | - | - | - | - | 2 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Butir 42 dikerjakan anggota UI/UX, jadi jamnya tidak masuk total. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
@@ -46,7 +46,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 
 ### Jumat 25 Desember
 
-- [ ] Tanpa commit (0,5 jam): Internal S-25
+- [x] Tanpa commit (0,5 jam): Internal S-25
 - [x] 1. (0,5 jam) Tambah dokumentasi proyek dan abaikan `docs/private/`
 - [x] 2. (2,5 jam) Internal S-02
 - [x] 3. (4 jam) Internal S-01 dan B-05
@@ -106,7 +106,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 
 ### Jumat 1 Januari
 
-- [ ] 32. (3 jam) Perbaiki temuan uji penerimaan
+- [ ] 32. (3 jam) Perbaiki temuan uji penerimaan. Halaman Scan Ticket (Internal B-11 dan B-12) selesai 26 Desember; sisanya menunggu uji penerimaan tuntas
 - Sisa hari: butir 38 bila M4 tercapai
 
 ### Sabtu 2 Januari
@@ -174,7 +174,7 @@ Batas resmi pukul 23.59. Kode terkunci setelah itu.
 | # | Hasil |
 |---|---|
 | H1 | PHP 8.4.29 di web dan di terminal, tanpa modul yang kurang |
-| H2 | Situs dan `/admin` terbuka lewat HTTPS; `/.env` ditolak (403). `/storage/logs/laravel.log` diperiksa saat uji penerimaan |
+| H2 | Situs dan `/admin` terbuka lewat HTTPS; `/.env` dan `/storage/logs/laravel.log` ditolak |
 | H3 | 16 dari 16 menit, tanpa yang terlewat |
 | H4 | Kelima job mulai dalam 53 detik |
 | H5 | 2 dari 2 job berjalan penuh 240 detik |
@@ -226,7 +226,6 @@ Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, te
 | Kunci dan pembaruan versi paket (S-09, B-18) | Tetap di versi `composer.lock`; jangan jalankan `composer update` |
 | Artikel oleh AI: `get_movie_info`, `draft_article`, dan penerbitannya (butir 36-37, Internal S-05) | Agen hanya mengusulkan promo; artikel tetap ditulis admin |
 | Internal S-15, S-16 | Ditulis umum sebagai keterbatasan di proposal |
-| Internal B-11 | Tidak memengaruhi alur agen |
 | CI menolak pelanggaran gaya (S-22) | Diperiksa manual sebelum commit |
 | Tool `get_sales_summary` | Tidak dibutuhkan untuk usulan promo |
 

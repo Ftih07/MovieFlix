@@ -1,106 +1,103 @@
 <x-filament-panels::page>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {{-- CSS panel tidak memuat kelas Tailwind bebas, jadi tata letak kecilnya ditulis di sini --}}
+    <style>
+        .pindai { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+        @media (min-width: 64rem) { .pindai { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .pindai-hasil { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; scroll-margin-top: 5rem; }
+        .pindai-kamera { max-width: 31.25rem; margin-inline: auto; overflow: hidden; }
+        /* Tombol dan pilihan kamera dibuat pustaka pemindai tanpa gaya */
+        .pindai-kamera :is(button, select) { margin: .25rem; padding: .5rem 1rem; border: 1px solid rgb(128 128 128 / .4); border-radius: .5rem; font-size: .875rem; font-weight: 500; max-width: 100%; }
+        .pindai-kamera :is(select, option) { color: rgb(17 24 39); background: rgb(255 255 255); }
+        .pindai-redup { font-size: .875rem; opacity: .7; }
+        .pindai-kamera + .pindai-redup { margin-top: 1rem; text-align: center; }
+        .pindai .fi-callout-heading { font-size: 1.25rem; font-weight: 700; }
+        .pindai-rincian { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin-top: 1rem; font-size: .875rem; overflow-wrap: anywhere; }
+        .pindai-rincian dt { opacity: .7; }
+        .pindai-rincian dd { font-weight: 600; }
+        .pindai-rincian .pindai-kursi { font-size: 1.25rem; font-weight: 700; }
+        .pindai-snack { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .75rem 0; font-size: .875rem; }
+        .pindai-snack + .pindai-snack { border-top: 1px solid rgb(128 128 128 / .2); }
+    </style>
 
-        <div class="p-4 bg-white dark:bg-gray-900 shadow rounded-2xl ring-1 ring-gray-900/5 dark:ring-white/10 text-center" wire:ignore>
-            <h2 class="text-xl font-bold mb-4">Arahkan QR Code Tiket</h2>
-            <div id="reader" class="mx-auto overflow-hidden rounded-xl border-2 border-primary-500" style="max-width: 500px;"></div>
-            <p class="mt-4 text-sm text-gray-500">Kamera akan memindai secara otomatis tanpa perlu klik apapun.</p>
-        </div>
-
-        <div class="space-y-6">
-            <div class="p-6 bg-white dark:bg-gray-900 shadow rounded-2xl ring-1 ring-gray-900/5 dark:ring-white/10">
-                <h2 class="text-xl font-bold mb-4 border-b border-gray-200 dark:border-gray-700 pb-2">Hasil Validasi Tiket</h2>
-
-                @if($scanResult)
-                <div class="p-5 rounded-xl border {{ $scanStatus === 'success' ? 'bg-success-50 border-success-200 dark:bg-success-900/20 dark:border-success-700' : 'bg-danger-50 border-danger-200 dark:bg-danger-900/20 dark:border-danger-700' }}">
-
-                    <h3 class="text-2xl font-black mb-4 {{ $scanStatus === 'success' ? 'text-success-600 dark:text-success-400' : 'text-danger-600 dark:text-danger-400' }}">
-                        {{ $scanResult['message'] }}
-                    </h3>
-
-                    @if(isset($scanResult['movie']))
-                    <div class="space-y-3 text-base dark:text-gray-200">
-                        <p><strong>Film:</strong> {{ $scanResult['movie'] }}</p>
-                        <p><strong>Pemesan:</strong> {{ $scanResult['user'] }}</p>
-
-                        @if(isset($scanResult['studio']))
-                        <p><strong>Studio:</strong> {{ $scanResult['studio'] }}</p>
-                        <p class="text-xl mt-2"><strong>Kursi:</strong> <span class="font-black text-primary-500">{{ $scanResult['seats'] }}</span></p>
-                        @endif
-                    </div>
-                    @endif
-                </div>
-                @else
-                <div class="flex items-center justify-center h-40 text-gray-500 dark:text-gray-400 italic">
-                    Belum ada tiket yang discan. Silakan arahkan QR Code ke kamera...
-                </div>
-                @endif
+    <div class="pindai">
+        <x-filament::section heading="Arahkan QR tiket ke kamera">
+            <div wire:ignore>
+                <div id="reader" class="pindai-kamera"></div>
+                <p class="pindai-redup">Tiket diperiksa otomatis begitu QR terbaca.</p>
             </div>
+        </x-filament::section>
 
-            @if($scanResult && $scanStatus === 'success')
-            <div class="p-6 bg-white dark:bg-gray-900 shadow rounded-2xl ring-1 ring-gray-900/5 dark:ring-white/10">
-                <h2 class="text-lg font-bold mb-4 border-b border-gray-200 dark:border-gray-700 pb-2">🍿 Pesanan F&B</h2>
+        <div class="pindai-hasil" id="hasil-pindai">
+            <x-filament::section heading="Hasil pemeriksaan">
+                @if ($scanResult)
+                    <x-filament::callout
+                        :color="$scanStatus === 'success' ? 'success' : 'danger'"
+                        :icon="$scanStatus === 'success' ? 'heroicon-o-check-circle' : 'heroicon-o-x-circle'"
+                        :heading="$scanResult['message']"
+                    />
 
-                @if($snackItems && count($snackItems) > 0)
-                <ul class="space-y-3">
-                    @foreach($snackItems as $item)
-                    <li class="flex justify-between items-center p-3 rounded-lg border {{ $item['status'] === 'claimed' ? 'bg-gray-50 border-gray-100 opacity-60 dark:bg-gray-800/50 dark:border-gray-700' : 'bg-white border-gray-200 dark:bg-gray-900 dark:border-gray-700' }}">
-                        <div>
-                            <p class="font-bold text-sm dark:text-gray-200">{{ $item['quantity'] }}x {{ $item['product']['name'] }}</p>
+                    @isset($scanResult['movie'])
+                        <dl class="pindai-rincian">
+                            <div><dt>Film</dt><dd>{{ $scanResult['movie'] }}</dd></div>
+                            <div><dt>Jadwal</dt><dd>{{ $scanResult['show'] }}</dd></div>
+                            <div><dt>Studio</dt><dd>{{ $scanResult['studio'] }}</dd></div>
+                            <div><dt>Pemesan</dt><dd>{{ $scanResult['user'] }}</dd></div>
+                            <div><dt>Kursi</dt><dd class="pindai-kursi">{{ $scanResult['seats'] }}</dd></div>
+                        </dl>
+                    @endisset
+                @else
+                    <p class="pindai-redup">Belum ada tiket yang dipindai.</p>
+                @endif
+            </x-filament::section>
+
+            @if ($snackItems !== null)
+                <x-filament::section heading="Pesanan snack">
+                    @forelse ($snackItems as $item)
+                        <div class="pindai-snack" wire:key="snack-{{ $item['id'] }}">
+                            <strong>{{ $item['quantity'] }}x {{ $item['name'] }}</strong>
+
+                            @if ($item['claimed'])
+                                <x-filament::badge color="success">Sudah diserahkan</x-filament::badge>
+                            @else
+                                <x-filament::button size="sm" wire:click="claimSingleSnack({{ $item['id'] }})" wire:target="claimSingleSnack({{ $item['id'] }})">
+                                    Serahkan
+                                </x-filament::button>
+                            @endif
                         </div>
-
-                        @if($item['status'] === 'unclaimed')
-                        <button wire:click="claimSingleSnack({{ $item['id'] }})" class="px-3 py-1.5 bg-warning-500 hover:bg-warning-400 text-white text-xs font-bold rounded shadow transition">
-                            Serahkan
-                        </button>
-                        @else
-                        <span class="text-xs font-bold text-success-600 dark:text-success-400">✔ Diambil</span>
-                        @endif
-                    </li>
-                    @endforeach
-                </ul>
-                @else
-                <div class="text-sm text-gray-500 italic p-4 text-center border border-dashed rounded-lg">
-                    Customer tidak memesan F&B.
-                </div>
-                @endif
-            </div>
+                    @empty
+                        <p class="pindai-redup">Tidak ada pesanan snack.</p>
+                    @endforelse
+                </x-filament::section>
             @endif
-
         </div>
     </div>
 
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
     <script>
         document.addEventListener('livewire:initialized', () => {
-            let lastScan = '';
+            let lastCode = '';
+            let lastSeenAt = 0;
 
-            function onScanSuccess(decodedText, decodedResult) {
-                if (decodedText !== lastScan) {
-                    lastScan = decodedText;
+            function onScanSuccess(code) {
+                // QR yang masih di depan kamera terbaca berkali-kali; baru diperiksa lagi setelah 4 detik tidak terlihat
+                const now = Date.now();
+                const stillThere = code === lastCode && now - lastSeenAt < 4000;
+                lastCode = code;
+                lastSeenAt = now;
 
-                    let audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-                    audio.play().catch(e => {});
-
-                    @this.processScan(decodedText);
-
-                    setTimeout(() => {
-                        lastScan = '';
-                    }, 4000);
+                if (stillThere) {
+                    return;
                 }
+
+                new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3').play().catch(() => {});
+
+                // Di ponsel hasilnya ada di bawah kamera
+                @this.processScan(code).then(() => {
+                    document.getElementById('hasil-pindai').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                });
             }
 
-            let html5QrcodeScanner = new Html5QrcodeScanner(
-                "reader", {
-                    fps: 10,
-                    qrbox: {
-                        width: 250,
-                        height: 250
-                    }
-                },
-                false
-            );
-            html5QrcodeScanner.render(onScanSuccess);
+            new Html5QrcodeScanner('reader', { fps: 10, qrbox: { width: 250, height: 250 } }, false).render(onScanSuccess);
         });
     </script>
 </x-filament-panels::page>

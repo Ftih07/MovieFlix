@@ -448,6 +448,22 @@ test('persentase satu jadwal tidak boleh disebut sebagai rata-rata kelompok', fu
         ->and(TextGuard::summaryProblem('Rata-rata kelompok A 4%, diskonnya 25%.', $context))->toBeNull();
 });
 
+test('rencana pertama tidak tertimpa saat ringkasannya ditulis ulang', function () {
+    $run = runAgent(
+        plan(),
+        readShowtimes(),
+        FakeLlmClient::text('Nilai needs_promo adalah 0.'),
+        FakeLlmClient::toolCall('set_plan', ['steps' => ['Catat perbaikan', 'Tulis ulang ringkasan']]),
+        FakeLlmClient::text('Tidak ada jadwal sepi.'),
+    );
+
+    expect($run->plan)->toBe(['Baca jadwal', 'Tulis ringkasan'])
+        ->and($run->status)->toBe('completed')
+        ->and($run->summary)->toBe('Tidak ada jadwal sepi.')
+        ->and($run->steps->last()->only('tool', 'status'))->toBe(['tool' => 'set_plan', 'status' => 'rejected'])
+        ->and(lastMessage(4)['content'])->toContain('Rencana sudah dicatat');
+});
+
 test('awalan Ringkasan dibuang', function () {
     expect(runAgent(plan(), readShowtimes(), FakeLlmClient::text('**Ringkasan:** Tidak ada jadwal sepi.'))->summary)->toBe('Tidak ada jadwal sepi.');
 });

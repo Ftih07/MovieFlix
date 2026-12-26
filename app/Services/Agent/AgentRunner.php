@@ -334,6 +334,8 @@ class AgentRunner
         $result = match (true) {
             $looping => ToolResult::rejected('Tool ini sudah dipanggil berulang kali dengan argumen yang sama.'),
             $call->name !== 'set_plan' && ! $context->hasCompleted('set_plan') => ToolResult::rejected('Panggil set_plan lebih dulu untuk mencatat rencana.'),
+            // Rencana kedua, misalnya saat diminta memperbaiki ringkasan, akan menimpa rencana yang dilihat admin
+            $call->name === 'set_plan' && $context->hasCompleted('set_plan') => ToolResult::rejected('Rencana sudah dicatat dan tidak diganti. Lanjutkan pekerjaannya.'),
             default => $tools->call($call->name, $call->arguments, $context),
         };
 

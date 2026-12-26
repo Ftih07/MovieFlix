@@ -21,11 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **109** |
 
-Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Sisanya **16 jam wajib**, dibagi per hari:
+Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Butir 32 dan 44 serta uji penerimaan selesai pada 26 Desember. Sisanya **11 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Wajib | - | - | - | - | - | - | 2 | 3 | 2 | 4,5 | 0,5 | 2 | 2 |
+| Wajib | - | - | - | - | - | - | - | - | 2 | 4,5 | 0,5 | 2 | 2 |
 | Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Butir 42 dikerjakan anggota UI/UX, jadi jamnya tidak masuk total. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
@@ -102,12 +102,12 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 ### Kamis 31 Desember (M4)
 
 - [x] Tanpa commit (3 jam): *deploy* ke *hosting* terpilih dengan basis data baru berisi data fiktif, `APP_DEBUG=false`, dan `APP_TIMEZONE=Asia/Jakarta`; pasang cron atau worker, serta cron harian untuk `php artisan movieflix:demo-daily`; ganti password akun demo
-- [x] 31. (2,5 jam) Setel *prompt* dengan 10 instruksi uji tetap pada `qwen3:8b` dan Gemini; catat hasilnya di `docs/`. Di Gemini baru 3 instruksi; sisanya ikut uji penerimaan di server
-- [ ] Tanpa commit (2 jam): uji penerimaan di server, termasuk pembayaran sandbox dan tampilan ponsel
+- [x] 31. (2,5 jam) Setel *prompt* dengan 10 instruksi uji tetap pada `qwen3:8b` dan Gemini; catat hasilnya di `docs/`. Di Gemini 3 instruksi di laptop dan 5 di server
+- [x] Tanpa commit (2 jam): uji penerimaan di server, termasuk pembayaran sandbox dan tampilan ponsel
 
 ### Jumat 1 Januari
 
-- [ ] 32. (3 jam) Perbaiki temuan uji penerimaan. Halaman Scan Ticket (Internal B-11 dan B-12) selesai 26 Desember; sisanya menunggu uji penerimaan tuntas
+- [x] 32. (3 jam) Perbaiki temuan uji penerimaan: halaman Scan Ticket (Internal B-11 dan B-12) dan rencana AI yang tertimpa. Temuan tampilan masuk butir 42
 - Sisa hari: butir 38 bila M4 tercapai
 
 ### Sabtu 2 Januari

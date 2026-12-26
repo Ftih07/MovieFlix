@@ -27,15 +27,15 @@ export default function Index({ movies, selectedDate }: Props) {
     // Fungsi otomatis generate tanggal 14 hari ke depan
     const generateDates = (days = 14) => {
         const dates = [];
-        const today = new Date();
+        // Jadwal tayang memakai WIB, jadi tanggalnya tidak boleh mengikuti UTC atau zona waktu perangkat
+        const timeZone = 'Asia/Jakarta';
         for (let i = 0; i < days; i++) {
-            const d = new Date(today);
-            d.setDate(today.getDate() + i);
+            const d = new Date(Date.now() + i * 24 * 60 * 60 * 1000);
             dates.push({
-                value: d.toISOString().split('T')[0], // YYYY-MM-DD untuk dikirim ke backend
-                day: d.toLocaleDateString('id-ID', { weekday: 'short' }), // Sen, Sel, Rab...
-                month: d.toLocaleDateString('id-ID', { month: 'short' }), // Jan, Feb, Mar...
-                date: d.getDate(), // 1, 2, 3...
+                value: d.toLocaleDateString('en-CA', { timeZone }), // YYYY-MM-DD untuk dikirim ke backend
+                day: d.toLocaleDateString('id-ID', { weekday: 'short', timeZone }), // Sen, Sel, Rab...
+                month: d.toLocaleDateString('id-ID', { month: 'short', timeZone }), // Jan, Feb, Mar...
+                date: d.toLocaleDateString('id-ID', { day: 'numeric', timeZone }), // 1, 2, 3...
             });
         }
         return dates;

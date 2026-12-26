@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Showtime;
 use App\Models\Booking;
+use App\Models\User;
 use App\Models\ProductCategory;
 use App\Models\SnackOrder;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Str;
@@ -41,7 +43,7 @@ class BookingController extends Controller
     }
 
     // 2. Nampilin UI Milih Snack
-    public function snackSelection(Request $request, Showtime $showtime)
+    public function snackSelection(Request $request, Showtime $showtime, BookingPaymentService $bookingPayment)
     {
         $endTime = Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
         if (now()->greaterThan($endTime)) {
@@ -56,17 +58,14 @@ class BookingController extends Controller
                 ->with('error', 'Pilih kursi terlebih dahulu.');
         }
 
+        // Poin dan kuota promo dari pesanan yang ditinggalkan dilepas dulu
+        $bookingPayment->expireStale();
         $showtime->load(['movie', 'studio']);
         $categories = ProductCategory::with('products')->get();
 
         // (NEW) Ambil daftar promo yang lagi aktif buat ditampilin di modal
-        $activePromos = \App\Models\Promo::where('is_active', true)
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
+        $activePromos = \App\Models\Promo::available()
             ->whereNotNull('code') // Cuma ambil promo yang butuh input kode
-            ->where(function ($query) {
-                $query->whereNull('quota')->orWhere('quota', '>', 0);
-            })
             ->get()
             // Kode yang pasti ditolak di jadwal ini tidak perlu ditawarkan
             ->filter(fn ($promo) => $promo->appliesToShowtime($showtime))
@@ -141,27 +140,26 @@ class BookingController extends Controller
 
         $subtotal = $seatsTotal + $snacksTotal;
 
-        // --- PANGGIL SERVICE PROMO & POIN ---
-        $calcResult = $promoService->calculate(
-            $subtotal,
-            count($request->seats),
-            $request->promo_code,
-            $request->use_points ?? false,
-            $user,
-            $showtime
-        );
-
-        if (isset($calcResult['error'])) {
-            return response()->json(['message' => $calcResult['error']], 422);
-        }
-
         $bookingCode = 'MVX-' . date('Ymd') . '-' . strtoupper(Str::random(5));
 
-        // Kursi yang tidak jadi dibayar dilepas dulu, sebelum jadwalnya dikunci
+        // Kursi, poin, dan kuota promo yang tidak jadi dibayar dilepas dulu, sebelum jadwalnya dikunci
         $bookingPayment->expireStale();
 
-        // Kursi dicek dan disimpan sekaligus; bila sudah diambil orang lain, tidak ada yang tersimpan
-        $booking = $seatService->reserve($showtime, $request->seats, $user->id, function () use ($user, $showtime, $bookingCode, $calcResult, $snackOrder, $snackLines) {
+        // Kursi, poin, dan kuota dicek lalu disimpan sekaligus; bila salah satunya sudah diambil, tidak ada yang tersimpan
+        $booking = $seatService->reserve($showtime, $request->seats, $user->id, $promoService->limitedPromoIds(), function () use ($request, $user, $showtime, $bookingCode, $subtotal, $promoService, $snackOrder, $snackLines) {
+            $calcResult = $promoService->calculate(
+                $subtotal,
+                count($request->seats),
+                $request->promo_code,
+                $request->use_points ?? false,
+                User::findOrFail($user->id), // Saldo setelah dikunci, bukan saat halaman dibuka
+                $showtime
+            );
+
+            if (isset($calcResult['error'])) {
+                throw new HttpResponseException(response()->json(['message' => $calcResult['error']], 422));
+            }
+
             $booking = Booking::create([
                 'user_id' => $user->id,
                 'showtime_id' => $showtime->id,
@@ -185,9 +183,9 @@ class BookingController extends Controller
         MidtransConfig::apply();
 
         // BYPASS JIKA TOTAL RP 0
-        if ($calcResult['total_amount'] <= 0) {
-            // Ubah status ke paid, Model Booking otomatis akan menjalankan PromoService->applyPointTransactions() lewat event 'updated'
-            $booking->update(['status' => 'paid']);
+        if ($booking->total_amount <= 0) {
+            // Poin dan kuota promo dipotong oleh event 'updated' milik Booking
+            $bookingPayment->markPaid($booking);
             return response()->json(['redirect' => route('history.index')]);
         }
 

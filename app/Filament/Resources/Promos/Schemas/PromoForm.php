@@ -59,6 +59,8 @@ class PromoForm
                                 TextInput::make('discount_value')
                                     ->label('Nilai Diskon')
                                     ->numeric()
+                                    ->minValue(1)
+                                    ->maxValue(fn (Get $get) => $get('discount_type') === 'percentage' ? 100 : null)
                                     ->required()
                                     ->placeholder(fn(Get $get) => $get('discount_type') === 'percentage' ? 'Misal: 10' : 'Misal: 15000')
                                     ->prefix(fn(Get $get) => $get('discount_type') === 'fixed' ? 'Rp' : null)
@@ -67,6 +69,7 @@ class PromoForm
                                 TextInput::make('max_discount')
                                     ->label('Maksimal Diskon (Rp)')
                                     ->numeric()
+                                    ->minValue(1)
                                     ->placeholder('Misal: 25000')
                                     ->prefix('Rp')
                                     ->helperText('Kosongkan jika tidak ada batas maksimal.')
@@ -91,7 +94,8 @@ class PromoForm
 
                             TextInput::make('quota')
                                 ->label('Kuota Penggunaan')
-                                ->numeric()
+                                ->integer()
+                                ->minValue(0)
                                 ->placeholder('Misal: 100')
                                 ->helperText('Kosongkan jika kuota tidak terbatas (Unlimited).'),
                             Toggle::make('is_active')

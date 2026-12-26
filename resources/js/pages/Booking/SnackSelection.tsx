@@ -41,6 +41,7 @@ interface CalculationResponse {
     subtotal: number;
     discount_amount: number;
     points_discount: number;
+    points_held?: number;
     total_amount: number;
     points_earned: number;
 }
@@ -405,6 +406,11 @@ export default function SnackSelection({
                                 <div>
                                     <p className="text-sm font-semibold text-gray-900 dark:text-white">Gunakan Poin</p>
                                     <p className="text-xs text-gray-500 dark:text-zinc-400">Saldo: {auth?.user?.point_balance || 0} Pts</p>
+                                    {!!calculation.points_held && (
+                                        <p className="mt-1 text-xs text-yellow-600 dark:text-yellow-500">
+                                            {calculation.points_held} Pts sedang dipakai pesanan yang belum dibayar.
+                                        </p>
+                                    )}
                                 </div>
                                 <label className="relative inline-flex cursor-pointer items-center">
                                     <input

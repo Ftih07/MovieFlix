@@ -6,6 +6,9 @@ use App\Models\Booking;
 use App\Models\PointTransaction;
 use App\Models\Promo;
 use App\Models\Showtime;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class PromoService
 {
@@ -13,7 +16,8 @@ class PromoService
     private const SUPPORTED_RULES = ['min_purchase_amount', 'min_ticket_qty', 'specific_day'];
 
     /**
-     * Kalkulasi total diskon dan poin
+     * Kalkulasi total diskon dan poin. Poin dan kuota yang ditahan pesanan belum dibayar tidak dipakai lagi.
+     * Untuk menyimpan booking, panggil di dalam SeatService::reserve() supaya angkanya tidak berubah di tengah jalan.
      *
      * @param  Showtime|null  $showtime  Jadwal yang dibeli. Tanpa ini, promo bertarget jadwal tidak dipakai.
      */
@@ -28,16 +32,7 @@ class PromoService
 
         // --- 1. CEK PROMO MANUAL (YANG DI-INPUT USER) ---
         if ($promoCode) {
-            $manualPromo = Promo::where('code', $promoCode)
-                ->where('is_active', true)
-                ->where('start_date', '<=', now())
-                ->where('end_date', '>=', now())
-                // --- (NEW) Cek kuota ---
-                ->where(function ($query) {
-                    $query->whereNull('quota')->orWhere('quota', '>', 0);
-                })
-                ->with('rules')
-                ->first();
+            $manualPromo = Promo::available()->where('code', $promoCode)->with('rules')->first();
 
             if ($manualPromo) {
                 // Panggil method helper evaluatePromo
@@ -48,6 +43,8 @@ class PromoService
                 } else {
                     return ['error' => 'Syarat promo ' . $promoCode . ' tidak terpenuhi.'];
                 }
+            } elseif (Promo::current()->where('code', $promoCode)->exists()) {
+                return ['error' => 'Kuota promo ' . $promoCode . ' sedang habis. Coba lagi beberapa saat lagi.'];
             } else {
                 return ['error' => 'Promo tidak valid atau sudah expired.'];
             }
@@ -55,17 +52,7 @@ class PromoService
 
         // --- 2. CEK PROMO AUTO-APPLY (TANPA KODE) ---
         // Ini yang bikin "Diskon Sultan" bisa jalan otomatis
-        $autoPromos = Promo::whereNull('code')
-            ->where('is_active', true)
-            ->where('start_date', '<=', now())
-            ->where('end_date', '>=', now())
-            // --- (NEW) Cek kuota ---
-            ->where(function ($query) {
-                $query->whereNull('quota')->orWhere('quota', '>', 0);
-            })
-            // --
-            ->with('rules')
-            ->get();
+        $autoPromos = Promo::available()->whereNull('code')->with('rules')->get();
 
         foreach ($autoPromos as $autoPromo) {
             $check = $this->evaluatePromo($autoPromo, $subtotal, $ticketQty, $showtime);
@@ -83,10 +70,12 @@ class PromoService
 
         // --- 3. KALKULASI PENGGUNAAN POIN ---
         $pointsUsed = 0;
+        $pointsHeld = 0;
         if ($usePoints && $user->point_balance > 0) {
+            $pointsHeld = min($user->point_balance, (int) $user->bookings()->where('status', 'pending')->sum('points_used'));
             $remainingAmount = $subtotal - $discountAmount;
-            $maxPointsNeeded = ceil($remainingAmount / 1000);
-            $pointsUsed = min($user->point_balance, $maxPointsNeeded);
+            $maxPointsNeeded = (int) ceil($remainingAmount / 1000);
+            $pointsUsed = min($user->point_balance - $pointsHeld, $maxPointsNeeded);
             $pointsDiscount = $pointsUsed * 1000;
 
             if ($pointsDiscount > $remainingAmount) {
@@ -95,14 +84,15 @@ class PromoService
         }
 
         // --- 4. KALKULASI GRAND TOTAL & POIN EARNED ---
-        $totalAmount = max(0, $subtotal - $discountAmount - $pointsDiscount);
-        $pointsEarned = floor($totalAmount / 50000);
+        $totalAmount = (int) max(0, $subtotal - $discountAmount - $pointsDiscount);
+        $pointsEarned = intdiv($totalAmount, 50000);
 
         return [
             'subtotal' => $subtotal,
             'promo_id' => $promoId,
             'discount_amount' => $discountAmount,
             'points_used' => $pointsUsed,
+            'points_held' => $pointsHeld,
             'points_discount' => $pointsDiscount,
             'total_amount' => $totalAmount,
             'points_earned' => $pointsEarned
@@ -150,71 +140,86 @@ class PromoService
 
         return [
             'isValid' => $isValid,
-            'discountAmount' => $discountAmount
+            // Rupiah bulat, tidak pernah negatif, dan tidak pernah melebihi harga
+            'discountAmount' => (int) floor(max(0, min($subtotal, $discountAmount))),
         ];
     }
 
     /**
-     * Terapkan Mutasi Poin (Dipanggil HANYA saat status booking PAID)
+     * Promo yang kuotanya harus dikunci sebelum checkout. Sengaja tanpa model: Promo::pluck('id') memicu event
+     * "retrieved" pada promo tanpa tanggal, yang mengubah is_active menjadi false.
+     *
+     * @return array<int, int>
      */
-    public function applyPointTransactions(Booking $booking)
+    public function limitedPromoIds(): array
     {
-        // Pastikan relasi user ter-load
-        $user = $booking->user;
+        return Promo::current()->whereNotNull('quota')->toBase()->pluck('id')->all();
+    }
 
-        // 1. LOGIC FIFO: Jika user menggunakan poin (Redeem)
-        if ($booking->points_used > 0) {
-            $pointsToDeduct = $booking->points_used;
+    /** Terapkan mutasi poin. Dipanggil hanya saat status booking menjadi lunas. */
+    public function applyPointTransactions(Booking $booking): void
+    {
+        DB::transaction(function () use ($booking) {
+            // Dua booking milik akun yang sama bisa lunas bersamaan di jadwal yang berbeda
+            $user = User::whereKey($booking->user_id)->lockForUpdate()->firstOrFail();
 
-            // Ambil transaksi poin yang masih aktif (balance > 0) diurutkan dari yang paling dekat expired
-            $activePointTransactions = PointTransaction::where('user_id', $user->id)
-                ->where('type', 'earned')
-                ->where('balance', '>', 0)
-                ->where('expired_at', '>', now())
-                ->orderBy('expired_at', 'asc') // FIFO: Yang paling cepat basi dipakai duluan
-                ->get();
-
-            foreach ($activePointTransactions as $pt) {
-                if ($pointsToDeduct <= 0) break; // Selesai kalau poin yang dibutuhin udah kepotong semua
-
-                if ($pt->balance >= $pointsToDeduct) {
-                    // Saldo di transaksi ini cukup buat nutup sisa potongan
-                    $pt->decrement('balance', $pointsToDeduct);
-                    $pointsToDeduct = 0;
-                } else {
-                    // Saldo di transaksi ini kurang, habisin saldo ini, lalu lanjut ke transaksi berikutnya
-                    $pointsToDeduct -= $pt->balance;
-                    $pt->update(['balance' => 0]);
-                }
+            if ($booking->points_used > 0) {
+                $this->redeemPoints($booking, $user);
             }
 
-            // Catat history pemakaian poin
-            PointTransaction::create([
-                'user_id' => $user->id,
-                'booking_id' => $booking->id,
-                'type' => 'redeemed',
-                'amount' => $booking->points_used,
-                'balance' => 0, // Tipe redeemed nggak punya balance
-                'expired_at' => null
-            ]);
+            if ($booking->points_earned > 0) {
+                PointTransaction::create([
+                    'user_id' => $user->id,
+                    'booking_id' => $booking->id,
+                    'type' => 'earned',
+                    'amount' => $booking->points_earned,
+                    'balance' => $booking->points_earned,
+                    'expired_at' => now()->addMonths(6),
+                ]);
+                $user->increment('point_balance', $booking->points_earned);
+            }
+        });
+    }
 
-            // Kurangi saldo utama user
-            $user->decrement('point_balance', $booking->points_used);
+    private function redeemPoints(Booking $booking, User $user): void
+    {
+        // Pembayaran yang datang setelah pesanannya kedaluwarsa: poinnya mungkin sudah dipakai pesanan lain
+        $points = min($booking->points_used, max(0, $user->point_balance));
+
+        if ($points < $booking->points_used) {
+            Log::warning('Saldo poin tidak cukup saat booking lunas. Potongannya tetap diberikan.', [
+                'booking_code' => $booking->booking_code, 'missing_points' => $booking->points_used - $points,
+            ]);
         }
 
-        // 2. Jika user mendapatkan poin baru (Earned) dari transaksi ini
-        if ($booking->points_earned > 0) {
-            PointTransaction::create([
-                'user_id' => $user->id,
-                'booking_id' => $booking->id,
-                'type' => 'earned',
-                'amount' => $booking->points_earned,
-                'balance' => $booking->points_earned, // Saldo awal utuh
-                'expired_at' => now()->addMonths(6) // Asumsi expired dalam 6 bulan
-            ]);
+        // Poin yang paling cepat kedaluwarsa dipakai lebih dulu
+        $sources = PointTransaction::where('user_id', $user->id)
+            ->where('type', 'earned')
+            ->where('balance', '>', 0)
+            ->where('expired_at', '>', now())
+            ->orderBy('expired_at')
+            ->lockForUpdate()
+            ->get();
+        $remaining = $points;
 
-            // Tambah saldo utama user
-            $user->increment('point_balance', $booking->points_earned);
+        foreach ($sources as $source) {
+            $taken = min($source->balance, $remaining);
+            $source->decrement('balance', $taken);
+            $remaining -= $taken;
+
+            if ($remaining === 0) {
+                break;
+            }
         }
+
+        PointTransaction::create([
+            'user_id' => $user->id,
+            'booking_id' => $booking->id,
+            'type' => 'redeemed',
+            'amount' => $points,
+            'balance' => 0,
+            'expired_at' => null,
+        ]);
+        $user->decrement('point_balance', $points);
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Post;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class PostController extends Controller
@@ -86,15 +87,19 @@ class PostController extends Controller
     // ==========================================
     public function comment(Request $request, Post $post)
     {
+        abort_unless($post->status === 'published', 404);
+
         $request->validate([
             'content' => 'required|string|max:1000',
-            'parent_id' => 'nullable|exists:post_comments,id', // Tambahkan ini
-        ]);
+            // Balasan hanya satu tingkat, ke komentar yang tampil di artikel ini
+            'parent_id' => ['nullable', 'integer', Rule::exists('post_comments', 'id')
+                ->where('post_id', $post->id)->where('is_approved', true)->whereNull('parent_id')->withoutTrashed()],
+        ], ['parent_id.*' => 'Komentar yang dibalas sudah tidak ada. Muat ulang halaman lalu coba lagi.']);
 
         $post->comments()->create([
             'user_id' => auth()->id(),
             'content' => $request->content,
-            'parent_id' => $request->parent_id, // Tambahkan ini
+            'parent_id' => $request->parent_id,
         ]);
 
         return back();

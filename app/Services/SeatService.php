@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\Ticket;
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Collection;
@@ -93,14 +95,21 @@ class SeatService
      * Jangan memanggil layanan luar di dalam $createBooking, karena jadwalnya sedang terkunci.
      *
      * @param  array<int, string>  $seats  Sudah lolos rules()
+     * @param  array<int, int>  $promoIds  Promo berkuota yang mungkin dipakai; dibaca sebelum memanggil metode ini
      * @param  Closure(): Booking  $createBooking
      */
-    public function reserve(Showtime $showtime, array $seats, int $userId, Closure $createBooking): Booking
+    public function reserve(Showtime $showtime, array $seats, int $userId, array $promoIds, Closure $createBooking): Booking
     {
-        return DB::transaction(function () use ($showtime, $seats, $userId, $createBooking) {
+        return DB::transaction(function () use ($showtime, $seats, $userId, $promoIds, $createBooking) {
             // Pembeli lain untuk jadwal ini menunggu di sini. Harus menjadi kueri pertama: di MySQL,
             // SELECT biasa sebelum kunci didapat membuat kursi yang baru terjual tidak terlihat.
             Showtime::whereKey($showtime->id)->lockForUpdate()->firstOrFail();
+            // Poin, kuota promo, dan batas kursi berlaku di semua jadwal, jadi butuh kunci sendiri.
+            // Urutannya selalu akun lalu promo, dan keduanya juga sebelum SELECT biasa.
+            User::whereKey($userId)->lockForUpdate()->firstOrFail();
+            if ($promoIds !== []) {
+                Promo::whereKey($promoIds)->orderBy('id')->lockForUpdate()->toBase()->get(['id']);
+            }
 
             $taken = $this->taken($showtime)->intersect($seats);
 

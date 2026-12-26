@@ -9,9 +9,12 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\ValidationException;
 
 class AppServiceProvider extends ServiceProvider
 {
+    private const TOO_MANY = 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.';
+
     /**
      * Register any application services.
      */
@@ -26,8 +29,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)
-            ->by($request->user()?->id ?: $request->ip())
-            ->response(fn () => response()->json(['message' => 'Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.'], 429)));
+        $json = fn () => response()->json(['message' => self::TOO_MANY], 429);
+        // Formulir Inertia menampilkan pesannya di kolom ini, bukan halaman 429
+        $field = fn (string $name) => fn () => throw ValidationException::withMessages([$name => self::TOO_MANY]);
+        $account = fn (Request $request) => $request->user()?->id ?: $request->ip();
+
+        RateLimiter::for('checkout', fn (Request $request) => Limit::perMinute(10)->by($account($request))->response($json));
+        // Dipanggil halaman F&B setiap kali keranjang, kode promo, atau poin berubah
+        RateLimiter::for('calculate', fn (Request $request) => Limit::perMinute(60)->by($account($request))->response($json));
+        RateLimiter::for('comment', fn (Request $request) => Limit::perMinute(10)->by($account($request))->response($field('content')));
+        // Per jam lebih longgar, karena satu jaringan kampus bisa memakai satu alamat IP
+        RateLimiter::for('register', fn (Request $request) => [
+            Limit::perMinute(5)->by('menit:'.$request->ip())->response($field('email')),
+            Limit::perHour(30)->by('jam:'.$request->ip())->response($field('email')),
+        ]);
     }
 }

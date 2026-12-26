@@ -109,6 +109,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 ### Jumat 1 Januari
 
 - [x] 32. (3 jam) Perbaiki temuan uji penerimaan: halaman Scan Ticket (Internal B-11 dan B-12) dan rencana AI yang tertimpa. Temuan tampilan masuk butir 42
+- [x] 46. (tambahan) Perbaiki poin, kuota promo, diskon, batas permintaan, komentar, skrip luar, dan tanggal filter film (Internal S-15 sampai S-19, S-26, B-07, dan B-22)
 - Sisa hari: butir 38 bila M4 tercapai
 
 ### Sabtu 2 Januari
@@ -251,7 +252,6 @@ Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, te
 |---|---|
 | Kunci dan pembaruan versi paket (S-09, B-18) | Tetap di versi `composer.lock`; jangan jalankan `composer update` |
 | Artikel oleh AI: `get_movie_info`, `draft_article`, dan penerbitannya (butir 36-37, Internal S-05) | Agen hanya mengusulkan promo; artikel tetap ditulis admin |
-| Internal S-15, S-16 | Ditulis umum sebagai keterbatasan di proposal |
 | CI menolak pelanggaran gaya (S-22) | Diperiksa manual sebelum commit |
 | Tool `get_sales_summary` | Tidak dibutuhkan untuk usulan promo |
 
@@ -268,4 +268,4 @@ Setelah 6 Januari, kode dan fitur tidak boleh diubah. Yang masih boleh: memulai 
 ## PERLU KONFIRMASI
 
 1. Karya ini belum pernah memenangkan kompetisi apa pun (syarat guidebook).
-2. Nama baru proyek, dan apakah judul "MovieFlix" sudah telanjur didaftarkan ke panitia.
+2. Nama baru proyek. Judul "MovieFlix" belum didaftarkan ke panitia, jadi masih bebas diganti.

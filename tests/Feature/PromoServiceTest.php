@@ -1,5 +1,6 @@
 <?php
 
+use App\Filament\Resources\Promos\Pages\CreatePromo;
 use App\Filament\Resources\Promos\Pages\ListPromos;
 use App\Models\Movie;
 use App\Models\Promo;
@@ -170,3 +171,56 @@ test('daftar promo di admin menunjukkan cakupan jadwalnya', function () {
         ->assertSee('Semua jadwal')
         ->assertSee('2 jadwal tertentu');
 });
+
+// S-16
+
+test('diskon tidak pernah melebihi harga dan tidak pernah negatif', function (array $values, int $discount) {
+    $this->customer->forceFill(['point_balance' => 30])->save();
+    promo($values);
+
+    $price = price(points: true);
+    $paid = 100000 - $discount;
+
+    expect($price['discount_amount'])->toEqual($discount)
+        ->and($price['points_used'])->toEqual(min(30, $paid / 1000))
+        ->and($price['total_amount'])->toEqual(max(0, $paid - 30000));
+})->with([
+    'nominal melebihi harga' => [['discount_type' => 'fixed', 'discount_value' => 160000], 100000],
+    'persentase di atas 100' => [['discount_value' => 150], 100000],
+    'nominal negatif' => [['discount_type' => 'fixed', 'discount_value' => -5000], 0],
+    'persentase negatif' => [['discount_value' => -10], 0],
+]);
+
+test('formulir promo menolak diskon di luar batas', function (array $values, array $errors) {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    Livewire::test(CreatePromo::class)
+        ->fillForm($values + [
+            'name' => 'Promo Formulir', 'discount_type' => 'percentage', 'discount_value' => 10,
+            'start_date' => now(), 'end_date' => now()->addDay(),
+        ])
+        ->call('create')
+        ->assertHasFormErrors($errors);
+
+    expect(Promo::count())->toBe(0);
+})->with([
+    'persentase di atas 100' => [['discount_value' => 101], ['discount_value']],
+    'persentase nol' => [['discount_value' => 0], ['discount_value']],
+    'nominal negatif' => [['discount_type' => 'fixed', 'discount_value' => -1], ['discount_value']],
+    'batas diskon nol' => [['max_discount' => 0], ['max_discount']],
+    'kuota negatif' => [['quota' => -1], ['quota']],
+]);
+
+test('formulir promo tetap menerima nominal di atas 100 dan persentase tepat 100', function (array $values) {
+    $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+    Livewire::test(CreatePromo::class)
+        ->fillForm($values + ['name' => 'Promo Formulir', 'start_date' => now(), 'end_date' => now()->addDay()])
+        ->call('create')
+        ->assertHasNoFormErrors();
+
+    expect(Promo::count())->toBe(1);
+})->with([
+    'nominal' => [['discount_type' => 'fixed', 'discount_value' => 15000]],
+    'persentase' => [['discount_type' => 'percentage', 'discount_value' => 100, 'max_discount' => 25000, 'quota' => 5]],
+]);

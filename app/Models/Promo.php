@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -43,6 +44,24 @@ class Promo extends Model
     public function showtimes(): BelongsToMany
     {
         return $this->belongsToMany(Showtime::class);
+    }
+
+    /** Sedang berlaku dan kuotanya belum habis dipakai pesanan lunas. */
+    public function scopeCurrent(Builder $query): void
+    {
+        $query->where('is_active', true)
+            ->where('start_date', '<=', now())
+            ->where('end_date', '>=', now())
+            ->where(fn (Builder $query) => $query->whereNull('quota')->orWhere('quota', '>', 0));
+    }
+
+    /** Seperti current(), tetapi kuota yang ditahan pesanan belum dibayar juga dihitung. */
+    public function scopeAvailable(Builder $query): void
+    {
+        $query->current()->where(fn (Builder $query) => $query->whereNull('quota')
+            ->orWhere('quota', '>', fn ($held) => $held->selectRaw('count(*)')->from('bookings')
+                ->whereColumn('bookings.promo_id', 'promos.id')
+                ->where('bookings.status', 'pending')));
     }
 
     /** Tanpa jadwal, promo bertarget dianggap tidak berlaku. */

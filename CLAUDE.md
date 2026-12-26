@@ -28,7 +28,7 @@ Versi dari berkas lock:
 | `routes/web.php`, `auth.php`, `settings.php` | Semua rute; tidak ada `api.php` |
 | `app/Http/Controllers/BookingController.php` | Kursi, makanan, harga, checkout, Midtrans, snack menyusul |
 | `app/Http/Controllers/WebhookController.php` | Notifikasi Midtrans; awalan `SNCK-` berarti snack menyusul (`snack_orders`) |
-| `app/Services/PromoService.php` | Hitung promo dan poin; mutasi poin |
+| `app/Services/PromoService.php` | Hitung promo dan poin, termasuk yang ditahan pesanan belum dibayar; mutasi poin |
 | `app/Services/MidtransConfig.php` | Kunci dan mode Midtrans untuk server, serta kunci klien dan URL Snap untuk browser |
 | `app/Services/SeatService.php` | Denah kursi, kursi terisi, dan `reserve()` untuk menyimpan booking beserta tiketnya |
 | `app/Services/DemoSales.php` | Pola jadwal dan penjualan fiktif, dipakai `DemoSeeder` dan `movieflix:demo-daily` |
@@ -56,7 +56,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 896 test, sekitar 1 menit
+php artisan test              # 942 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -85,7 +85,7 @@ npx tsc --noEmit
 
 **Promo mengaktifkan dirinya sendiri** (`app/Models/Promo.php:45-70`). Event `retrieved` dan `saving` menimpa `is_active` dari tanggal selesai dan kuota.
 - Promo tidak bisa disimpan sebagai draf atau dimatikan manual. Usulan agen harus di tabel sendiri.
-- Membaca promo bisa menulis ke basis data.
+- Membaca promo bisa menulis ke basis data. `Promo::pluck('id')` bahkan mematikan promonya, karena event itu berjalan tanpa tanggal selesai; pakai `toBase()->pluck('id')`.
 
 **Promo bertarget jadwal butuh `$showtime`.** `PromoService::calculate()` tanpa jadwal tidak pernah memakai promo dengan `targets_showtimes = true`. Jangan menilai target dari ada tidaknya baris di `promo_showtime`; jadwal yang dihapus ikut menghapus barisnya.
 - `rule_type` baru harus ditambah ke `SUPPORTED_RULES` **dan** `evaluatePromo()`. Selain itu promonya tidak berlaku.
@@ -97,7 +97,9 @@ npx tsc --noEmit
 - Ubah status lewat model. `Booking::where(...)->update()` melewati pemotongan kuota dan poin.
 - `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
 
-**Checkout tiket harus lewat `SeatService::reserve()`.** Kunci jadwal harus menjadi kueri pertama di dalam transaksinya, dan jangan memanggil layanan luar di sana. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
+**Checkout tiket harus lewat `SeatService::reserve()`.** Urutan kuncinya jadwal, akun, lalu promo berkuota, semuanya sebelum `SELECT` biasa di transaksi itu, dan jangan memanggil layanan luar di sana. Harga, poin, dan promo dihitung di dalamnya. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
+
+**Poin dan kuota promo ditahan oleh booking `pending`**, tanpa kolom tambahan: sisa yang bisa dipakai adalah saldo atau kuota dikurangi yang dipakai booking `pending`, dan baru dipotong saat lunas. Untuk memilih promo yang bisa dipakai pembeli, pakai `Promo::available()`, bukan `is_active`.
 
 **Status pembayaran tiket harus lewat `BookingPaymentService`.** Kuncinya sama dengan `reserve()` dan juga harus menjadi kueri pertama; tanpa kunci itu, uji di MySQL menjual kursi yang sama dua kali.
 - `pending` selalu menahan kursi. Kursinya baru lepas setelah `expireStale()` mengubahnya menjadi `expired`. Tidak ada cron: metode itu dipanggil sebelum denah, checkout, riwayat, dan daftar booking di panel dibaca.
@@ -118,6 +120,8 @@ npx tsc --noEmit
 - Angka omzet dan tiket terjual memakai `Booking::paid()`, menurut `created_at`; tidak ada kolom `paid_at` di `bookings`.
 - Email dari Facebook tidak dianggap terverifikasi, jadi tidak pernah dipakai untuk menautkan akun.
 - Flash `error` tidak dibagikan ke React; hanya `message`.
+- Pembatas permintaan ada di `AppServiceProvider` dan memakai nama (`throttle:checkout`). Bentuk `throttle:30,1` memakai satu hitungan bersama untuk semua rute milik akun itu.
+- Pustaka pemindai QR disimpan di `public/js/` dengan versi di nama berkasnya. Jangan memuat skrip dari CDN.
 - `PostSeeder` dan `PostFactory` memakai judul film komersial. Jangan dipakai untuk demo.
 - Situs berjalan di *shared hosting* tanpa Composer dan Node, dan fungsi PHP `symlink` serta `exec` dimatikan. `storage:link` gagal di sana; pakai `ln -s`. Jangan membuat kode yang bergantung pada fungsi itu.
 - Satu-satunya job adalah `RunAgent` (270 detik). Jadwal Laravel (`schedule:run`) belum dipakai; `movieflix:demo-daily` dipanggil langsung oleh cron server. `retry_after` antrean harus tetap lebih lama dari batas waktu job (`RunAgentTest`). Tanpa worker, run tetap `queued` lalu ditandai gagal setelah 6 menit saat halaman Asisten dibuka.

@@ -109,6 +109,9 @@ export default function Show({ post, relatedPosts, isLiked, isSaved }: Props) {
         router.post(route('posts.save', post.id), {}, { preserveScroll: true });
     };
 
+    // Misalnya terlalu sering mengirim, atau komentar yang dibalas sudah dihapus
+    const showCommentError = (errors: Record<string, string>) => alert(Object.values(errors)[0]);
+
     // Kirim Komentar Utama
     const submitComment = (e: React.FormEvent) => {
         e.preventDefault();
@@ -119,6 +122,7 @@ export default function Show({ post, relatedPosts, isLiked, isSaved }: Props) {
             {
                 preserveScroll: true,
                 onSuccess: () => setCommentText(''),
+                onError: showCommentError,
             },
         );
     };
@@ -140,6 +144,7 @@ export default function Show({ post, relatedPosts, isLiked, isSaved }: Props) {
                     setReplyText('');
                     setReplyingTo(null); // Tutup form reply setelah sukses
                 },
+                onError: showCommentError,
             },
         );
     };

@@ -24,7 +24,12 @@ class WebhookController extends Controller
         try {
             $notif = \Midtrans\Transaction::status($notifiedId);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 400);
+            // 404 berarti ID-nya tidak ada di Midtrans, jadi tidak perlu memenuhi log
+            if ($e->getCode() !== 404) {
+                report($e);
+            }
+
+            return response()->json(['message' => 'Status transaksi tidak bisa diperiksa'], 400);
         }
 
         $orderId = $notif->order_id ?? ''; // booking_code tiket, atau order_code snack menyusul

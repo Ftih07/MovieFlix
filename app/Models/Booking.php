@@ -54,19 +54,13 @@ class Booking extends Model
             // Status yang diubah bolak-balik tidak boleh memotong kuota atau memberi poin dua kali
             if ($booking->isDirty('status') && $booking->status === 'paid' && $booking->pointTransactions()->doesntExist()) {
 
-                // --- (NEW) LOGIKA KURANGI KUOTA PROMO ---
-                if ($booking->promo_id) {
-                    $promo = $booking->promo;
-                    // Cek kalau promonya punya limit kuota (nggak null) dan kuotanya masih > 0
-                    if ($promo && $promo->quota !== null && $promo->quota > 0) {
-                        $promo->decrement('quota'); // Otomatis ngurangin 1 di database
-                    }
-                }
-                // ----------------------------------------
+                // Urutan kuncinya sama dengan SeatService::reserve(): akun dulu, baru promo
+                app(PromoService::class)->applyPointTransactions($booking);
 
-                // Panggil PromoService buat jalanin mutasi poin FIFO
-                $promoService = app(PromoService::class);
-                $promoService->applyPointTransactions($booking);
+                if ($booking->promo_id) {
+                    // Diperiksa dan dikurangi oleh satu kueri, jadi kuota tidak pernah minus
+                    Promo::whereKey($booking->promo_id)->where('quota', '>', 0)->decrement('quota');
+                }
             }
         });
     }

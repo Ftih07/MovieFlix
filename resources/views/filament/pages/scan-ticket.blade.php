@@ -72,7 +72,7 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="{{ asset('js/html5-qrcode-2.3.9.min.js') }}"></script>
     <script>
         document.addEventListener('livewire:initialized', () => {
             let lastCode = '';

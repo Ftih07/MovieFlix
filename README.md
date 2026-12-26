@@ -190,7 +190,7 @@ Kode MovieFlix memakai lisensi [MIT](LICENSE). Proyek ini dibangun di atas [Lara
 | `midtrans/midtrans-php` | MIT |
 | React, Tailwind CSS, Vite, Radix UI, Headless UI, react-hot-toast, react-qr-code, html-to-image | MIT |
 | Lucide | ISC |
-| TypeScript, class-variance-authority, [html5-qrcode](https://github.com/mebjas/html5-qrcode) | Apache-2.0 |
+| TypeScript, class-variance-authority, [html5-qrcode](https://github.com/mebjas/html5-qrcode) 2.3.9 (disimpan di `public/js/`) | Apache-2.0 |
 | Pest, Pint, ESLint, Prettier | MIT |
 
 Daftar lengkap beserta versinya ada di `composer.lock` dan `package-lock.json`.

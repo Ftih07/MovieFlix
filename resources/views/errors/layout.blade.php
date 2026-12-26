@@ -14,54 +14,104 @@
         }
     </script>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class', // Penting: Agar Tailwind baca class "dark" di <html>
-        }
-    </script>
-
+    {{-- Tanpa berkas CSS lain, supaya halaman ini tetap tampil saat situsnya bermasalah --}}
     <style>
-        .red-glow {
+        :root {
+            --latar: #fafafa;
+            --teks: #18181b;
+            --kode: #e4e4e7;
+            --redup: #71717a;
+            --cahaya: rgba(239, 68, 68, 0.1);
+        }
+
+        .dark {
+            --latar: #09090b;
+            --teks: #fafafa;
+            --kode: #27272a;
+            --redup: #a1a1aa;
+            --cahaya: rgba(127, 29, 29, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+        }
+
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 1.5rem;
+            overflow: hidden;
+            background: radial-gradient(circle at center, var(--cahaya), var(--latar) 50%) var(--latar);
+            color: var(--teks);
+            font-family: Inter, sans-serif;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        h1 {
+            color: var(--kode);
+            font-size: 10rem;
+            font-weight: 900;
+            line-height: 1;
             text-shadow: 0 0 20px rgba(220, 38, 38, 0.4);
         }
 
-        /* Transisi halus saat pindah tema */
-        body {
-            transition: background-color 0.3s, color 0.3s;
+        .pesan {
+            margin-top: 1rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            line-height: 2rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .keterangan {
+            max-width: 28rem;
+            margin: 0.5rem auto 0;
+            color: var(--redup);
+        }
+
+        .tombol {
+            display: inline-block;
+            margin-top: 2.5rem;
+            padding: 0.75rem 2rem;
+            border-radius: 9999px;
+            background: #dc2626;
+            box-shadow: 0 0 15px rgba(220, 38, 38, 0.4);
+            color: #fff;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .tombol:hover {
+            background: #b91c1c;
+            transform: scale(1.05);
+        }
+
+        @media (min-width: 768px) {
+            h1 {
+                font-size: 12rem;
+            }
+
+            .pesan {
+                font-size: 1.875rem;
+                line-height: 2.25rem;
+            }
         }
     </style>
 </head>
 
-<body class="flex items-center justify-center min-h-screen p-6 overflow-hidden bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-50 font-[Inter,sans-serif]">
-
-    <div class="absolute inset-0 -z-10 
-        bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] 
-        from-red-500/10 via-zinc-50 to-zinc-50
-        dark:from-red-900/10 dark:via-zinc-950 dark:to-zinc-950">
-    </div>
-
-    <div class="text-center">
-        <h1 class="text-[10rem] md:text-[12rem] font-black leading-none 
-            text-zinc-200 dark:text-zinc-800 
-            selection:bg-red-600 red-glow">
-            @yield('code')
-        </h1>
-
-        <p class="text-2xl md:text-3xl font-bold mt-4 uppercase tracking-widest text-zinc-900 dark:text-white">
-            @yield('message')
-        </p>
-
-        <p class="text-zinc-500 dark:text-zinc-400 mt-2 max-w-md mx-auto">
-            @yield('description')
-        </p>
-
-        <div class="mt-10">
-            <a href="/" class="inline-block px-8 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-full transition-all duration-300 transform hover:scale-105 shadow-[0_0_15px_rgba(220,38,38,0.4)]">
-                KEMBALI KE BERANDA
-            </a>
-        </div>
-    </div>
+<body>
+    <main>
+        <h1>@yield('code')</h1>
+        <p class="pesan">@yield('message')</p>
+        <p class="keterangan">@yield('description')</p>
+        <a href="/" class="tombol">KEMBALI KE BERANDA</a>
+    </main>
 </body>
 
 </html>

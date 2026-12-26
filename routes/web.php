@@ -53,7 +53,9 @@ Route::post('/booking/{showtime}/checkout', [BookingController::class, 'checkout
     ->name('booking.checkout')
     ->middleware(['auth', 'throttle:checkout']);
 
-Route::post('/booking/{showtime}/calculate', [BookingController::class, 'calculateCheckout'])->name('booking.calculate');
+Route::post('/booking/{showtime}/calculate', [BookingController::class, 'calculateCheckout'])
+    ->name('booking.calculate')
+    ->middleware(['auth', 'throttle:calculate']);
 
 // --- LOGIC SNACKS --- // 
 Route::get('/snacks', [SnackController::class, 'index'])->name('snacks.index');
@@ -82,7 +84,7 @@ Route::get('/posts/{slug}', [PostController::class, 'show'])->name('posts.show')
 
 // Route yang WAJIB LOGIN (Komentar, Like, Save)
 Route::middleware('auth')->group(function () {
-    Route::post('/posts/{post}/comment', [PostController::class, 'comment'])->name('posts.comment');
+    Route::post('/posts/{post}/comment', [PostController::class, 'comment'])->name('posts.comment')->middleware('throttle:comment');
     Route::post('/posts/{post}/like', [PostController::class, 'toggleLike'])->name('posts.like');
     Route::post('/posts/{post}/save', [PostController::class, 'toggleSave'])->name('posts.save');
     Route::get('/my-reading-list', [PostController::class, 'myList'])->name('posts.my-list');

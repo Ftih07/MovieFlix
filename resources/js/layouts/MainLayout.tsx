@@ -320,6 +320,9 @@ export default function MainLayout({ children, title }: LayoutProps) {
             {/* Footer Minimalis */}
             <footer className="border-t border-gray-200 bg-white px-8 py-8 text-center text-sm text-gray-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-500">
                 <p>&copy; {new Date().getFullYear()} Cinaptic by Naufal Fathi. Part of Portfolio Project.</p>
+                <Link href="/privacy" className="mt-2 inline-block underline hover:text-red-600">
+                    Kebijakan Privasi
+                </Link>
             </footer>
         </div>
     );

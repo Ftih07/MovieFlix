@@ -25,6 +25,9 @@ Route::middleware('guest')->group(function () {
 // 1. Landing Page
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+// Dibutuhkan Google dan Facebook untuk login sosial
+Route::inertia('/privacy', 'Privacy')->name('privacy');
+
 // 2. Data All Film (dengan Filter Tanggal)
 Route::get('/movies', [MovieController::class, 'index'])->name('movies.index');
 

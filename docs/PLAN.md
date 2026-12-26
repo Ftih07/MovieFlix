@@ -118,6 +118,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 53. (tambahan) Hanguskan poin yang kedaluwarsa, hapus halaman buat pesanan di panel, serta perbaiki tautan film, label artikel terjadwal, dan nama penulis (Internal B-04, B-10, B-13, B-15, B-20)
 - [x] 54. (tambahan) Perbarui paket yang punya celah keamanan dan kunci versinya (Internal S-09 dan B-18)
 - [x] 55. (tambahan) Saring isi artikel saat ditampilkan, paksa cookie sesi lewat HTTPS di produksi, dan batasi izin GitHub Actions (Internal S-05, S-24, dan izin di S-22)
+- [x] 56. (tambahan) Tambah halaman Kebijakan Privasi di `/privacy`. Google baru membuka tombol *Publish app* bila tautannya diisi
 
 ### Sabtu 2 Januari
 

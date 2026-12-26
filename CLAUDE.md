@@ -51,6 +51,7 @@ Versi dari berkas lock:
 | `app/Console/Commands/` | `cinaptic:demo-accounts`, `cinaptic:reset-demo`, dan `cinaptic:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
 | `resources/js/pages/` | Halaman Inertia; nama berkas = nama di `Inertia::render` |
+| `resources/js/pages/Privacy.tsx` | Kebijakan Privasi di `/privacy`, dipakai Google untuk login sosial. Perbarui bila data yang disimpan atau layanan luarnya berubah |
 | `resources/js/components/ShowtimeList.tsx` | Daftar jadwal di halaman film, dengan saringan tipe dan nama studio serta sisa kursi |
 | `resources/js/layouts/MainLayout.tsx` | Layout situs penonton |
 | `resources/js/types/index.ts` | Tipe bersama |
@@ -62,7 +63,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1180 test, sekitar 1,5 menit
+php artisan test              # 1182 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP

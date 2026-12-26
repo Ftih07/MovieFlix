@@ -115,6 +115,7 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 - [x] 50. (tambahan) Tambah template denah kursi buatan admin, dan perbaiki kursi yang terpotong di ponsel
 - [x] 51. (tambahan) Asisten mengenali tipe studio di instruksi, misalnya "studio Premiere"; dicoba di `qwen3:8b`
 - [x] 52. (tambahan) Cegah penghapusan data yang ikut menghapus riwayat penjualan, dan sisakan pesanannya saat pembeli menghapus akun (Internal S-21)
+- [x] 53. (tambahan) Hanguskan poin yang kedaluwarsa, hapus halaman buat pesanan di panel, serta perbaiki tautan film, label artikel terjadwal, dan nama penulis (Internal B-04, B-10, B-13, B-15, B-20)
 
 ### Sabtu 2 Januari
 

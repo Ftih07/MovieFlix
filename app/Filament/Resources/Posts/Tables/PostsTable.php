@@ -42,16 +42,16 @@ class PostsTable
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
-                    // Manipulasi teks: Kalau draft tapi ada jadwalnya, ubah tulisannya!
+                    // Manipulasi teks: Artikel terjadwal disimpan sebagai archived sampai waktunya, lihat Post::booted()
                     ->formatStateUsing(function ($state, $record) {
-                        if ($state === 'draft' && $record->scheduled_at && $record->scheduled_at > now()) {
+                        if ($state === 'archived' && $record->scheduled_at) {
                             return 'Scheduled';
                         }
                         return ucfirst($state);
                     })
                     // Warnanya disesuaikan
                     ->color(function (string $state, $record): string {
-                        if ($state === 'draft' && $record->scheduled_at && $record->scheduled_at > now()) {
+                        if ($state === 'archived' && $record->scheduled_at) {
                             return 'info'; // Biru kalau lagi dijadwalkan
                         }
                         return match ($state) {
@@ -61,7 +61,7 @@ class PostsTable
                             default => 'gray',
                         };
                     })
-                    ->description(fn($record) => $record->scheduled_at && $record->status === 'draft' ? $record->scheduled_at->format('d M, H:i') : null),
+                    ->description(fn($record) => $record->scheduled_at && $record->status === 'archived' ? $record->scheduled_at->format('d M, H:i') : null),
 
                 IconColumn::make('is_featured')
                     ->label('Featured')

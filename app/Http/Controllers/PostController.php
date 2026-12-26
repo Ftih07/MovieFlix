@@ -40,6 +40,7 @@ class PostController extends Controller
     {
         // Muat artikel beserta komentar dan relasi usernya, plus jumlah likes
         $post = Post::with([
+            'author:id,name',
             'comments' => function ($query) {
                 // 1. FILTER KOMENTAR UTAMA: Cuma ambil yang is_approved = true
                 $query->whereNull('parent_id')

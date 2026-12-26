@@ -48,8 +48,9 @@ class BookingController extends Controller
     }
 
     // 2. Nampilin UI Milih Snack
-    public function snackSelection(Request $request, Showtime $showtime, BookingPaymentService $bookingPayment)
+    public function snackSelection(Request $request, Showtime $showtime, BookingPaymentService $bookingPayment, PromoService $promoService)
     {
+        $promoService->expirePoints($request->user());
         $endTime = Carbon::parse($showtime->show_date . ' ' . $showtime->end_time);
         if (now()->greaterThan($endTime)) {
             return redirect()->route('movies.index')

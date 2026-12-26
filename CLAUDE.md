@@ -62,7 +62,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 1141 test, sekitar 1,5 menit
+php artisan test              # 1157 test, sekitar 1,5 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -102,6 +102,7 @@ npx tsc --noEmit
 **Efek lunas ada di event `updated` milik `Booking`** (`app/Models/Booking.php:39-57`).
 - Ubah status lewat model. `Booking::where(...)->update()` melewati pemotongan kuota dan poin.
 - `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
+- Panel tidak punya halaman buat pesanan; kursi, promo, dan poin hanya diperiksa oleh checkout.
 
 **Isi usulan agen dibaca lewat `approvedPayload()` dan `targets()`.** `payload` dan `evidence` adalah usulan asli dari AI; bila admin mengubahnya, isi yang berlaku ada di `final_payload` dan jadwalnya bisa lebih sedikit.
 
@@ -110,6 +111,7 @@ npx tsc --noEmit
 **Checkout tiket harus lewat `SeatService::reserve()`.** Urutan kuncinya jadwal, akun, lalu promo berkuota, semuanya sebelum `SELECT` biasa di transaksi itu, dan jangan memanggil layanan luar di sana. Harga, poin, dan promo dihitung di dalamnya. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
 
 **Poin dan kuota promo ditahan oleh booking `pending`**, tanpa kolom tambahan: sisa yang bisa dipakai adalah saldo atau kuota dikurangi yang dipakai booking `pending`, dan baru dipotong saat lunas. Untuk memilih promo yang bisa dipakai pembeli, pakai `Promo::available()`, bukan `is_active`.
+- Poin hangus 6 bulan setelah didapat, tanpa cron: panggil `PromoService::expirePoints()` sebelum saldo ditampilkan atau dipakai. Poin yang ditahan booking `pending` belum dihanguskan.
 
 **Status pembayaran tiket harus lewat `BookingPaymentService`.** Kuncinya sama dengan `reserve()` dan juga harus menjadi kueri pertama; tanpa kunci itu, uji di MySQL menjual kursi yang sama dua kali.
 - `pending` selalu menahan kursi. Kursinya baru lepas setelah `expireStale()` mengubahnya menjadi `expired`. Tidak ada cron: metode itu dipanggil sebelum denah, checkout, riwayat, dan daftar booking di panel dibaca.

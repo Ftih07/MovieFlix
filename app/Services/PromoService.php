@@ -71,6 +71,10 @@ class PromoService
         // --- 3. KALKULASI PENGGUNAAN POIN ---
         $pointsUsed = 0;
         $pointsHeld = 0;
+        if ($usePoints) {
+            $this->expirePoints($user);
+        }
+
         if ($usePoints && $user->point_balance > 0) {
             $pointsHeld = min($user->point_balance, (int) $user->bookings()->where('status', 'pending')->sum('points_used'));
             $remainingAmount = $subtotal - $discountAmount;
@@ -156,6 +160,42 @@ class PromoService
         return Promo::current()->whereNotNull('quota')->toBase()->pluck('id')->all();
     }
 
+    /**
+     * Hanguskan poin yang kedaluwarsa. Tidak memakai cron; dipanggil sebelum saldo ditampilkan atau dipakai.
+     * Poin yang ditahan pesanan belum dibayar menunggu sampai pesanannya lunas atau kedaluwarsa.
+     */
+    public function expirePoints(User $user): void
+    {
+        $stale = fn () => PointTransaction::stale()->where('user_id', $user->id);
+
+        if ($stale()->doesntExist()) {
+            return;
+        }
+
+        DB::transaction(function () use ($user, $stale) {
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $held = (int) $locked->bookings()->where('status', 'pending')->sum('points_used');
+            $expired = 0;
+
+            // redeemPoints() memakai yang paling cepat kedaluwarsa, jadi yang ditahan juga dari urutan depan
+            foreach ($stale()->orderBy('expired_at')->orderBy('id')->lockForUpdate()->get() as $source) {
+                $kept = min($held, $source->balance);
+                $held -= $kept;
+                $points = $source->balance - $kept;
+
+                if ($points > 0) {
+                    $source->decrement('balance', $points);
+                    PointTransaction::create(['user_id' => $locked->id, 'type' => 'expired', 'amount' => $points, 'balance' => 0]);
+                    $expired += $points;
+                }
+            }
+
+            $locked->decrement('point_balance', min($expired, max(0, $locked->point_balance)));
+            // Akun yang sedang masuk dikirim ke halaman dari objek ini
+            $user->forceFill(['point_balance' => $locked->point_balance])->syncOriginalAttribute('point_balance');
+        });
+    }
+
     /** Terapkan mutasi poin. Dipanggil hanya saat status booking menjadi lunas. */
     public function applyPointTransactions(Booking $booking): void
     {
@@ -229,12 +269,12 @@ class PromoService
             ]);
         }
 
-        // Poin yang paling cepat kedaluwarsa dipakai lebih dulu
+        // Poin yang paling cepat kedaluwarsa dipakai lebih dulu, termasuk yang masa berlakunya habis selagi ditahan pesanan ini
         $sources = PointTransaction::where('user_id', $user->id)
             ->where('type', 'earned')
             ->where('balance', '>', 0)
-            ->where('expired_at', '>', now())
             ->orderBy('expired_at')
+            ->orderBy('id')
             ->lockForUpdate()
             ->get();
         $remaining = $points;

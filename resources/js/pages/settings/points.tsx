@@ -4,7 +4,7 @@ import HeadingSmall from '@/components/heading-small';
 
 interface PointTransaction {
     id: number;
-    type: 'earned' | 'redeemed';
+    type: 'earned' | 'redeemed' | 'expired';
     amount: number;
     balance: number;
     expired_at: string | null;
@@ -68,7 +68,7 @@ export default function Points({ point_balance, transactions }: Props) {
                                             
                                             <div>
                                                 <p className="font-bold text-gray-900 capitalize dark:text-white">
-                                                    {tx.type === 'earned' ? 'Points Earned' : 'Points Redeemed'}
+                                                    {{ earned: 'Points Earned', redeemed: 'Points Redeemed', expired: 'Points Expired' }[tx.type]}
                                                 </p>
                                                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-gray-500 dark:text-zinc-400">
                                                     <span>{formatDate(tx.created_at)}</span>

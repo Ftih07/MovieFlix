@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
 use App\Services\AccountService;
+use App\Services\PromoService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
@@ -90,12 +91,13 @@ class ProfileController extends Controller
     /**
      * Display the user's loyalty points and history.
      */
-    public function points(Request $request): Response
+    public function points(Request $request, PromoService $promos): Response
     {
         $user = $request->user();
+        $promos->expirePoints($user);
 
         // Ambil riwayat poin, urutkan dari yang terbaru
-        $transactions = $user->pointTransactions()->latest()->get();
+        $transactions = $user->pointTransactions()->latest()->latest('id')->get();
 
         return Inertia::render('settings/points', [
             'point_balance' => $user->point_balance ?? 0,

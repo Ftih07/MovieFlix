@@ -28,13 +28,13 @@ class MovieForm
                                 ->label('Judul Film')
                                 ->required()
                                 ->live(onBlur: true)
-                                ->afterStateUpdated(fn($set, ?string $state) => $set('slug', Str::slug($state))),
+                                ->afterStateUpdated(fn (string $operation, $set, ?string $state) => $operation === 'create' ? $set('slug', Str::slug($state)) : null),
 
                             TextInput::make('slug')
                                 ->required()
                                 ->unique(ignoreRecord: true)
                                 ->readOnly()
-                                ->helperText('Slug otomatis di-generate dari Judul Film.')
+                                ->helperText('Dibuat dari judul saat film ditambahkan, lalu tetap, supaya tautan yang sudah dibagikan tidak rusak.')
                                 ->prefix('url/movies/'),
 
                             Textarea::make('description')

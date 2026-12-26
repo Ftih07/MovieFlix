@@ -79,6 +79,12 @@ final readonly class DiscountTiers
         return min($this->tiers[$group]['discount'], $this->maxDiscountPercent, $runLimit);
     }
 
+    /** Batas potongan per transaksi, setara AGENT_MAX_DISCOUNT_TICKETS tiket termahal. */
+    public static function maxDiscount(int $percent, int $highestPrice): int
+    {
+        return intdiv($percent * $highestPrice * config('agent.max_discount_tickets'), 100);
+    }
+
     private static function invalid(string $reason): InvalidArgumentException
     {
         return new InvalidArgumentException("AGENT_DISCOUNT_TIERS salah: {$reason}.");

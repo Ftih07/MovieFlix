@@ -2,6 +2,8 @@
 
 namespace App\Services\Agent;
 
+use App\Models\Movie;
+use App\Models\Product;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -18,6 +20,20 @@ final class PromoName
 
     /** Awal nama produk yang terlalu umum untuk dianggap menyebut produknya. */
     private const COMMON_WORDS = ['nonton', 'hemat', 'promo', 'paket', 'combo', 'diskon'];
+
+    /**
+     * Pemeriksaan lengkap untuk nama baru, termasuk angka diskonnya serta film dan produk di basis data.
+     *
+     * @param  Collection<int, array{movie: string, starts_at: string}>  $targets
+     */
+    public static function mismatch(string $name, int $discount, Collection $targets): ?string
+    {
+        if (Collection::make(TextGuard::percents($name))->contains(fn (float $percent) => $percent !== (float) $discount)) {
+            return "Nama promo menyebut diskon yang salah. Diskonnya {$discount}%.";
+        }
+
+        return self::problem($name, $targets, Movie::orderBy('id')->pluck('title')->all(), Product::orderBy('id')->pluck('name')->all());
+    }
 
     /**
      * @param  Collection<int, array{movie: string, starts_at: string}>  $targets

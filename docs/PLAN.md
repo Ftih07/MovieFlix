@@ -21,12 +21,11 @@ Target: karya terkirim **6 Januari 2027 pukul 12.00 WIB**, hampir 12 jam sebelum
 | Kalau masih ada waktu, butir 38-39 | 5 |
 | **Total semuanya** | **109** |
 
-Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Butir 32 dan 44 serta uji penerimaan selesai pada 26 Desember. Sisanya **11 jam wajib**, dibagi per hari:
+Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 Desember. Butir 32, 38, 39, 44, dan 46 serta uji penerimaan selesai pada 26 Desember. Sisanya **11 jam wajib**, dibagi per hari:
 
 | | 25 Des | 26 | 27 | 28 | 29 | 30 | 31 | 1 Jan | 2 | 3 | 4 | 5 | 6 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Wajib | - | - | - | - | - | - | - | - | 2 | 4,5 | 0,5 | 2 | 2 |
-| Opsional | - | - | - | - | - | - | - | 2,5 | 2,5 | - | - | - | - |
 
 - Butir 40-43 ditambahkan pada 25 Desember, setelah butir 1-28 selesai lebih cepat dari jadwal. Butir 42 dikerjakan anggota UI/UX, jadi jamnya tidak masuk total. Nomor 36 dan 37 dilepas dan tidak dipakai lagi.
 - Sisa waktu setiap hari untuk perkiraan yang meleset, perbaikan, dan istirahat; jangan diisi fitur lain.
@@ -110,13 +109,12 @@ Butir 1-31, 40, 41, dan 43, uji *hosting*, dan *deploy* pertama selesai pada 25 
 
 - [x] 32. (3 jam) Perbaiki temuan uji penerimaan: halaman Scan Ticket (Internal B-11 dan B-12) dan rencana AI yang tertimpa. Temuan tampilan masuk butir 42
 - [x] 46. (tambahan) Perbaiki poin, kuota promo, diskon, batas permintaan, komentar, skrip luar, dan tanggal filter film (Internal S-15 sampai S-19, S-26, B-07, dan B-22)
-- Sisa hari: butir 38 bila M4 tercapai
 
 ### Sabtu 2 Januari
 
 - [ ] 42. (dikerjakan anggota UI/UX, paling lambat malam ini) Rapikan tampilan: denah kursi di ponsel, satu bahasa, nama panel, footer, dan gambar (Internal B-06, B-14, B-16, B-21)
 - [ ] 33. (2 jam) Periksa dan gabungkan butir 42, lalu terapkan masukan untuk halaman Asisten
-- Sisa hari: butir 39. **Fitur baru ditutup malam ini**
+- **Fitur baru ditutup malam ini**
 
 ### Minggu 3 Januari
 
@@ -233,16 +231,15 @@ Bila tidak ada yang terjadi, tetap di *shared hosting*. Jangan pindah karena ala
 
 Hanya dimulai bila M4 tercapai tepat waktu. Kerjakan sesuai urutan; jangan mulai yang tidak bisa selesai sebelum 2 Januari malam.
 
-- [ ] 38. (2,5 jam) Tambah halaman Riwayat agen yang hanya bisa dibaca
-- [ ] 39. (2,5 jam) Tambah tombol Ubah pada kartu usulan dengan validasi ulang
+- [x] 38. (2,5 jam) Tambah halaman Riwayat agen yang hanya bisa dibaca
+- [x] 39. (2,5 jam) Tambah tombol Ubah pada kartu usulan dengan validasi ulang
 
 ## Bila terlambat
 
 Kurangi sesuai urutan ini:
 
-1. Butir 38-39
-2. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
-3. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
+1. Masukan tampilan (33): hanya yang menghalangi pemakaian, hemat sekitar 1,5 jam
+2. Penyetelan *prompt* (31): 5 instruksi, bukan 10, hemat sekitar 1 jam
 
 Jangan dikurangi: gerbang persetujuan dan validasi ulangnya, butir 2-8, S-25, test privasi, data fiktif, serta perintah demo harian.
 

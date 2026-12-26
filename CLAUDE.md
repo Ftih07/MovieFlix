@@ -36,12 +36,13 @@ Versi dari berkas lock:
 | `app/Services/SnackOrderService.php` | Pesanan snack: validasi, harga dari tabel `products`, dan pelunasan snack menyusul |
 | `app/Services/PreviousPage.php` | Halaman tujuan setelah masuk dan keluar; menolak alamat di luar situs |
 | `app/Services/SocialLoginService.php` | Aturan akun untuk login Google dan Facebook; aktif hanya bila kuncinya terisi |
-| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, serta `ProposalExecutor` yang membuat promo setelah admin menyetujui, `PromoName` yang menolak nama promo menyesatkan, `TextGuard` yang menolak angka dan klaim keliru di alasan dan ringkasan AI, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
+| `app/Services/Agent/` | Kode agen: antarmuka `LlmClient` dan `OpenAiCompatibleClient` (Ollama dan Gemini), `PeriodResolver`, `OccupancyService` untuk jadwal sepi, `ToolRegistry` dan `Tools/`, `InstructionCheck` yang menyaring instruksi di luar tugas dan yang hanya ingin melihat, `InstructionFilter` yang membaca batasan film, studio, dan hari dari instruksi (hasilnya `ShowtimeFilter`), `RunStarter` yang menerima instruksi dan membatasi jumlahnya, `AgentRunner` yang menjaga urutan dan batas run, `ProposalExecutor` yang membuat promo setelah admin menyetujui, `ProposalEdit` yang memeriksa isian tombol Ubah, `PromoName` yang menolak nama promo menyesatkan, `TextGuard` yang menolak angka dan klaim keliru di alasan dan ringkasan AI, dan `PromoResults` yang menghitung penjualan jadwal target setelah promonya disetujui; pengaturannya di `config/agent.php` |
 | `app/Jobs/RunAgent.php` | Menjalankan `AgentRunner` di antrean |
 | `app/Models/` | 20 model; `Booking`, `Promo`, `Post`, `PostComment`, `AgentProposal` punya event |
-| `app/Filament/Resources/<Nama>/` | 13 resource: `Schemas/`, `Tables/`, `Pages/` |
+| `app/Filament/Resources/<Nama>/` | 14 resource: `Schemas/`, `Tables/`, `Pages/`. `AgentRuns` (Riwayat Asisten) hanya bisa dibaca |
 | `app/Filament/Pages/ScanTicket.php` | Halaman pindai: menerima tiket lunas hanya pada hari tayangnya, lalu menyerahkan snack; tiket yang sudah terpakai tetap menampilkan snacknya |
-| `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, kartu semua usulan yang menunggu dengan tombol Setujui dan Tolak, serta hasil lima promo terakhir dari agen (ditandai "Simulasi" di basis data demo) |
+| `app/Filament/Concerns/DescribesAgentRuns.php` | Kalimat status run, langkah, dan usulan; dipakai halaman Asisten dan Riwayat Asisten. Tampilan bersamanya di `resources/views/filament/assistant/` |
+| `app/Filament/Pages/Assistant.php` | Halaman Asisten: formulir instruksi, rencana, langkah, dan ringkasan run terakhir milik admin itu, daftar jadwal yang dilewatkan AI atau laporan cadangan tanpa AI bila run gagal, kartu semua usulan yang menunggu dengan tombol Setujui, Ubah, dan Tolak, serta hasil lima promo terakhir dari agen (ditandai "Simulasi" di basis data demo) |
 | `deploy.sh` | Memperbarui situs di server dari branch `deploy`, yang dirakit job `deploy` di `.github/workflows/tests.yml` setelah test di `main` lulus. Jangan mengubah branch itu langsung |
 | `app/Console/Commands/` | `movieflix:demo-accounts`, `movieflix:reset-demo`, dan `movieflix:demo-daily` yang menambah jadwal dan penjualan demo tanpa menghapus |
 | `database/seeders/DemoSeeder.php` | Data fiktif; pakai ini untuk demo |
@@ -56,7 +57,7 @@ Situs penonton memakai React dan Inertia. Panel `/admin` memakai Filament; janga
 ```bash
 composer dev                  # server, antrean, dan Vite
 php artisan config:clear      # WAJIB sebelum test, lihat Jebakan
-php artisan test              # 942 test, sekitar 1 menit
+php artisan test              # 984 test, sekitar 1 menit
 php artisan test --filter=NamaTest
 npm run build
 vendor/bin/pint --test        # cek gaya PHP
@@ -96,6 +97,8 @@ npx tsc --noEmit
 **Efek lunas ada di event `updated` milik `Booking`** (`app/Models/Booking.php:39-57`).
 - Ubah status lewat model. `Booking::where(...)->update()` melewati pemotongan kuota dan poin.
 - `Booking::create(['status' => 'paid'])` juga tidak memicunya. `DemoSeeder` sengaja membuat `pending` lalu mengubahnya.
+
+**Isi usulan agen dibaca lewat `approvedPayload()` dan `targets()`.** `payload` dan `evidence` adalah usulan asli dari AI; bila admin mengubahnya, isi yang berlaku ada di `final_payload` dan jadwalnya bisa lebih sedikit.
 
 **Checkout tiket harus lewat `SeatService::reserve()`.** Urutan kuncinya jadwal, akun, lalu promo berkuota, semuanya sebelum `SELECT` biasa di transaksi itu, dan jangan memanggil layanan luar di sana. Harga, poin, dan promo dihitung di dalamnya. SQLite tidak bisa membuktikan urutan ini; bila diubah, uji ulang dengan proses bersamaan di MySQL.
 

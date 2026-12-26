@@ -29,9 +29,11 @@ Proyek ini dikembangkan untuk **GDGoC IPB Tech League 2026, cabang Software Deve
 - Menerima instruksi seperti "isi jadwal sepi minggu depan, diskon maksimal 30%"
 - Menyusun rencana, lalu membaca okupansi jadwal, promo aktif, dan makanan terlaris lewat *tool calling*
 - Menyusun usulan promo untuk jadwal sepi. Promo baru dibuat setelah admin menekan **Setujui**, dan server memeriksa ulang datanya saat itu
+- Usulan bisa dikurangi dulu lewat **Ubah**: diskon, kuota, atau jadwalnya. Usulan asli dari AI tetap tersimpan
 - Jadwal sepi, besar diskon, dan kuota dihitung server, bukan AI
 - Menampilkan setiap langkah, jadwal sepi yang belum diusulkan, dan laporan tanpa AI bila AI-nya gagal
 - Menampilkan penjualan jadwal promo dibanding rata-rata 28 harinya setelah filmnya tayang. Di data demo, angkanya ditandai simulasi
+- Menyimpan setiap instruksi, langkah, usulan, dan keputusan di **Riwayat Asisten**, yang hanya bisa dibaca
 
 ### Fitur lama dan fitur baru
 
@@ -150,7 +152,7 @@ Mencoba agen AI (membutuhkan `LLM_BASE_URL` dan antrean yang berjalan; `composer
 1. Masuk sebagai admin, lalu buka **Asisten**.
 2. Tulis `Isi jadwal sepi minggu depan, diskon maksimal 30%.`, pilih periode jadwalnya, lalu tekan **Jalankan asisten**.
 3. Lihat rencana dan langkahnya, lalu periksa angka di kartu usulan.
-4. Tekan **Setujui** atau **Tolak**. Bila disetujui, diskonnya hanya berlaku di jadwal yang tercantum.
+4. Tekan **Setujui**, **Ubah**, atau **Tolak**. Bila disetujui, diskonnya hanya berlaku di jadwal yang tercantum.
 
 ### Menjaga data demo tetap baru
 

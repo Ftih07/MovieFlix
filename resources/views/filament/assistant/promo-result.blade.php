@@ -3,8 +3,8 @@
 @php($playedCount = $result->played()->count())
 <div class="agen-kartu" wire:key="agen-hasil-{{ $result->proposal->id }}">
     <div class="agen-langkah">
-        <span class="agen-nama">{{ $result->proposal->payload['name'] }}</span>
-        <span class="agen-redup">Diskon {{ $result->proposal->payload['discount_value'] }}%, disetujui {{ $this->dateTime($result->proposal->decided_at) }}</span>
+        <span class="agen-nama">{{ $result->proposal->approvedPayload()['name'] }}</span>
+        <span class="agen-redup">Diskon {{ $result->proposal->approvedPayload()['discount_value'] }}%, disetujui {{ $this->dateTime($result->proposal->decided_at) }}</span>
     </div>
 
     @if ($difference === null)

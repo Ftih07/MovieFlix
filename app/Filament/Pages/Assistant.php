@@ -2,15 +2,14 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Concerns\DescribesAgentRuns;
+use App\Filament\Resources\AgentRuns\AgentRunResource;
 use App\Models\AgentProposal;
 use App\Models\AgentRun;
-use App\Models\AgentStep;
 use App\Models\Product;
 use App\Models\User;
 use App\Rules\NoContactDetails;
 use App\Services\Agent\DiscountTiers;
-use App\Services\Agent\InstructionCheck;
-use App\Services\Agent\InstructionFilter;
 use App\Services\Agent\OccupancyReport;
 use App\Services\Agent\OccupancyService;
 use App\Services\Agent\Period;
@@ -18,18 +17,18 @@ use App\Services\Agent\PeriodResolver;
 use App\Services\Agent\PromoName;
 use App\Services\Agent\PromoResult;
 use App\Services\Agent\PromoResults;
+use App\Services\Agent\ProposalEdit;
+use App\Services\Agent\ProposalEditRefused;
 use App\Services\Agent\ProposalExecutor;
 use App\Services\Agent\RunRefused;
 use App\Services\Agent\RunStarter;
-use App\Services\Agent\ShowtimeFilter;
 use App\Services\Agent\ShowtimeOccupancy;
-use App\Services\Agent\TextGuard;
 use App\Services\DemoSales;
 use BackedEnum;
-use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -37,6 +36,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -49,6 +49,8 @@ use Throwable;
 /** Admin memberi instruksi ke agen AI, melihat pekerjaannya, lalu memutuskan usulannya. Agennya sendiri berjalan di antrean. */
 class Assistant extends Page
 {
+    use DescribesAgentRuns;
+
     protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-sparkles';
 
     protected static ?int $navigationSort = 2;
@@ -76,6 +78,17 @@ class Assistant extends Page
     public function hydrate(): void
     {
         abort_unless(static::canAccess(), 403);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('history')
+                ->label('Riwayat')
+                ->icon('heroicon-o-clock')
+                ->color('gray')
+                ->url(AgentRunResource::getUrl()),
+        ];
     }
 
     public function form(Schema $schema): Schema
@@ -212,96 +225,6 @@ class Assistant extends Page
         return $this->currentReport?->only($run->coverage['missed'])->groups();
     }
 
-    /** @return array{label: string, color: string} */
-    public function runStatus(AgentRun $run): array
-    {
-        if ($run->wasDeclined()) {
-            return ['label' => 'Tidak dikerjakan', 'color' => 'warning'];
-        }
-
-        return match ($run->status) {
-            AgentRun::QUEUED => ['label' => 'Menunggu giliran', 'color' => 'gray'],
-            AgentRun::RUNNING => ['label' => 'Sedang bekerja', 'color' => 'info'],
-            AgentRun::COMPLETED => ['label' => 'Selesai', 'color' => 'success'],
-            default => ['label' => 'Gagal', 'color' => 'danger'],
-        };
-    }
-
-    public function failureMessage(AgentRun $run): string
-    {
-        return match ($run->error_code) {
-            'llm_unavailable' => 'Layanan AI tidak bisa dihubungi atau terlalu lama menjawab. Coba lagi beberapa saat lagi.',
-            'llm_invalid_response' => 'Jawaban AI tidak bisa dibaca. Coba lagi, atau tulis instruksinya dengan lebih sederhana.',
-            'loop_detected' => 'AI mengulang langkah yang sama berulang kali, jadi pekerjaannya dihentikan. Coba lagi dengan instruksi yang lebih jelas.',
-            'limit_reached' => 'Batas waktu atau batas langkah habis sebelum pekerjaannya selesai. Coba periode yang lebih pendek.',
-            'budget_exceeded' => 'Batas pemakaian AI hari ini sudah habis. Bisa dipakai lagi besok, atau minta pengelola server menaikkan batasnya.',
-            'filter_unclear' => 'Batasan di instruksi (film, studio, atau hari) tidak bisa dipastikan AI. Tulis lebih sederhana, misalnya: Isi jadwal sepi Studio 2 di akhir pekan.',
-            'worker_timeout' => $run->started_at === null
-                ? 'Antrean di server tidak berjalan, jadi pekerjaannya tidak sempat dimulai. Minta pengelola server menjalankannya, lalu coba lagi.'
-                : 'Pekerjaan terhenti di server sebelum selesai. Coba lagi.',
-            default => 'Terjadi kesalahan di server. Rinciannya ada di log.',
-        };
-    }
-
-    /** @return array{label: string, color: string} */
-    public function stepStatus(AgentStep $step): array
-    {
-        return match ($step->status) {
-            AgentStep::OK => ['label' => 'Berhasil', 'color' => 'success'],
-            AgentStep::REJECTED => ['label' => 'Ditolak', 'color' => 'warning'],
-            default => ['label' => 'Gagal', 'color' => 'danger'],
-        };
-    }
-
-    public function stepLabel(AgentStep $step): string
-    {
-        return match ($step->tool) {
-            'set_plan' => 'Menyusun rencana',
-            'get_showtime_occupancy' => 'Membaca jadwal sepi',
-            'get_active_promos' => 'Memeriksa promo yang sudah ada',
-            'get_top_snacks' => 'Membaca snack terlaris',
-            'propose_promo' => 'Mengusulkan promo',
-            InstructionCheck::Scope->value, InstructionCheck::Mode->value => 'Memeriksa instruksi',
-            InstructionFilter::NAME => 'Memahami batasan',
-            // AI bisa meminta tool apa saja; nama yang tidak dikenal selalu ditolak
-            default => "Meminta {$step->tool}",
-        };
-    }
-
-    /** Isi singkat hasil langkah; null bila tidak ada yang bisa ditampilkan. */
-    public function stepDetail(AgentStep $step): ?string
-    {
-        $result = $step->result ?? [];
-
-        if ($step->status !== AgentStep::OK) {
-            return $result['error'] ?? null;
-        }
-
-        return match (true) {
-            isset($result['out_of_scope']) => 'Di luar tugas asisten',
-            isset($result['view_only']) => 'Hanya melihat, tanpa usulan',
-            $step->tool === InstructionFilter::NAME => $this->scopeText(ShowtimeFilter::fromArray($result)),
-            isset($result['saved_steps']) => "{$result['saved_steps']} langkah",
-            isset($result['needs_promo'], $result['showtimes_in_period']) => "{$result['needs_promo']} dari {$result['showtimes_in_period']} jadwal perlu promo"
-                .(empty($result['already_targeted']) ? '' : ", {$result['already_targeted']} sudah punya promo atau usulan"),
-            isset($result['promo_count']) => "{$result['promo_count']} promo aktif atau akan datang",
-            isset($result['snacks']) => count($result['snacks']).' produk',
-            isset($result['group'], $result['discount_percent'], $result['showtime_count']) => "Kelompok {$result['group']}: diskon {$result['discount_percent']}% untuk {$result['showtime_count']} jadwal",
-            default => null,
-        };
-    }
-
-    /** Jadwal mana saja yang dikerjakan, menurut batasan di instruksinya. */
-    public function scopeText(ShowtimeFilter $filter): string
-    {
-        return match (true) {
-            // Yang diminta tidak ada di data
-            in_array([], $filter->only, true) => 'Tidak ada jadwal yang cocok',
-            $filter->describe() !== '' => ucfirst($filter->describe()),
-            default => 'Semua film, studio, dan hari',
-        };
-    }
-
     /** @return Collection<int, AgentProposal> Dari semua run dan semua admin, supaya tidak ada yang menahan jadwal tanpa terlihat */
     #[Computed]
     public function pendingProposals(): Collection
@@ -361,6 +284,78 @@ class Assistant extends Page
             });
     }
 
+    /** Ubah dan setujui dalam satu langkah, jadi yang disetujui selalu isi yang sedang dilihat admin di formulir. */
+    public function editAction(): Action
+    {
+        return Action::make('edit')
+            ->label('Ubah')
+            ->icon('heroicon-o-pencil-square')
+            ->color('gray')
+            ->modalHeading('Ubah lalu setujui')
+            ->modalDescription('Diskon, kuota, dan jadwal hanya bisa dikurangi. Usulan asli dari AI tetap tersimpan di riwayat.')
+            ->modalSubmitActionLabel('Setujui dengan isi ini')
+            ->modalCancelActionLabel('Batal')
+            ->fillForm(fn (array $arguments) => $this->proposal($arguments)->payload)
+            ->schema(function (array $arguments) {
+                $proposal = $this->proposal($arguments);
+
+                // Isiannya diperiksa ProposalEdit, supaya aturannya hanya ada di satu tempat
+                return [
+                    TextInput::make('name')
+                        ->label('Nama promo')
+                        ->helperText('Dibaca penonton. Bila menyebut persen, samakan dengan diskonnya.')
+                        ->markAsRequired(),
+
+                    TextInput::make('discount_value')
+                        ->label('Diskon')
+                        ->type('number')
+                        ->helperText('1 sampai '.ProposalEdit::discountLimit($proposal).'%.')
+                        ->markAsRequired()
+                        ->live(debounce: 500)
+                        ->suffix('%'),
+
+                    TextInput::make('quota')
+                        ->label('Kuota')
+                        ->type('number')
+                        ->helperText(fn (Get $get) => 'Maksimal '.ProposalEdit::quotaLimit($proposal, $get('showtime_ids') ?? []).' transaksi untuk jadwal yang dipilih.')
+                        ->markAsRequired()
+                        ->suffix('transaksi'),
+
+                    CheckboxList::make('showtime_ids')
+                        ->label('Jadwal')
+                        ->options(collect($proposal->evidence['showtimes'])->mapWithKeys(fn (array $show) => [$show['id'] => "{$show['movie']}, {$show['studio']}"]))
+                        ->descriptions(collect($proposal->evidence['showtimes'])->mapWithKeys(fn (array $show) => [
+                            $show['id'] => $this->dateTime($show['starts_at']).", rata-rata terisi {$this->decimal($show['baseline'])}%",
+                        ]))
+                        ->columns(['md' => 2])
+                        ->bulkToggleable()
+                        ->selectAllAction(fn (Action $action) => $action->label('Pilih semua'))
+                        ->deselectAllAction(fn (Action $action) => $action->label('Lepas semua'))
+                        ->markAsRequired()
+                        ->live(),
+
+                    Text::make(fn (Get $get) => $this->editPreview($proposal, $get('showtime_ids') ?? [], $get('discount_value'))),
+                ];
+            })
+            ->action(function (array $arguments, array $data) {
+                $proposal = $this->proposal($arguments);
+
+                try {
+                    $this->decide(AgentProposal::EXECUTED, fn (ProposalExecutor $executor, User $admin) => $executor->approve($proposal, $admin, $data));
+                } catch (ProposalEditRefused $e) {
+                    if ($e->errors !== []) {
+                        // Layar digulir ke isian yang salah, karena daftar jadwalnya bisa panjang
+                        $this->dispatch('form-validation-error', livewireId: $this->getId());
+                        $path = 'mountedActions.'.array_key_last($this->mountedActions).'.data.';
+
+                        throw ValidationException::withMessages(collect($e->errors)->mapWithKeys(fn (string $message, string $field) => [$path.$field => $message])->all());
+                    }
+
+                    $this->warn('Usulan sudah diputuskan lebih dulu', "Perubahan Anda tidak dipakai. Statusnya: {$this->proposalStatus($proposal->fresh())['label']}.");
+                }
+            });
+    }
+
     public function rejectAction(): Action
     {
         return Action::make('reject')
@@ -386,41 +381,23 @@ class Assistant extends Page
             });
     }
 
-    /** @return array{label: string, color: string} */
-    public function proposalStatus(AgentProposal $proposal): array
-    {
-        return match ($proposal->status) {
-            AgentProposal::EXECUTED => ['label' => 'Disetujui', 'color' => 'success'],
-            AgentProposal::REJECTED => ['label' => 'Ditolak', 'color' => 'gray'],
-            AgentProposal::FAILED => ['label' => 'Tidak bisa dijalankan', 'color' => 'danger'],
-            AgentProposal::EXECUTING => ['label' => 'Sedang diproses', 'color' => 'info'],
-            default => $proposal->isAwaitingDecision()
-                ? ['label' => 'Menunggu', 'color' => 'warning']
-                : ['label' => 'Kedaluwarsa', 'color' => 'gray'],
-        };
-    }
-
     public function nameWarning(AgentProposal $proposal): ?string
     {
         return PromoName::problem($proposal->payload['name'], collect($proposal->evidence['showtimes']), products: once(fn () => Product::pluck('name')->all()));
     }
 
-    /** Bagian instruksi yang tidak punya tool, dikenali server dari kata-katanya. */
-    public function refusedText(AgentRun $run): ?string
+    /** Yang dihitung server dari isian formulir Ubah. */
+    private function editPreview(AgentProposal $proposal, array $showtimeIds, mixed $discount): string
     {
-        $forbidden = TextGuard::forbidden($run->instruction);
+        $shows = collect($proposal->evidence['showtimes'])->whereIn('id', $showtimeIds);
 
-        return $forbidden === [] ? null : 'Asisten tidak punya wewenang untuk '.implode(', ', $forbidden).'. Bila Anda memintanya, bagian itu tidak dikerjakan.';
-    }
+        if ($shows->isEmpty() || ! is_numeric($discount)) {
+            return 'Pilih jadwal dan isi diskonnya untuk melihat batas potongannya.';
+        }
 
-    public function dateTime(string|CarbonInterface $value): string
-    {
-        return CarbonImmutable::parse($value)->locale('id')->isoFormat('dddd, D MMM YYYY HH:mm');
-    }
+        $maxDiscount = number_format(ProposalEdit::maxDiscount($proposal, $showtimeIds, (int) $discount), 0, ',', '.');
 
-    public function decimal(float $value): string
-    {
-        return str_replace('.', ',', (string) $value);
+        return "Potongan maksimal Rp{$maxDiscount} per transaksi. Promo berakhir {$this->dateTime($shows->max('starts_at'))}.";
     }
 
     /** @param array<string, mixed> $arguments Dari browser, jadi hanya ID-nya yang dipakai */
@@ -434,7 +411,7 @@ class Assistant extends Page
     {
         try {
             $proposal = $decision(app(ProposalExecutor::class), auth()->user());
-        } catch (AuthorizationException $e) {
+        } catch (AuthorizationException|ProposalEditRefused $e) {
             throw $e;
         } catch (Throwable $e) {
             report($e);

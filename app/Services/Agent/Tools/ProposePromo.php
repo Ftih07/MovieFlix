@@ -3,9 +3,8 @@
 namespace App\Services\Agent\Tools;
 
 use App\Models\AgentProposal;
-use App\Models\Movie;
-use App\Models\Product;
 use App\Services\Agent\AgentContext;
+use App\Services\Agent\DiscountTiers;
 use App\Services\Agent\PromoName;
 use App\Services\Agent\ShowtimeOccupancy;
 use App\Services\Agent\TextGuard;
@@ -103,7 +102,7 @@ class ProposePromo implements AgentTool
         $times = $shows->map(fn (ShowtimeOccupancy $show) => $show->startsAt->format('H:i'))->unique()->sort()->join(', ', ' dan ');
         $reason = $reasonProblem === null ? $reason : "Rata-rata kursi terisi {$average}% pada jam {$times}.";
 
-        $maxDiscount = intdiv($discount * $shows->max('price') * config('agent.max_discount_tickets'), 100);
+        $maxDiscount = DiscountTiers::maxDiscount($discount, $shows->max('price'));
         $quota = min($shows->sum(fn (ShowtimeOccupancy $show) => $show->capacity - $show->sold), config('agent.max_quota'));
 
         // max_discount nol dibaca PromoService sebagai tanpa batas
@@ -143,16 +142,12 @@ class ProposePromo implements AgentTool
     /** Nama promo dibaca penonton, jadi tidak boleh menjanjikan yang tidak sesuai. */
     private function nameProblem(string $name, int $discount, Collection $evidence, AgentContext $context): ?string
     {
-        if (Collection::make(TextGuard::percents($name))->contains(fn (float $percent) => $percent !== (float) $discount)) {
-            return "Nama promo menyebut diskon yang salah. Diskonnya {$discount}%.";
-        }
-
         $used = array_column(array_column($context->proposals(), 'payload'), 'name');
 
         if (in_array(mb_strtolower($name), array_map(mb_strtolower(...), $used), true)) {
             return 'Nama itu sudah dipakai untuk kelompok lain.';
         }
 
-        return PromoName::problem($name, $evidence, Movie::orderBy('id')->pluck('title')->all(), Product::orderBy('id')->pluck('name')->all());
+        return PromoName::mismatch($name, $discount, $evidence);
     }
 }

@@ -29,7 +29,7 @@ class PromoResults
             return $proposals;
         }
 
-        $ids = $proposals->flatMap(fn (AgentProposal $proposal) => array_column($proposal->evidence['showtimes'], 'id'))->unique();
+        $ids = $proposals->flatMap(fn (AgentProposal $proposal) => $proposal->targets()->pluck('id'))->unique();
         $showtimes = Showtime::with('studio')->findMany($ids)->keyBy('id');
         $sold = $this->occupancy->soldTickets($ids);
         $recent = Booking::paid()->whereIn('showtime_id', $ids)
@@ -39,7 +39,7 @@ class PromoResults
             ->withCount('tickets')->get()->groupBy('promo_id');
 
         return $proposals->map(function (AgentProposal $proposal) use ($showtimes, $sold, $recent, $promoOrders) {
-            $evidence = collect($proposal->evidence['showtimes']);
+            $evidence = $proposal->targets();
             $shows = $evidence
                 ->filter(fn (array $item) => $this->isSameSlot($item, $showtimes->get($item['id'])))
                 ->map(fn (array $item) => $this->show($item, $showtimes->get($item['id']), $sold->get($item['id'], 0)))

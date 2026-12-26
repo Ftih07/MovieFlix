@@ -426,7 +426,14 @@ pending --setujui--> executing --berhasil--> executed
    +--lewat batas waktu--> expired
 ```
 
-Kartu usulan menampilkan jadwal target, diskon, kuota, masa berlaku, alasan agen, dan **angka bukti yang diambil server**. Admin bisa menekan **Setujui** atau **Tolak**, dan keduanya meminta konfirmasi. Kartunya memuat semua usulan yang masih menunggu, termasuk dari run lama dan admin lain, karena usulan itu menahan jadwalnya. Keputusan tetap bisa diambil saat `AGENT_ENABLED=false`. Tombol **Ubah** ada di Tahap 2.
+Kartu usulan menampilkan jadwal target, diskon, kuota, masa berlaku, alasan agen, dan **angka bukti yang diambil server**. Admin bisa menekan **Setujui** atau **Tolak**, dan keduanya meminta konfirmasi. Kartunya memuat semua usulan yang masih menunggu, termasuk dari run lama dan admin lain, karena usulan itu menahan jadwalnya. Keputusan tetap bisa diambil saat `AGENT_ENABLED=false`.
+
+Tombol **Ubah** membuka formulir berisi usulannya, lalu mengubah dan menyetujui dalam satu langkah. Karena itu, yang disetujui selalu isi yang sedang dilihat admin. `ProposalEdit` memeriksa isiannya:
+
+- Diskon, kuota, dan jadwal hanya bisa dikurangi. Batas potongan dan masa berlaku dihitung ulang dari jadwal yang tersisa.
+- Nama baru diperiksa dengan aturan yang sama seperti nama dari LLM (`PromoName`), termasuk angka diskon yang disebutnya.
+- Hasilnya disimpan di `final_payload`, sedangkan usulan aslinya di `payload` tidak berubah.
+- Bila isian atau datanya tidak lagi sesuai, usulannya tetap `pending` dan alasannya tampil di formulir. Admin bisa melepas jadwal yang bermasalah, lalu menyetujui sisanya. Ini berbeda dengan Setujui, yang menandai usulannya `failed`.
 
 Saat admin menekan Setujui, `ProposalExecutor`:
 
@@ -438,7 +445,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
    - waktu, harga, dan studio jadwal target belum berubah, karena diskon dan batas potongannya dihitung dari situ;
    - okupansi saat ini masih di bawah ambang;
    - belum ada promo lain yang menargetkan jadwal yang sama;
-   - diskon sesuai `AGENT_DISCOUNT_TIERS` untuk *baseline* yang tercatat, dan tidak melebihi batas run maupun 30%.
+   - diskon sesuai `AGENT_DISCOUNT_TIERS` untuk *baseline* yang tercatat, atau lebih kecil bila diubah admin, dan tidak melebihi batas run maupun 30%.
 4. Membuat promo dan target jadwalnya di dalam transaksi, lalu mencatat ID hasilnya.
 5. Bila satu syarat saja gagal, seluruh usulan ditandai `failed` dengan alasan yang bisa dibaca. Server tidak diam-diam mengurangi target, karena admin menyetujui isi yang ia lihat.
 
@@ -486,6 +493,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 | `agent_run_id` | FK, `cascadeOnDelete` | |
 | `type` | string | `promo`; `article` di Tahap 2 |
 | `payload` | json | Usulan asli. Model menolak perubahan pada `payload` dan `evidence` |
+| `final_payload` | json, null | Isi yang disetujui bila diubah admin lewat tombol Ubah. Hanya bisa ditulis saat usulannya sedang disetujui |
 | `evidence` | json | *Baseline* dan okupansi dari server |
 | `reason` | text | |
 | `status` | string | Lihat bagian 7 |
@@ -494,7 +502,7 @@ Saat admin menekan Setujui, `ProposalExecutor`:
 | `result_type`, `result_id` | string / bigint, null | Promo atau artikel yang dibuat |
 | `failure_reason`, *timestamps* | text, null | |
 
-Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu untuk mengubah atau menghapus run dan langkah di panel admin.
+Tidak ada menu untuk mengubah atau menghapus run dan langkah di panel admin.
 
 ### Perubahan pada promo
 
@@ -534,7 +542,7 @@ Kolom `final_payload` ditambahkan bersama tombol Ubah (Tahap 2). Tidak ada menu 
   - Hanya jadwal yang sudah tayang yang dibandingkan dengan rata-rata 28 harinya, karena jadwal lain masih bisa terjual. Rata-ratanya diambil dari bukti di usulan, jadi tidak ikut berubah oleh promonya. Gabungan beberapa jadwal dihitung per kursi.
   - Jadwal yang dihapus atau dipindah studio dan jamnya tidak dihitung, dan jumlahnya ditulis.
   - Naik atau turun bukan bukti pengaruh promo, dan halamannya menulis itu. Di basis data demo ada label "Simulasi": penjualan fiktif tidak bereaksi terhadap promo, jadi angkanya tidak boleh dikutip sebagai dampak.
-- **Riwayat agen (Tahap 2):** daftar run dengan detail langkah dan keputusan; hanya bisa dibaca.
+- **Riwayat Asisten:** `app/Filament/Resources/AgentRuns/`, di `/admin/agent-runs`. Isinya semua run dari semua admin. Rinciannya memuat rencana, langkah beserta permintaan AI dan jawaban server, model dan token, serta setiap usulan dengan keputusan dan perubahannya. Hanya bisa dibaca, dan tidak menghitung ulang jadwal sepi.
 
 Halaman React untuk penonton tidak berubah, kecuali promo bertarget hanya ditampilkan pada jadwal yang sesuai.
 
@@ -556,6 +564,8 @@ Semua test memakai `FakeLlmClient` dan `Http::preventStrayRequests()`, tanpa jar
 | Ringkasan | Jadwal yang tidak diusulkan selalu tampil, walaupun LLM menulis semuanya selesai |
 | Teks LLM (`TextGuard`, `PromoName`) | Klaim dan angka keliru di nama, alasan, dan ringkasan ditolak; kalimat yang benar tidak ikut ditolak; teks pengganti dari server dipakai setelah penolakan kedua |
 | Persetujuan | Sebelum disetujui tidak ada `Promo` baru; sesudahnya tepat satu; eksekusi kedua tidak membuat promo kedua |
+| Ubah usulan (`ProposalEditTest`) | Promo mengikuti isi yang diubah dan usulan aslinya tetap utuh; diskon, kuota, atau jadwal yang ditambah ditolak; nama yang tidak cocok ditolak; perubahan tidak dipakai bila usulannya sudah diputuskan |
+| Riwayat (`RunHistoryTest`) | Hanya admin; tidak bisa membuat, mengubah, atau menghapus; langkah dan keputusan tampil lengkap; teks dari LLM tidak dibaca sebagai HTML |
 | Validasi ulang | Usulan kedaluwarsa, jadwal terhapus, jadwal sudah mulai, dan jadwal yang sudah punya promo ditolak |
 | Hak akses | Tamu dan penonton tidak bisa membuka halaman atau menyetujui |
 | Promo bertarget | Berlaku di jadwal target; tidak berlaku di jadwal lain, termasuk setelah target dihapus |

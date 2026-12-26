@@ -6,7 +6,6 @@ use App\Models\AgentProposal;
 use App\Models\Promo;
 use App\Models\Showtime;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -25,16 +24,26 @@ class ProposalExecutor
      * Buat promonya bila usulan masih sesuai dengan data saat ini. Bila tidak, usulan ditandai gagal
      * beserta alasannya; targetnya tidak dikurangi diam-diam, karena admin menyetujui isi yang ia lihat.
      *
+     * @param  array<string, mixed>|null  $edit  Isian tombol Ubah (lihat ProposalEdit). Bila tidak bisa dipakai, usulannya
+     *                                           tetap menunggu supaya admin bisa memperbaiki isiannya
+     *
      * @throws AuthorizationException
+     * @throws ProposalEditRefused
      */
-    public function approve(AgentProposal $proposal, User $admin): AgentProposal
+    public function approve(AgentProposal $proposal, User $admin, ?array $edit = null): AgentProposal
     {
         $this->authorize($admin);
-        $showtimeIds = $proposal->payload['showtime_ids'] ?? [];
+        // Di luar transaksi, karena pemeriksaan namanya membaca tabel lain
+        $payload = $edit === null ? $proposal->payload : ProposalEdit::apply($proposal, $edit);
+        $showtimeIds = $payload['showtime_ids'] ?? [];
 
         // Bila ada kesalahan tak terduga, semuanya batal dan usulan kembali menunggu
-        DB::transaction(function () use ($proposal, $admin, $showtimeIds) {
+        DB::transaction(function () use ($proposal, $admin, $edit, $payload, $showtimeIds) {
             if (! $this->decide($proposal, $admin, ['status' => AgentProposal::EXECUTING])) {
+                if ($edit !== null) {
+                    throw new ProposalEditRefused;
+                }
+
                 return;
             }
 
@@ -49,7 +58,11 @@ class ProposalExecutor
                 return;
             }
 
-            $problem = $this->problem($current, $showtimes);
+            $problem = $this->problem($current, $payload, $showtimes);
+
+            if ($problem !== null && $edit !== null) {
+                throw new ProposalEditRefused(['showtime_ids' => $problem]);
+            }
 
             if ($problem !== null) {
                 $current->update(['status' => AgentProposal::FAILED, 'failure_reason' => $problem]);
@@ -57,8 +70,11 @@ class ProposalExecutor
                 return;
             }
 
-            $current->result()->associate($this->createPromo($current->payload));
-            $current->update(['status' => AgentProposal::EXECUTED]);
+            $current->result()->associate($this->createPromo($payload));
+            $current->update([
+                'status' => AgentProposal::EXECUTED,
+                'final_payload' => $payload === $proposal->payload ? null : $payload,
+            ]);
         }, attempts: 3);
 
         return AgentProposal::findOrFail($proposal->id);
@@ -95,9 +111,10 @@ class ProposalExecutor
     /**
      * Alasan usulan tidak bisa dijalankan, untuk dibaca admin; null bila masih sesuai.
      *
+     * @param  array<string, mixed>  $payload  Isi yang disetujui; diskonnya bisa lebih kecil dari aturan bila diubah admin
      * @param  Collection<int, Showtime>  $showtimes  Jadwal target yang masih ada, menurut ID
      */
-    private function problem(AgentProposal $proposal, Collection $showtimes): ?string
+    private function problem(AgentProposal $proposal, array $payload, Collection $showtimes): ?string
     {
         if ($proposal->type !== AgentProposal::TYPE_PROMO) {
             return 'Jenis usulan ini belum didukung.';
@@ -109,8 +126,7 @@ class ProposalExecutor
             return $e->getMessage();
         }
 
-        $payload = $proposal->payload;
-        $targets = collect($proposal->evidence['showtimes']);
+        $targets = collect($proposal->evidence['showtimes'])->whereIn('id', $payload['showtime_ids']);
         $showtimes->load('studio');
         $promoted = $this->occupancy->promotedIds();
         $occupancy = $this->occupancy->currentOccupancy($showtimes);
@@ -127,12 +143,14 @@ class ProposalExecutor
             $affected = $targets->filter($isProblem);
 
             if ($affected->isNotEmpty()) {
-                return "{$message}: {$affected->map($this->label(...))->join('; ')}.";
+                return "{$message}: {$affected->map(ProposalEdit::label(...))->join('; ')}.";
             }
         }
 
+        $limit = $tiers->discountFor($payload['group'], $proposal->run->max_discount_percent);
+        $reduced = $payload['discount_value'] < min($limit, $proposal->payload['discount_value']);
         $allowed = $targets->every(fn (array $target) => $tiers->groupFor((float) $target['baseline']) === $payload['group'])
-            && $payload['discount_value'] === $tiers->discountFor($payload['group'], $proposal->run->max_discount_percent);
+            && ($payload['discount_value'] === $limit || $reduced);
 
         return $allowed ? null : 'Diskon usulan ini tidak lagi sesuai dengan aturan diskon yang berlaku.';
     }
@@ -143,11 +161,6 @@ class ProposalExecutor
         return $this->occupancy->startsAt($showtime)->toDateTimeString() !== $target['starts_at']
             || (int) $showtime->price !== $target['price']
             || $showtime->studio->name !== $target['studio'];
-    }
-
-    private function label(array $target): string
-    {
-        return $target['movie'].', '.CarbonImmutable::parse($target['starts_at'])->locale('id')->isoFormat('dddd D MMM HH:mm');
     }
 
     private function createPromo(array $payload): Promo
